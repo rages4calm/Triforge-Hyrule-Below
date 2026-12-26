@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Hyrule Below, a mod for Triforge, laid out as Triforge's own mod template. The first build asks where Triforge is on
+    this computer and makes a copy of it in .triforge\Game to build against (or: dotnet build -p:TriforgeGame=FOLDER).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0162;CS0414;CS0169</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the lab is a program of its own -->
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**;docs\**" />
+  </ItemGroup>
+
+  <Import Project="Triforge.Mod.targets" />
+</Project>

@@ -1,0 +1,20 @@
+bin/
+obj/
+.triforge/
+.vs/
+*.user
+Properties/launchSettings.json
+
+# test runs of the tools
+runs/
+
+# the mod's package goes on the releases page
+*.tfmod
+
+# never here: the original game, or anything made from it
+*.sfc
+*.smc
+*.rgb
+*.sav
+sram.dat
+zelda3_assets.dat

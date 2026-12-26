@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The lab: the game's own code run without a window, a sound or a graphics card, as fast as it goes, with mods. A test tool
+       only: it is never part of the mod. It carries the editor's name because the game opens its inner parts to that name. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><AssemblyName>TriforgeEditor</AssemblyName><RootNamespace>TowerLab</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings><AllowUnsafeBlocks>true</AllowUnsafeBlocks><Nullable>disable</Nullable><SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ServerGarbageCollection>false</ServerGarbageCollection><InvariantGlobalization>true</InvariantGlobalization><RollForward>Major</RollForward>
+    <OutputPath>$(MSBuildThisFileDirectory)..\..\.triforge\Lab\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="..\..\.triforge\Game\Triforge.dll" /><Reference Include="..\..\.triforge\Game\Triforge.Game.dll" /><Reference Include="..\..\.triforge\Game\Triforge.Api.dll" />
+    <Reference Include="..\..\.triforge\Game\Triforge.Engine.dll" /><Reference Include="..\..\.triforge\Game\Triforge.Presentation.dll" /><Reference Include="..\..\.triforge\Game\MonoGame.Framework.dll" />
+    <Reference Include="..\..\.triforge\Game\LiteNetLib.dll" /><Reference Include="..\..\.triforge\Game\Concentus.dll" /><Reference Include="..\..\.triforge\Game\Concentus.Oggfile.dll" /><Reference Include="..\..\.triforge\Game\NLayer.dll" /><Reference Include="..\..\.triforge\Game\NVorbis.dll" />
+  </ItemGroup>
+</Project>
