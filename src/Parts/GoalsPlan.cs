@@ -1,0 +1,350 @@
+namespace HyruleBelow;
+
+/// What a floor's goal is made of. Pure logic, the same for the same tower. Places are tiles (left upper of 2 x 2).
+internal sealed class GoalSetup
+{
+    public readonly List<(int X, int Y)> Lamps = new(), Plates = new(), Glass = new();
+    /// The order in which the lamps want to be lit (lamp's gem k is the k-th in Lamps); null: any.
+    public int[] Order;
+    /// His echo repeats his steps.
+    public bool Echo;
+    /// A block to push: from here, to Target (a plate here, or on the floor below through a hole).
+    public (int X, int Y)? Block;
+    public (int X, int Y) Target;
+    public bool Below;
+    public (int X, int Y) Key;
+    public bool Carried;
+
+    public bool Riddle => Order != null || Echo || Block != null;
+
+    /// The goal of any floor by itself: never the same twice in a row.
+    public static Goal For(ulong seed, int floor)
+    {
+        int step = (floor - 1) % 10 + 1;
+        if (floor < 2 || floor > 99 || floor == 95 || step == 4)
+        {
+            return Goal.Open;
+        }
+        if (step is 5 or 10)
+        {
+            return step == 5 ? Goal.Captain : Goal.Boss;
+        }
+        var rng = new Rng(seed, floor, Rng.Purpose("goal"));
+        if (step == 6)
+        {
+            return rng.Chance(50) ? Goal.Lamps : Goal.Switch;   // (the riddle: Make may turn it round)
+        }
+        if (floor <= 3)
+        {
+            return (seed & 1) == 0 == (floor == 2) ? Goal.Foes : Goal.Switch;
+        }
+        Goal before = step == 1 ? Goal.Open : For(seed, floor - 1);
+        Goal[] all = [Goal.Foes, Goal.Switch, Goal.Lamps, Goal.Key];
+        return rng.Of(all.Where(g => g != before).ToArray());
+    }
+
+    public static GoalSetup Make(Floor floor, Floor below, ref Goal goal, int riddle)
+    {
+        var s = floor.Storey;
+        var r = floor.Random("goals");
+        var m = new GoalSetup();
+        var far = Walk(s, (s.Down.X + 1, s.Down.Y + 6));
+        if (floor.Step == 6 || riddle > 0)
+        {
+            int first = riddle > 0 ? riddle - 1 : r.Below(3);
+            for (int k = 0; k < 3; k++)
+            {
+                int what = (first + k) % 3;
+                if (what == 0 && m.Lights(s, below.Storey, far, r))
+                {
+                    goal = Goal.Lamps;
+                    return m;
+                }
+                if (what == 1 && m.Drop(s, below.Storey, far, r))
+                {
+                    goal = Goal.Switch;
+                    return m;
+                }
+                if (what == 2 && m.Two(s, far, r))
+                {
+                    m.Echo = true;
+                    goal = Goal.Switch;
+                    return m;
+                }
+            }
+            goal = Goal.Foes;
+            return m;
+        }
+        if (goal == Goal.Lamps && !m.TakeLamps(s, far, r, 2, 4))
+        {
+            goal = Goal.Switch;
+        }
+        if (goal == Goal.Switch)
+        {
+            if (floor.Number < 6 || !(r.Chance(50) ? m.Two(s, far, r) && (m.Echo = true) : m.Push(s, far, r)) && !(m.Two(s, far, r) && (m.Echo = true)))
+            {
+                m.Plates.Clear();
+                m.Plates.Add(Spot(s, far, r, 16));
+            }
+        }
+        if (goal == Goal.Key)
+        {
+            m.Key = Spot(s, far, r, 18);
+            m.Carried = r.Chance(60);
+        }
+        return m;
+    }
+
+    // ---- where he can walk
+
+    private static int[] Walk(Storey s, (int X, int Y) from)
+    {
+        var far = new int[4096];
+        Array.Fill(far, -1);
+        if (!s.Stand(from.X, from.Y))
+        {
+            return far;
+        }
+        var q = new Queue<int>();
+        far[from.Y * 64 + from.X] = 0;
+        q.Enqueue(from.Y * 64 + from.X);
+        while (q.Count > 0)
+        {
+            int i = q.Dequeue();
+            foreach (int d in (int[])[-1, 1, -64, 64])
+            {
+                int j = i + d;
+                if (j is >= 0 and < 4096 && far[j] < 0 && s.Stand(j & 63, j >> 6))
+                {
+                    far[j] = far[i] + 1;
+                    q.Enqueue(j);
+                }
+            }
+        }
+        return far;
+    }
+
+    private static bool NearStairs(Storey s, int x, int y) => y < Storeys.Top + 9 && (Math.Abs(x - s.Up.X - 1) < 6 || Math.Abs(x - s.Down.X - 1) < 6);
+
+    // a place he can reach, some way off, with a bit of floor around it
+    private static (int X, int Y) Spot(Storey s, int[] far, Rng r, int least)
+    {
+        for (; ; least -= 4)
+        {
+            var all = Enumerable.Range(0, 4096).Where(i => far[i] >= least && !NearStairs(s, i & 63, i >> 6) && Roomy(s, i & 63, i >> 6) || least < -8 && far[i] >= 0).ToList();
+            if (all.Count > 0)
+            {
+                int i = r.Of(all);
+                return (i & 63, i >> 6);
+            }
+            if (least < -12)
+            {
+                return (s.Down.X + 1, s.Down.Y + 6);
+            }
+        }
+    }
+
+    private static bool Roomy(Storey s, int x, int y) => s.Stand(x - 1, y - 1) && s.Stand(x + 1, y - 1) && s.Stand(x - 1, y + 1) && s.Stand(x + 1, y + 1);
+
+    // ---- lamps: the storey's own torches, so far as he can reach them, and more where there are too few
+
+    private bool TakeLamps(Storey s, int[] far, Rng r, int least, int most)
+    {
+        bool Near(int x, int y) => Far(x, y + 2) || Far(x, y - 2) || Far(x - 2, y) || Far(x + 2, y);
+        bool Far(int x, int y) => (uint)x < 64 && (uint)y < 64 && far[y * 64 + x] >= 0;
+        var torches = s.Torches.Where(t => Near(t.X, t.Y)).ToList();
+        while (torches.Count > most)
+        {
+            torches.RemoveAt(r.Below(torches.Count));
+        }
+        var more = new List<(int X, int Y)>();
+        for (int k = 0; k < 40 && torches.Count + more.Count < least; k++)
+        {
+            var (x, y) = Spot(s, far, r, 10);
+            if (torches.Concat(more).All(t => Math.Abs(t.X - x) + Math.Abs(t.Y - y) > 6) && Bar(s, x, y))
+            {
+                more.Add((x, y));
+            }
+        }
+        if (torches.Count + more.Count < least)
+        {
+            return false;
+        }
+        s.Torches.RemoveAll(torches.Contains);
+        Lamps.AddRange(torches);
+        Lamps.AddRange(more);
+        return true;
+    }
+
+    // something solid here, if every way stays open
+    private static bool Bar(Storey s, int x, int y)
+    {
+        s.Put(x, y, 2, 2);
+        if (s.Whole(out int reach) && reach > 60)
+        {
+            return true;
+        }
+        for (int k = 0; k < 4; k++)
+        {
+            s.Body.Remove((y + k / 2) * 64 + x + k % 2);
+        }
+        return false;
+    }
+
+    // ---- the riddles
+
+    // the order of the lamps shines on the floor below, seen through a hole
+    private bool Lights(Storey s, Storey below, int[] far, Rng r)
+    {
+        bool Good(int x, int y)
+        {
+            for (int k = 0; k < 16; k++)
+            {
+                if (s.At(x - 1 + k % 4, y - 1 + k / 4) != Storey.Pit)
+                {
+                    return false;
+                }
+            }
+            return below.Stand(x, y);
+        }
+        var holes = Enumerable.Range(0, 4096).Where(i => i >> 6 > Storeys.Top + 4 && Good(i & 63, i >> 6)).ToList();
+        for (int n = 4; n >= 3 && Glass.Count == 0; n--)
+        {
+            foreach (var (dx, dy, wide) in ((int, int, int)[])[(3, 0, 9), (0, 3, 9), (3, 3, 2)])
+            {
+                (int X, int Y) At(int i, int k) => ((i & 63) + (wide == 2 ? k % 2 * dx : k * dx), (i >> 6) + (wide == 2 ? k / 2 * dy : k * dy));
+                var fit = holes.Where(i => Enumerable.Range(0, n).All(k => At(i, k) is var (x, y) && x < 62 && y < 62 && Good(x, y))).ToList();
+                if (fit.Count > 0)
+                {
+                    int i = fit[fit.Count / 2];
+                    Glass.AddRange(Enumerable.Range(0, n).Select(k => At(i, k)));
+                    break;
+                }
+            }
+        }
+        if (Glass.Count == 0 || !TakeLamps(s, far, r, Glass.Count, Glass.Count))
+        {
+            Glass.Clear();
+            return false;
+        }
+        Order = [.. Enumerable.Range(0, Glass.Count)];
+        do
+        {
+            for (int k = Order.Length - 1; k > 0; k--)
+            {
+                int j = r.Below(k + 1);
+                (Order[k], Order[j]) = (Order[j], Order[k]);
+            }
+        }
+        while (Enumerable.Range(0, Order.Length).All(k => Order[k] == k));
+        return true;
+    }
+
+    private static readonly (int X, int Y)[] s_ways = [(0, -2), (0, 2), (-2, 0), (2, 0)];
+
+    // a block that falls through a hole onto the plate below it
+    private bool Drop(Storey s, Storey below, int[] far, Rng r)
+    {
+        bool Air(int x, int y) => s.At(x, y) == Storey.Pit && s.At(x + 1, y) == Storey.Pit && s.At(x, y + 1) == Storey.Pit && s.At(x + 1, y + 1) == Storey.Pit;
+        if (!Lane(s, far, r, (x, y) => Air(x, y) && below.Stand(x, y)))
+        {
+            return false;
+        }
+        Below = true;
+        return true;
+    }
+
+    // a block for one plate, he himself for the other
+    private bool Push(Storey s, int[] far, Rng r)
+    {
+        if (!Lane(s, far, r, (x, y) => far[y * 64 + x] >= 0 && Roomy(s, x, y)))
+        {
+            return false;
+        }
+        for (int k = 0; k < 40; k++)
+        {
+            var spot = Spot(s, Walk(s, (s.Down.X + 1, s.Down.Y + 6)), r, 12);
+            if (Math.Abs(spot.X - Target.X) + Math.Abs(spot.Y - Target.Y) > 7)
+            {
+                Plates.Add(Target);
+                Plates.Add(spot);
+                return true;
+            }
+        }
+        Block = null;
+        return false;
+    }
+
+    // a straight way for a block of two to four pushes, with room to stand behind it
+    private bool Lane(Storey s, int[] far, Rng r, Func<int, int, bool> end)
+    {
+        var found = new List<(int X, int Y, int TX, int TY)>();
+        for (int y = Storeys.Top + 6; y < 60; y++)
+        {
+            for (int x = 4; x < 60; x++)
+            {
+                foreach (var (dx, dy) in s_ways)
+                {
+                    if (!end(x, y))
+                    {
+                        continue;
+                    }
+                    for (int n = 2; n <= 4; n++)
+                    {
+                        int hx = x - n * dx, hy = y - n * dy;
+                        bool ok = hx is > 3 and < 60 && hy is > 3 and < 60 && !NearStairs(s, hx, hy);
+                        for (int k = 1; ok && k <= n + 1; k++)
+                        {
+                            int i = (y - k * dy) * 64 + x - k * dx;
+                            ok = i is >= 0 and < 4096 && far[i] >= 0;
+                        }
+                        if (ok && s.Stand(hx, hy) && Roomy(s, hx, hy))
+                        {
+                            found.Add((hx, hy, x, y));
+                        }
+                    }
+                }
+            }
+        }
+        for (int k = 0; k < 30 && found.Count > 0; k++)
+        {
+            var (hx, hy, tx, ty) = r.Of(found);
+            if (Bar(s, hx, hy))
+            {
+                var now = Walk(s, (s.Down.X + 1, s.Down.Y + 6));
+                int bx = hx - Math.Sign(tx - hx) * 2, by = hy - Math.Sign(ty - hy) * 2;
+                if (now[by * 64 + bx] >= 0)
+                {
+                    Block = (hx, hy);
+                    Target = (tx, ty);
+                    return true;
+                }
+                for (int j = 0; j < 4; j++)
+                {
+                    s.Body.Remove((hy + j / 2) * 64 + hx + j % 2);
+                }
+            }
+        }
+        return false;
+    }
+
+    // two plates his echo and he can hold together: at most four seconds of way between them
+    private bool Two(Storey s, int[] far, Rng r)
+    {
+        Plates.Clear();
+        for (int k = 0; k < 60; k++)
+        {
+            var a = Spot(s, far, r, 12);
+            var way = Walk(s, a);
+            var all = Enumerable.Range(0, 4096).Where(i => way[i] is >= 10 and <= 26 && !NearStairs(s, i & 63, i >> 6) && Roomy(s, i & 63, i >> 6)).ToList();
+            if (all.Count > 0)
+            {
+                int i = r.Of(all);
+                Plates.Add(a);
+                Plates.Add((i & 63, i >> 6));
+                return true;
+            }
+        }
+        return false;
+    }
+}
