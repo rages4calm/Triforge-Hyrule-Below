@@ -623,7 +623,7 @@ internal sealed class Goals : Part
             else if (Tower.Here != null || deep + z < 32 || Tower.Known(floor.Number + 1) is not { } over
                 || over.Storey.At((int)x + pic.W / 2 >> 3, (int)y + pic.H / 2 >> 3) is Storey.Pit or Storey.Air)   // (on a ride: only what a hole shows)
             {
-                Tower.View.Things.Add(new(pic.Px, pic.W, pic.H, x + floor.OffX, y + floor.OffY, deep + z, 1, 0, 0));
+                Tower.View.Things.Add(new(pic.Px, pic.W, pic.H, x + floor.OffX, y + floor.OffY, deep + z, 1, 0, 0) { Behind = Tower.Here != null });   // (his own floor hides what is below, in the first ending too)
             }
         }
         if (floor.Number > 1 && s.HasDown)

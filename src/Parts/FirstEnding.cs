@@ -27,6 +27,7 @@ internal sealed class FirstEnding : Part
     private Act _act;
     private int _age, _calm, _light, _aside;                                  // _aside: in a wide picture the tower stands to the left, the lines to the right of it
     private int _middle;                                                      // of the lines, on the screen
+    private bool _late;                                                       // the spell was cast before: only the lines
     private float _from, _world, _evening, _long, _seen;
     private (int X, int Y) _camera;                                           // the game's own, from before (room pixels)
     private (int X, int Y) _next;                                             // where the camera will be in the next frame (the world's pixels)
@@ -136,6 +137,7 @@ internal sealed class FirstEnding : Part
     {
         Tower.Say($"the first ending begins, frame {Tower.Frame}");
         (_act, _age) = (Act.Goes, 0);
+        _late = Has(Cast);
         _camera = (Game.Camera.X - floor.ToWorldX(0), Game.Camera.Y - floor.ToWorldY(0));
         _next = (Game.Camera.X, Game.Camera.Y);
         _aside = Math.Min(72, Game.Graphics.View.Current.Sides * 6 / 7);
@@ -169,9 +171,13 @@ internal sealed class FirstEnding : Part
                     Next(Act.Turns);
                     Tower.Climb.Notes[Told] = 1;
                     Tower.Climb.Notes[Cast] = 1;
+                    Tower.SaveSoon();
+                    if (_late)
+                    {
+                        break;
+                    }
                     Tower.Part<Tunes>().Instead = MusicTrack.DarkWorld;       // (the old one fades out while the ground shakes)
                     Game.Sound.PlayEffect(SoundEffect.AgahnimSpell);
-                    Tower.SaveSoon();
                 }
                 break;
             case Act.Turns:
@@ -179,6 +185,15 @@ internal sealed class FirstEnding : Part
                 {
                     _seen = 1 - _age / (float)Fade;                            // (skipped: what is still there fades)
                     Roll((_from + _age) * Speed);
+                }
+                if (_late)
+                {
+                    Look(1);
+                    if (_age >= Fade)
+                    {
+                        Next(Act.Returns);
+                    }
+                    break;
                 }
                 if (_age is 14 or 90 or 160)
                 {
