@@ -5,17 +5,26 @@ namespace HyruleBelow;
 /// Experience and levels: sparks fly from a beaten foe to Link, a full bar is a level, without a stop.
 internal sealed class Levels : Part
 {
-    private sealed class Orb { public float X, Y, Dx, Dy; public int Age; }
+    /// What a foe, a captain and a big boss are worth.
+    public const int FoeWorth = 10, CaptainWorth = 80, BossWorth = 120;
+
+    private sealed class Orb { public float X, Y, Dx, Dy; public int Age, Worth; }
 
     private readonly List<Orb> _orbs = new();
     private readonly Random _dice = new();
     private int _burst = -1;
+    private ModImage _word, _attack;
 
-    /// How much a normal blow does now.
-    public int Attack => 9 + Tower.Climb.Level;
+    /// How much a normal blow does now: 10 at first, a tenth more with each level.
+    public int Attack => AttackAt(Tower.Climb.Level);
 
-    /// How much experience the next level needs.
-    public static int Need(int level) => 6 + 4 * level;
+    public static int AttackAt(int level) => (int)MathF.Round(10 * MathF.Pow(1.1f, level - 1));
+
+    /// How much experience the next level needs: level 5 at about floor 11, level 25 near the roof.
+    public static int Need(int level) => 10 * (level < 5 ? 4 * level + 1 : 17 + (level - 4) * 17 / 10);
+
+    /// The moment of a level up is on.
+    public bool IsRising => _burst >= 0;
 
     public override void Begin(bool resumed)
     {
@@ -23,38 +32,65 @@ internal sealed class Levels : Part
         _burst = -1;
     }
 
+    public override void End() => _orbs.Clear();
+
     public override void Beaten(Sprite foe, Floor floor, bool pushed)
     {
-        if (foe.Kind != ActorKind.Enemy)
+        if (foe.Kind == ActorKind.Enemy)
         {
-            return;
-        }
-        for (int k = 0; k < 7; k++)
-        {
-            float way = _dice.NextSingle() * MathF.Tau;
-            _orbs.Add(new Orb { X = foe.X + 8, Y = foe.Y + 8, Dx = 1.6f * MathF.Cos(way), Dy = 1.6f * MathF.Sin(way) });
+            Gain(FoeWorth, foe.X + 8, foe.Y + 8);
         }
     }
 
-    /// He gets experience, from wherever.
+    /// Experience as sparks that fly to him from a place of the world.
+    public void Gain(int amount, int x, int y)
+    {
+        int count = Math.Clamp(amount / 2, 1, 24);
+        for (int k = 0; k < count; k++)
+        {
+            float way = _dice.NextSingle() * MathF.Tau, fast = 1 + _dice.NextSingle() * (count > 8 ? 2.4f : 1);
+            _orbs.Add(new Orb
+            {
+                X = x, Y = y, Dx = fast * MathF.Cos(way), Dy = fast * MathF.Sin(way), Age = -k / 3,
+                Worth = amount / count + (k < amount % count ? 1 : 0),
+            });
+        }
+    }
+
+    // a captain or boss is won when his floor opens: once in a tower
+    public override void Frame(Floor floor)
+    {
+        if (floor.Kind is FloorKind.Captain or FloorKind.Boss && floor.Record.Open && !floor.Record.Notes.ContainsKey("levels.won"))
+        {
+            floor.Record.Notes["levels.won"] = 1;
+            Gain(floor.Kind == FloorKind.Boss ? BossWorth : CaptainWorth, Game.Link.X + 8, Game.Link.Y - 24);
+            Tower.SaveSoon();
+        }
+    }
+
+    /// He gets experience at once, without sparks.
     public void Give(int xp)
     {
         var climb = Tower.Climb;
+        int before = climb.Level;
         climb.Xp += xp;
         while (climb.Xp >= Need(climb.Level))
         {
             climb.Xp -= Need(climb.Level);
             climb.Level++;
+        }
+        if (climb.Level > before)
+        {
             _burst = 0;
             var m = Game.Memory;
-            m.link_health_current = (byte)Math.Min(m.link_health_capacity, m.link_health_current + 8);
-            Tower.Say($"level {climb.Level}");
+            m.link_health_current = (byte)Math.Min(m.link_health_capacity, m.link_health_current + 8 * (climb.Level - before));
+            Tower.Say($"level {climb.Level}, attack {Attack}");
         }
     }
 
     public override void Leave(Floor floor, Way way)
     {
-        Give(_orbs.Count);   // (what was still in the air is his)
+        Give(_orbs.Sum(orb => orb.Worth));   // (what was still in the air is his)
         _orbs.Clear();
     }
 
@@ -67,7 +103,10 @@ internal sealed class Levels : Part
         int lx = Game.Link.X, ly = Game.Link.Y, caught = 0;
         foreach (var orb in _orbs)
         {
-            orb.Age++;
+            if (++orb.Age < 0)
+            {
+                continue;
+            }
             if (orb.Age < 14)
             {
                 orb.X += orb.Dx;
@@ -84,7 +123,7 @@ internal sealed class Levels : Part
                 if (dx * dx + dy * dy < 30)
                 {
                     orb.Age = 999;
-                    caught++;
+                    caught += orb.Worth;
                 }
             }
             if (orb.Age < 900)
@@ -100,31 +139,62 @@ internal sealed class Levels : Part
         Burst(lx, ly);
     }
 
-    // LEVEL UP: a ring of sparks and two words over his head
+    // LEVEL 3: a ring of light and sparks, a big word over his head
     private void Burst(int lx, int ly)
     {
-        if (_burst < 0)
+        if (_burst < 0 || !Tower.Playing)
         {
             return;
         }
         int t = _burst++;
-        if (t >= 90)
+        if (t == 0)
+        {
+            var word = Numbers.Words("LEVEL", Numbers.Gold);
+            var number = Numbers.Words(Tower.Climb.Level.ToString(), Numbers.Gold);
+            int wide = word.Width + 2 + number.Width;
+            var px = new uint[wide * word.Height];
+            Pixels.Lay(px, wide, word, 0, 0);
+            Pixels.Lay(px, wide, number, word.Width + 2, 0);
+            _word = Pixels.Bigger(new ModImage(wide, word.Height, px), 2);
+            _attack = Numbers.Words("ATTACK " + Attack, Numbers.White);
+            Game.Sound.PlayEffect(SoundEffect.Chime);
+            Game.Sound.PlayEffect(SoundEffect.SwordShine);
+        }
+        if (t >= 100)
         {
             _burst = -1;
             return;
         }
-        for (int k = 0; k < 16 && t < 46; k++)
+        for (int ring = 0; ring < 2; ring++)
         {
-            float way = k * MathF.Tau / 16 + t * .05f, far = 6 + 34 * (1 - MathF.Exp(-t / 12f));
-            Game.Graphics.DrawWorldInFront(Numbers.Spark(t + k * 3), 0, (int)(lx + 6 + far * MathF.Cos(way)), (int)(ly + 6 + far * .8f * MathF.Sin(way)), 3);
+            int age = t - ring * 9;
+            for (int k = 0; k < 20 && age is >= 0 and < 40; k++)
+            {
+                float way = k * MathF.Tau / 20 + (ring == 0 ? age : -age) * .04f, far = 6 + (44 - ring * 14) * (1 - MathF.Exp(-age / 9f));
+                if (age < 26 || (k + age / 3) % 2 == 0)
+                {
+                    Game.Graphics.DrawWorldInFront(Numbers.Spark(age + k * 3), 0, (int)(lx + 6 + far * MathF.Cos(way)), (int)(ly + 8 + far * .8f * MathF.Sin(way)), 3);
+                }
+            }
         }
-        int rise = Math.Min(16, t);
-        var level = Numbers.Words("LEVEL " + Tower.Climb.Level, Numbers.Gold);
-        Game.Graphics.DrawWorldInFront(level, 0, lx + 8 - level.Width / 2, ly - 14 - rise, 3);
+        // sparks that climb up at him
+        for (int k = 0; k < 8 && t < 60; k++)
+        {
+            int up = (t * 2 + k * 11) % 44;
+            Game.Graphics.DrawWorldInFront(Numbers.Spark(t + k * 5), 0, lx - 4 + k * 37 % 22, ly + 20 - up, 3);
+        }
+        if (t > 88 && t % 2 == 0)
+        {
+            return;
+        }
+        float jump = Math.Min(1, t / 10f);
+        int rise = (int)(20 * (1 - (1 - jump) * (1 - jump)) + 4 * MathF.Sin(jump * MathF.PI));
+        // (never above the picture's edge or on the HUD)
+        int head = Math.Max(ly - 8 - rise, Game.Memory.BG2VOFS_copy2 + 54);
+        Game.Graphics.DrawWorldInFront(_word, 0, lx + 8 - _word.Width / 2, head, 3);
         if (t > 14)
         {
-            var attack = Numbers.Words("ATTACK " + Attack, Numbers.White);
-            Game.Graphics.DrawWorldInFront(attack, 0, lx + 8 - attack.Width / 2, ly - 4 - rise, 3);
+            Game.Graphics.DrawWorldInFront(_attack, 0, lx + 8 - _attack.Width / 2, head + 19, 3);
         }
     }
 }

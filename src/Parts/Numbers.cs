@@ -61,6 +61,10 @@ internal sealed class Numbers : Part
     /// A small text that rises from a place of the world and goes; x is its middle.
     public void Show(string text, uint color, int x, int y)
     {
+        if (!Options.Numbers)
+        {
+            return;
+        }
         var picture = Words(text, color);
         _numbers.Add(new Number { Text = picture, X = x - picture.Width / 2, Y = y });
     }
@@ -74,7 +78,7 @@ internal sealed class Numbers : Part
         }
         foreach (var life in _lives.Values)
         {
-            if (life.Foe.Exists && life.Now > 0 && life.Now < life.Most)
+            if (Options.Numbers && life.Foe.Exists && life.Now > 0 && life.Now < life.Most)
             {
                 Game.Graphics.DrawWorldInFront(Bar(18, life.Now * 16 / life.Most, Red, 4), 0, life.Foe.X - 1, life.Foe.Y - 7, 3);
             }
