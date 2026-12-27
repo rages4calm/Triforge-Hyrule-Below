@@ -43,6 +43,8 @@ internal sealed class LegChest(Loot loot) : ModSpriteType
         _chest ??= Numbers.Bar(Size, Size, Numbers.Gold, Size);
     }
 
+    public void Forget() => _chest = null;
+
     public void Struck(Sprite sprite)
     {
         var mind = sprite.Data<Mind>();

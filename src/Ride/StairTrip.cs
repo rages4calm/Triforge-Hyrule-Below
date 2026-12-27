@@ -31,7 +31,7 @@ internal sealed class StairTrip : Trip
         int x = Game.Link.X - from.ToWorldX(0) + from.OffX;
         int y = Game.Memory.Word(0x51) - from.ToWorldY(0) + from.OffY;
         (_linkX, _linkY) = (x, y);
-        var (landX, landY) = to.NearestStand(x - to.OffX, y - to.OffY + 8);
+        var (landX, landY) = to.Landing(x - to.OffX, y - to.OffY + 8);
         (_landX, _landY) = (landX, landY - 8);
         var (cx, cy) = Machine.CameraFor(_landX, _landY);
         (_endCamX, _endCamY) = (cx + to.OffX, cy + to.OffY);

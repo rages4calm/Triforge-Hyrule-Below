@@ -1,3 +1,5 @@
+using Triforge.Api;
+
 namespace HyruleBelow.Lab;
 
 /// HB_LOOT=n: says where the special chests of this tower are, and checks n towers: has every block its drop chest, every
@@ -36,6 +38,23 @@ internal sealed class LootCheck : Part
         if (Tower.Here is not { } here)
         {
             return;
+        }
+        // HB_CHASE=frame: he runs after the chest on legs
+        if (Lab.Has("CHASE") && Tower.Frame > Lab.Number("CHASE", 0))
+        {
+            Robot.Keys = 0;
+            foreach (var sprite in Game.Actors.Sprites)
+            {
+                if (sprite.ModType is LegChest)
+                {
+                    int dx = sprite.X - Game.Link.X, dy = sprite.Y - Game.Link.Y - 4;
+                    Robot.Keys = (dx > 2 ? 128 : dx < -2 ? 64 : 0) | (dy > 2 ? 32 : dy < -2 ? 16 : 0);
+                    if (Math.Abs(dx) + Math.Abs(dy) < 26 && Tower.Frame % 12 < 3)
+                    {
+                        Robot.Keys |= 1;
+                    }
+                }
+            }
         }
         foreach (string entry in Lab.Text("LOOTGO").Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
