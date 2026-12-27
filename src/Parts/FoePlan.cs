@@ -145,7 +145,7 @@ internal static class FoePlan
 
         // a trap or two
         var traps = pool.Where(k => k.Role == FoeRole.Trap).ToList();
-        bool run = storey.Trick == Trick.Crumble && step == 8 || storey.IsRiddle && storey.Winds.Count > 0;   // (nothing gets in his way where he must not stop, nor in the way of the wind's ball)
+        bool run = storey.Trick == Trick.Crumble && step == 8 || storey.Winds.Count > 1;   // (nothing gets in his way where he must not stop, nor in the way of the wind's ball; and a beam on top of two winds is no fun on a narrow path)
         if (traps.Count > 0 && step is not (1 or 7) && !run && chance.Chance(step >= 8 ? 80 : 45))
         {
             var trap = traps[(step + chance.Below(2)) % traps.Count];
