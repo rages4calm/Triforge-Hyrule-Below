@@ -214,6 +214,10 @@ internal sealed class Floor
         }
         int x = tile & 63, y = tile >> 6;
         bool Over((int X, int Y) stairs) => x - stairs.X is >= 0 and < 4;
+        if (Number == 1 && Over(Storey.Down) && y - Storey.Down.Y is >= -1 and < 4)
+        {
+            return TileBehavior.Solid;   // (below it is no floor, only the castle: he came in by its door)
+        }
         if (y == Storeys.Top - 1 && (Over(Storey.Up) || Over(Storey.Down)))
         {
             return null;

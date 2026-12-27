@@ -55,7 +55,7 @@ internal sealed class Builder
     {
         get
         {
-            int missing = _wanted.Count(f => !_tower[f].HasPicture);
+            int missing = _wanted.Count(f => _tower.Known(f) is not { HasPicture: true });
             return _wanted.Count == 0 ? 1 : 1 - missing / (float)_wanted.Count;
         }
     }
@@ -122,7 +122,7 @@ internal sealed class Builder
             {
                 break;
             }
-            var floor = Timed("plan", () => _tower[f]);
+            var floor = _tower.Known(f) ?? Timed("plan", () => _tower[f]);
             if (!floor.HasPicture)
             {
                 if (_jobs.Count < (_all ? 3 : 1) && !_jobs.Exists(j => j.Floor == floor))
