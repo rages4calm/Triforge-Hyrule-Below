@@ -16,6 +16,7 @@ internal sealed class Tower
     private (Floor Floor, int X, int Y)? _going;          // onto this floor without a ride, as soon as the game lets him
     private int _goingFor;
     private Way? _arriving;
+    private Action _done;                                 // of the journey that brought him here
     private bool _left;
     private bool _save;
     private int _hurtAt = -1000;
@@ -184,6 +185,7 @@ internal sealed class Tower
         _next = null;
         _going = null;
         _arriving = null;
+        _done = null;
         _left = _save = false;
     }
 
@@ -191,7 +193,7 @@ internal sealed class Tower
     {
         var on = Game.Events;
         _listening.Add(on.Input.Read.Subscribe(ReadButtons));
-        _listening.Add(on.Frame.Starting.Subscribe(_ => StairTrip.Glide()));
+        _listening.Add(on.Frame.Starting.Subscribe(_ => StairTrip.FrameStarts()));
         _listening.Add(on.Frame.Ended.Subscribe(_ => EachFrame()));
         _listening.Add(on.World.RoomDrawn.Subscribe(e => RoomDrawn((int)e.Room.Id)));
         _listening.Add(on.World.RoomReady.Subscribe(e => RoomReady((int)e.Room.Id)));
@@ -235,6 +237,7 @@ internal sealed class Tower
         Trip?.Stop();
         Trip = null;
         _next = null;
+        _done = null;
         Here = null;
     }
 
@@ -375,6 +378,10 @@ internal sealed class Tower
         Scene.Render();
         Trip?.Paint(Scene);
         Scene.Draw();
+        if (Trip == null)
+        {
+            Scene.CoverStairs(Shown);
+        }
         if (_save && Playing)
         {
             Write();
@@ -409,6 +416,7 @@ internal sealed class Tower
             Trip.Stop();
             Here = Trip.To;
             _arriving = Trip.Way;
+            _done = (Trip as Journey)?.Done;
             _left = false;
             Trip = null;
         }
@@ -446,6 +454,16 @@ internal sealed class Tower
         Builder.Around(floor.Number);
         Parts.Each("Arrive", part => part.Arrive(floor, way));
         SaveSoon();
+        var done = _done;
+        _done = null;
+        try
+        {
+            done?.Invoke();
+        }
+        catch (Exception e)
+        {
+            Say($"JOURNEY FAILED: {way} to floor {floor.Number}, Done: {e}");
+        }
     }
 
     private void Look()
@@ -465,10 +483,15 @@ internal sealed class Tower
         }
     }
 
+    /// How long the last writing took (for the tests).
+    internal double WriteMs { get; private set; }
+
     private void Write()
     {
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
         _save = false;
         Part<Files>().SaveNow();
+        WriteMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
     }
 
     // ---- blows and foes

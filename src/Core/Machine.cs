@@ -38,7 +38,7 @@ internal static class Machine
         Game.Graphics.HideGameLayers(true, true);
         if (alsoSprites)
         {
-            m.TM_copy &= unchecked((byte)~Sprites);
+            HideSprites();
         }
         foreach (int at in s_floorNumber)
         {
@@ -48,6 +48,11 @@ internal static class Machine
     }
 
     public static void ShowSprites() => Game.Memory.TM_copy |= Sprites;
+
+    public static void HideSprites() => Game.Memory.TM_copy &= unchecked((byte)~Sprites);
+
+    /// The HUD's new picture of this frame is not sent: the game counts this flag up, and from here it runs over to 0.
+    public static void HoldHud() => Game.Memory.flag_update_hud_in_nmi = 0xff;
 
     /// The room's upper layer is never used: it would lie over the view.
     public static void EmptyUpperLayer()

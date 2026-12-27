@@ -117,6 +117,7 @@ Colours of pictures are `0xAABBGGRR`.
 - What you allocate each frame costs: keep `ModImage`s you draw again.
 - Texts for players are short and plain.
 - Do not call `Rooms.Enter` yourself: `Go` or `Ride`.
+- Nothing of 2 x 2 tiles (torch, pot, chest) stands on the outermost ring of a platform: the edge's pictures take that ring.
 - The game's own dungeons, bosses' rewards and story stay out: `Boss` shows how a boss ends without them.
 
 ## Build and test
@@ -130,7 +131,7 @@ bash tools/build.sh lab                                  # with switches and rob
 bash tools/lab.sh NAME 600 --HB_SEED=2 --HB_FLOOR=7 "--SHOT=100;300"     # runs/NAME/shots/f100.png ...
 ```
 
-The lab is the game without window and sound; it starts a climb by itself. All switches are in `tools/README.md`; add your own in `src/Lab/` (a file of your own with its own `Part`, added in `Lab.Load`), never in a part. `HB_REPORT=n` says times, failures and counts at frame n; `HB_END=n` ends the climb there and compares the game's rules with before; `HB_ROBOT=1 HB_TOP=100` climbs the tower.
+The lab is the game without window and sound; it starts a climb by itself. All switches are in `tools/README.md`; add your own in `src/Lab/` (a file of your own with its own `Part`, added in `Lab.Load`), never in a part. `HB_REPORT=n` says times, failures and counts at frame n; `HB_END=n` ends the climb there and compares the game's rules with before; `HB_ROBOT=1 HB_TOP=100` climbs the tower. A frame of more than 30 ms leaves a line `SLOW` in the log.
 
 ## What stands, what is a stub
 
@@ -138,4 +139,4 @@ Whole: the hundred floors, stairs, pits, journeys, view, weather and hour outsid
 
 Begun: `Losing` (the fall; not yet the purse on the floor), `Tour` (star floor and cloud bridge; not yet the tour), `Tunes` (a tune for each block), `Hud` (level and bar), `Foes` (puts in `Plan.Foes`, who fell down waits below; nobody fills the plan yet), `Gifts` (three cards to choose from; no gift does anything), `Files` (one copy of the climb), `Opening` (only the castle's door to floor 1), `Voice` (keeps the last line).
 
-Empty: `Goals` (all stairs are open), `Loot`, `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.
+Empty: `Goals` (all stairs are open, only floor 1's stairs down are shut), `Loot`, `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.

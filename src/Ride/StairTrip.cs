@@ -106,15 +106,34 @@ internal sealed class StairTrip : Trip
 
     public override void Stop() => Machine.ShowSprites();
 
-    /// Off the stairs the game leaves the view where it was and puts it on Link at the first frame of play. Here it goes
-    /// there by itself, softly. (As the frame starts.)
-    public static void Glide()
+    /// As a frame starts, before the game works it out: what would flash up for one picture as a ride begins or ends.
+    public static void FrameStarts()
     {
         var m = Game.Memory;
-        if (Tower.Shown is not { } floor || Game.World.Module != GameModule.Dungeon || m.submodule_index != 14 || m.subsubmodule_index < 16 || Rooms.FloorOf((int)(Game.World.Room ?? 0)) != floor.Number)
+        if (Tower.Shown is not { } floor || Game.World.Module != GameModule.Dungeon)
         {
             return;
         }
+        int state = m.submodule_index, step = m.subsubmodule_index;
+        if (state == 14 && step == 2 && m.staircase_var1 <= 9)
+        {
+            Machine.HideSprites();   // (the ride begins in this frame: Link goes with the room, not one picture later)
+        }
+        if (state == 14 && step == 7 || state == 7 && step == 15)
+        {
+            Machine.HoldHud();   // (here the game writes its own floor number into the HUD)
+        }
+        if (state == 14 && step >= 16 && Rooms.FloorOf((int)(Game.World.Room ?? 0)) == floor.Number)
+        {
+            Glide(floor);
+        }
+    }
+
+    // off the stairs the game leaves the view where it was and puts it on Link at the first frame of play: here it goes
+    // there by itself, softly
+    private static void Glide(Floor floor)
+    {
+        var m = Game.Memory;
         var (lx, ly) = floor.LinkAt;
         var (cx, cy) = Machine.CameraFor(lx, ly);
         int dx = Math.Clamp(floor.ToWorldX(cx) - m.BG2HOFS_copy2, -2, 2);

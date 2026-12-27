@@ -158,7 +158,7 @@ internal sealed class Scene
         for (int f = up; f > 0; f--)
         {
             bool needed = up - f < near;
-            if (needed || (all || Builder.IsSample(f)) && (levels != null || tower[f].HasPicture))
+            if (needed || (all || Builder.IsSample(f)) && (levels != null || tower.Known(f) is { HasPicture: true }))
             {
                 shown.Add(f);
             }
@@ -188,6 +188,34 @@ internal sealed class Scene
             Array.Copy(_pixels, k * Strip * Width, part, 0, part.Length);
             Game.Graphics.DrawBackdrop(new ModImage(Width, Strip, part), 0, Left + _shift, Top + k * Strip);
         }
+    }
+
+    /// On the stairs the game lets Link climb higher than the wall is; there the original shows only black. Here the land
+    /// lies outside, so its own pixels are drawn once more in front of him, above the wall: he goes up inside of it.
+    /// Always when he is near enough for that: before the stairs begin, on them, and until he is down again.
+    public void CoverStairs(Floor floor)
+    {
+        const int wide = 64, high = 48, wall = Storeys.Top * 8;
+        var (lx, ly) = floor.LinkAt;
+        if (floor.Number == 0 || ly >= wall + 16)
+        {
+            return;
+        }
+        int x = lx - 24 - (Game.Camera.X - floor.ToWorldX(0));
+        int y = wall - high - (Game.Camera.Y - floor.ToWorldY(0)) - 1;   // (the console shows a picture's rows one line higher)
+        var cover = new uint[wide * high];
+        for (int j = 0; j < high; j++)
+        {
+            for (int i = 0; i < wide; i++)
+            {
+                int px = x + i - Left - _shift, py = y + j - Top;
+                if ((uint)px < Width && (uint)py < Height)
+                {
+                    cover[j * wide + i] = _pixels[py * Width + px] | 0xff000000u;
+                }
+            }
+        }
+        Game.Graphics.DrawScreenInFront(new ModImage(wide, high, cover), x, y);
     }
 
     /// Puts a picture into this frame's view, size times as large, its left upper corner at a place of the screen
