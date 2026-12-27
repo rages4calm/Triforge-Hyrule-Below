@@ -25,6 +25,7 @@ internal sealed class Files : Part
     private bool _borrowed;                                  // a replay runs or ran: until the title nothing is written
     private bool _unsure;                                    // a save state was loaded, and he has not gone on from it yet
     private bool _gameSaves, _stateCame, _justLoaded;
+    private uint _moment;                                    // the frame of the climb; the same number stands in the game's memory
     private long _frame, _outAt = -10000;
     private int _outs;
     private Func<StoryProgress> _stepBefore;
@@ -226,6 +227,7 @@ internal sealed class Files : Part
         block.CopyTo(_world, 0);
         Block.ToGame(block);
         Current = climb;
+        TellTime();
 
         // The world he sees is the one after the rainy night, and the file's own story stays untouched. (With a story that has
         // gone on, the game would give out its own achievement for bringing Zelda to the sanctuary.)
@@ -328,7 +330,14 @@ internal sealed class Files : Part
             return;
         }
         Note();
+        TellTime();
     }
+
+    private void TellTime() => Block.MomentOfGame = _moment = (uint)Current.Frames;
+
+    // A save state was loaded a moment ago, and the mods have not heard of it yet. The program asks for our data at that very
+    // moment (its bug log keeps a state of its own then), and in our data stands the climb of the state: it must stay.
+    private bool IsSwapped => Block.MomentOfGame != _moment;
 
     // He is somewhere else: another mod's travel, a hole that leads nowhere, whatever took him.
     private static bool IsOut()
@@ -453,7 +462,7 @@ internal sealed class Files : Part
     {
         bool game = _gameSaves;
         _gameSaves = false;
-        if (Current == null)
+        if (Current == null || !game && IsSwapped)
         {
             return;
         }

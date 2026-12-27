@@ -14,6 +14,7 @@ internal static class Block
     private const int Step = 0x3C5, StartingPoint = 0x3C8, DarkWorld = 0x3CA, Follower = 0x3CC;
     private const int Named = 0x3E5, Mark = 0x408, Checksum = 0x4FE;
     private const int MarkSign = 0x4248;    // "HB", and after it the tower's number: bytes the game never uses
+    private const int Moment = Mark + 6;    // (never used by the game either)
 
     // ---- where it is
 
@@ -27,6 +28,13 @@ internal static class Block
     public static void ReadGame(byte[] into) => Array.Copy(Game.Memory.g_ram, Playing, into, 0, Size);
 
     public static void ToGame(byte[] block) => block.CopyTo(Game.Memory.g_ram, Playing);
+
+    /// The frame of the climb that the game's memory stands at. A save state brings its own.
+    public static uint MomentOfGame
+    {
+        get => BitConverter.ToUInt32(Game.Memory.g_ram, Playing + Moment);
+        set => BitConverter.TryWriteBytes(Game.Memory.g_ram.AsSpan(Playing + Moment, 4), value);
+    }
 
     /// The block of a file (1 to 3) in a save memory; the second copy when only that one is whole. Null: no save memory.
     public static byte[] OfSlot(byte[] save, int file)
