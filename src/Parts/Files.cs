@@ -19,6 +19,7 @@ internal sealed class Files : Part
     private readonly byte[] _world = new byte[Block.Size];   // the adventure's part of it, as the file was made: nothing up here changes it
     private int _entrance, _start;                           // our own way in: an entrance, and a starting point that uses it
     private int _file;                                       // the file that is played, 1 to 3
+    private int _asked;                                      // the file the question is about
     private bool _known;                                     // this file has been looked at since the title
     private bool _aimed;                                     // our starting point is set, and the game has not used it yet
     private bool _borrowed;                                  // a replay runs or ran: until the title nothing is written
@@ -60,12 +61,14 @@ internal sealed class Files : Part
         on.Program.Quitting.Subscribe(_ => WriteLast());
         on.Program.WhilePaused.Subscribe(_ => KeepPage());
         on.Frame.Ended.Subscribe(_ => EachFrame());
+        on.Input.Read.Subscribe(PressStart);
     }
 
     // ---- a new file: which game shall it be?
 
     private void Ask(int file)
     {
+        _asked = file;
         string name = NameOf(file);
         var candidate = new Climb { Name = name, Seed = Rng.SeedOf(name) };
         string reason = Refusal(candidate);
@@ -101,6 +104,16 @@ internal sealed class Files : Part
         Tower.Say($"file {file} is a climb now: {climb.Name}");
     }
 
+    // Straight in, once the tower was chosen: the file is started for him while the page is dark.
+    private void PressStart(InputArgs input)
+    {
+        if (_page is NewFilePage { Goes: true } && Game.World.Module == GameModule.FileSelect)
+        {
+            Game.Memory.SetByte(0xC8, (byte)(_asked - 1));   // the fairy, on this file
+            input.Held = _frame % 8 < 2 ? Buttons.Start : Buttons.None;
+        }
+    }
+
     private bool IsAdventure(int file) => Block.OfSlot(Game.Memory.sram, file) is var block && Block.IsUsed(block) && Find(file, block) == null;
 
     private static string NameOf(int file) => (Game.Ui.FileSelect.FileName(file) ?? "").Trim() is { Length: > 0 } name ? name : "LINK";
@@ -111,6 +124,10 @@ internal sealed class Files : Part
     {
         _file = FileNumber;
         _borrowed = false;
+        if (_page is NewFilePage)
+        {
+            Drop();
+        }
         _unsure = false;
         var block = Block.OfGame();
         var climb = Find(_file, block);

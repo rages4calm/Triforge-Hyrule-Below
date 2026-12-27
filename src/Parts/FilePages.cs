@@ -14,6 +14,9 @@ internal abstract class FilePage : ModScreen
     /// How often it was opened.
     public int Shown { get; set; }
 
+    /// It stays open after the answer.
+    protected virtual bool Stays => false;
+
     public void Answer(bool tower)
     {
         if (_answered)
@@ -21,7 +24,10 @@ internal abstract class FilePage : ModScreen
             return;
         }
         _answered = true;
-        Close();
+        if (!Stays)
+        {
+            Close();
+        }
         Done?.Invoke(tower);
     }
 
@@ -104,13 +110,19 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
 
     private readonly Dictionary<string, ModImage> _texts = new();
     private FileView _view;
+    private ModImage _link;
     private bool _tower = true, _telling, _noView;
-    private int _frame;
+    private int _frame, _chosen;
+
+    /// The tower was chosen, and it is dark by now: the file may start under the page. Files closes it once it has.
+    public bool Goes => _chosen > 0 && _frame - _chosen > 26;
 
     /// The words about a profile of its own were read.
     public Action Told { get; init; }
 
     public override bool RunsGame => true;   // (the file select's music goes on)
+
+    protected override bool Stays => _chosen > 0;
 
     public override void Update(ScreenInput input)
     {
@@ -128,8 +140,12 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
             }
         }
         _view?.Move(_tower);
-        if (_frame < 15)
+        if (_frame < 15 || _chosen > 0)
         {
+            if (_chosen > 0 && _frame - _chosen > 240)
+            {
+                Close();   // (it does not start by itself: then he does it at the file select)
+            }
             return;   // (the button that ended the name)
         }
         if (input.IsPressed(Buttons.B))
@@ -163,6 +179,10 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
                     Told?.Invoke();
                 }
                 Game.Sound.PlayEffect(SoundEffect.SwordShine);
+                if (_tower)
+                {
+                    _chosen = _frame;
+                }
                 Answer(_tower);
             }
         }
@@ -178,7 +198,11 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         var words = (X: middle - 134, Y: 16, W: 268, H: high - 32);
         var pixels = _view?.Render();
         int left = -(canvas.Width - 256) / 2 - Scene.Left, top = -(high - 224) / 2 - Scene.Top;
-        float light = _noView ? 1 : Math.Clamp((_frame - 4) / 24f, 0, 1);
+        float light = Math.Clamp((_frame - 4) / 24f, 0, 1);
+        if (_chosen > 0)
+        {
+            light = Math.Clamp(1 - (_frame - _chosen) / 24f, 0, 1);
+        }
         canvas.DrawPixels(canvas.Width, high, (x, y) =>
         {
             uint c = pixels == null ? 0xFF2C1008 : pixels[(y + top) * Scene.Width + x + left] | 0xFF000000;
@@ -199,6 +223,10 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
             int k = (int)(part * 256);
             return 0xFF000000 | (c >> 16 & 255) * (uint)k >> 8 << 16 | (c >> 8 & 255) * (uint)k >> 8 << 8 | (c & 255) * (uint)k >> 8;
         }, 0, 0);
+        if (_chosen > 0)
+        {
+            return;
+        }
         if (_telling)
         {
             Write(canvas, "One thing first", middle, 26, Gold);
@@ -206,6 +234,10 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
             Write(canvas, "A: climb here anyway", middle, high - 58, Gold);
             Write(canvas, "B: back", middle, high - 38, White);
             return;
+        }
+        if (_view is { Up: < .02f })
+        {
+            canvas.DrawImage(_link ??= Game.Graphics.Link.Standing(), 0, middle - 8, high / 2 - 2);   // down on the lawn
         }
         Write(canvas, name + ", where to?", middle, 6, White);
         Frame(canvas, _tower ? upper : lower);

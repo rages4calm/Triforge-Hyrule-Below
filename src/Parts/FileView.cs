@@ -47,7 +47,7 @@ internal sealed class FileView
         view.Vp = Scene.VanishBeside;
         _scene.Land.TowerY = Scene.LowTowerY;
         view.CamX = 248 + 10 * MathF.Sin(_frame * .008f);
-        view.CamY = 579;
+        view.CamY = 579 - 66 * Scene.Smooth(Up * 1.6f);   // (up there more of its wall in the picture)
         int up = IsReady ? (int)MathF.Ceiling(_height - .001f) : 0;
         _scene.Between(_height, up);
         _scene.Floors(_height, up, true, f => _levels[f].Result);
