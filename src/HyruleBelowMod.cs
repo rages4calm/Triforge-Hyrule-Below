@@ -28,4 +28,7 @@ public sealed class HyruleBelowMod : Mod
 #endif
         Parts.Load();
     }
+
+    /// The game saves, or a save state is made.
+    public override void OnSaving(ModFileData data) => Tower.Now.Part<Files>().OnSaving(data);
 }
