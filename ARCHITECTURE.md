@@ -57,6 +57,8 @@ The order on one staircase: `Leave` → `Drawn` → `Ready` → `Arrive` → `Fr
 - `View.Things.Add(new(pixels, width, height, x, y, depth, 1, dark, color))`: a picture on or under the floor, in the tower's pixels, each frame anew. Depth in pixels: `View.Step` is one floor down, negative is above him.
 - `Builder.WantAll()` / `Progress` / `WantNear()`: all hundred pictures for the great fall, about 2 seconds before it.
 
+- `Part<Levels>()`: `Attack`, `Need(level)`, `Gain(amount, x, y)` (experience as sparks from a world place; a foe is worth 10 by itself, a captain 80 and a boss 120 when `Record.Open` is set). `Part<Hud>()`: `ShowFoe(name, now, most)`, `HideFoe()`; bosses show themselves. `Part<HeroPage>().IsOpen`. `Options.Numbers`, `Options.Announcements`: the player's switches (`Announce` asks by itself).
+
 ### Floor
 
 `Number` (0 = the courtyard), `Block` (0-9), `Step` (1-10), `Kind` (Rooms, Treasure 4th, Captain 5th, Boss 10th, Garden 95, Star, Cloud, Courtyard, Roof 100), `Storey` (the building as tiles: `M`, `Up`, `Down`, `Chests`, `Pots`, `Torches`), `Room`, `Plan`, `Record`, `IsGarden`, `Entry` (where he comes in), `LinkAt`.
@@ -124,8 +126,8 @@ The lab is the game without window and sound; it starts a climb by itself. All s
 
 ## What stands, what is a stub
 
-Whole: the hundred floors, stairs, pits, journeys, view, weather and hour outside (`Outside`), the cheats' lock (`CheatsLock`), the shadow's walk (`Shadow`), falling and rising squares and the garden's growth (`Platform`), a boss's end (`Boss`), numbers and life bars (`Numbers`), experience and level burst (`Levels`).
+Whole: the hundred floors, stairs, pits, journeys, view, weather and hour outside (`Outside`), the cheats' lock (`CheatsLock`), the shadow's walk (`Shadow`), falling and rising squares and the garden's growth (`Platform`), a boss's end (`Boss`), numbers and life bars (`Numbers`), experience and levels (`Levels`), the HUD (`Hud`), the hero's page on held Select (`HeroPage`).
 
-Begun: `Losing` (the fall; not yet the purse on the floor), `Tour` (star floor and cloud bridge; not yet the tour), `Tunes` (a tune for each block), `Hud` (level and bar), `Foes` (puts in `Plan.Foes`, who fell down waits below; nobody fills the plan yet), `Gifts` (three cards to choose from; no gift does anything), `Files` (one copy of the climb), `Opening` (only the castle's door to floor 1), `Voice` (keeps the last line).
+Begun: `Losing` (the fall; not yet the purse on the floor), `Tour` (star floor and cloud bridge; not yet the tour), `Tunes` (a tune for each block), `Foes` (puts in `Plan.Foes`, who fell down waits below; nobody fills the plan yet), `Gifts` (three cards to choose from; no gift does anything), `Files` (one copy of the climb), `Opening` (only the castle's door to floor 1), `Voice` (keeps the last line).
 
-Empty: `Goals` (all stairs are open), `Loot`, `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.
+Empty: `Goals` (all stairs are open), `Loot`, `Captain`, `Garden` (only petals). `Yard.cs`, the courtyard, is a bare field.

@@ -2,12 +2,17 @@ using Triforge.Api;
 
 namespace HyruleBelow.Lab;
 
-/// HB_XP=frame:amount,... HB_FOEBAR=frame:now:most,... HB_OWNED=wide,beam
+/// HB_XP=frame:amount,... HB_FOEBAR=frame:now:most,... HB_OWNED=wide,beam HB_NUMBERS=0
 internal sealed class Heroics : Part
 {
     public override void Begin(bool resumed)
     {
         Tower.Climb.Gifts.AddRange(Lab.Text("OWNED").Split(',', StringSplitOptions.RemoveEmptyEntries));
+        if (Lab.Has("NUMBERS"))
+        {
+            Tower.Say("LAB: the menu " + Options.Menu(Tower.Context).Title);
+            Options.Numbers = Lab.Number("NUMBERS", 1) == 1;
+        }
     }
 
     public override void Frame(Floor floor)

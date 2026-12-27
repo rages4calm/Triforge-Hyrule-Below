@@ -36,6 +36,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_SHADOW=n`, `HB_BEHIND=n` | from which floor on he is seen, how many frames behind |
 | `HB_XP=frame:amount,...`, `HB_FOEBAR=frame:now:most,...` | experience as sparks; a captain's life bar at the bottom |
 | `HB_OWNED=wide,beam` | gifts he has from the start |
+| `HB_NUMBERS=0` | the option Numbers off (or 1: on) |
 | `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |
 | `HB_TELL=1` (or 2) | every arrival (every step of the game) in the log |
 | `HB_REPORT=frame` | times, counts, failures (also every 5000 frames) |
