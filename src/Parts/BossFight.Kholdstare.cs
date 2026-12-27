@@ -10,7 +10,7 @@ namespace HyruleBelow;
 /// Where he goes, his pictures (the game's own, in three sizes) and his blows are ours.
 internal sealed partial class KholdstareFight : BossFight
 {
-    private const int One = 6, Two = 6, Each = 3;                             // blows: until he is two, until he is three, for each of the three
+    private const int One = 6, Two = 5, Each = 3;                             // blows: until he is two, until he is three, for each of the three
     private const int LeastX = 132, MostX = 380, LeastY = 246, MostY = 424;   // where one of them may glide
 
     // how the eye lies in the cloud, by the sixteen ways it can look: the game's own places, tiles and mirrors
@@ -105,6 +105,8 @@ internal sealed partial class KholdstareFight : BossFight
     }
 
     private int Living => _eyes.Count(e => !e.Gone);
+    private bool IsLast => _parts == 3 && Living == 1;
+    private bool IsAlone => _parts == 1 || IsLast;
 
     public override int Count(Floor floor, Sprite foe, DamageArgs blow)
     {
@@ -137,6 +139,12 @@ internal sealed partial class KholdstareFight : BossFight
                 Burst(_near.X, _near.Y, 16);
                 Game.Sound.PlayEffect(SoundEffect.Shatter);
                 Tower.Say($"floor {floor.Number}: an eye bursts, {Living} are left");
+                if (IsLast && _eyes.Find(e => !e.Gone) is { } last)
+                {
+                    // (alone there is no figure: it goes its own way, and fast)
+                    (_x, _y, _dx, _dy, _wide, _near) = (last.X, last.Y, 0, 0, 0, last);
+                    Do(Does.Stares);
+                }
             }
         }
         else if (PartsAt(_wounds) > _parts)
@@ -184,7 +192,7 @@ internal sealed partial class KholdstareFight : BossFight
                 Next(floor, lx, ly);
                 break;
             case Does.Glides:
-                Steer(_toX, _toY, _parts == 2 ? 1.25f : 1.5f, .035f);
+                Steer(_toX, _toY, _parts == 2 ? 1.25f : IsLast ? 2 : 1.5f, .035f);
                 if (_age > 170 || _age > 40 && Far(_x, _y, _toX, _toY) < 26)
                 {
                     Next(floor, lx, ly);
@@ -196,7 +204,7 @@ internal sealed partial class KholdstareFight : BossFight
                 {
                     Call(floor, lx, ly);
                 }
-                if (_age > (_parts == 1 ? 104 : 80))
+                if (_age > (_parts == 1 ? 104 : IsLast ? 70 : 80))
                 {
                     Next(floor, lx, ly);
                 }
@@ -231,7 +239,7 @@ internal sealed partial class KholdstareFight : BossFight
     // glide, glide, stare; now and then straight at Link
     private void Next(Floor floor, float lx, float ly)
     {
-        if (_parts == 3)
+        if (_parts == 3 && !IsLast)
         {
             Do(Does.Turns);
             return;
@@ -243,7 +251,7 @@ internal sealed partial class KholdstareFight : BossFight
             return;
         }
         _glides++;
-        if (_glides % 5 == 4 && _parts == 1)
+        if (_glides % 5 == 4 && IsAlone)
         {
             Do(Does.Rushes);
             Game.Sound.PlayEffect(SoundEffect.EnemyAlert);
@@ -302,7 +310,7 @@ internal sealed partial class KholdstareFight : BossFight
         float quick = 1 + .22f * (3 - living);
         if (t < Opens)
         {
-            _wide += (112 - _wide) * .04f;
+            _wide += ((living == 3 ? 104 : 80) - _wide) * .04f;
             Steer(isOut ? lx : 256, isOut ? ly - 6 : 330, .8f * quick, .04f);
             if (isOut && (t == 40 || t == 120))
             {
@@ -311,7 +319,7 @@ internal sealed partial class KholdstareFight : BossFight
         }
         else if (t < Opens + Shivers)
         {
-            _wide += (120 - _wide) * .1f;
+            _wide += ((living == 3 ? 112 : 88) - _wide) * .1f;
             (_dx, _dy) = (_dx * .85f, _dy * .85f);
             if (t == Opens)
             {
@@ -321,7 +329,7 @@ internal sealed partial class KholdstareFight : BossFight
         else
         {
             float s = (t - Opens - Shivers) / (float)Closes;
-            _wide = 120 - 92 * MathF.Pow(MathF.Sin(MathF.PI * s), .8f);
+            _wide = (living == 3 ? 112 : 88) - (living == 3 ? 84 : 58) * MathF.Pow(MathF.Sin(MathF.PI * s), .8f);
             (_dx, _dy) = (_dx * .9f, _dy * .9f);
         }
         _turn += (t < Opens ? .017f : t < Opens + Shivers ? .006f : .034f) * quick;
@@ -339,7 +347,7 @@ internal sealed partial class KholdstareFight : BossFight
         {
             if (_age > 100)
             {
-                Do(_parts == 3 ? Does.Turns : Does.Glides);
+                Do(_parts == 3 && !IsLast ? Does.Turns : Does.Glides);
             }
             return;
         }
@@ -357,7 +365,7 @@ internal sealed partial class KholdstareFight : BossFight
     // where one of them belongs in the figure
     private (float X, float Y) PlaceOf(Eye eye)
     {
-        if (_parts == 1)
+        if (IsAlone)
         {
             return (_x, _y);
         }
@@ -381,7 +389,7 @@ internal sealed partial class KholdstareFight : BossFight
         foreach (var eye in _eyes)
         {
             var (x, y) = PlaceOf(eye);
-            float soft = _parts == 1 ? 1 : .16f;
+            float soft = IsAlone ? 1 : .16f;
             eye.X += (x - eye.X) * soft;
             eye.Y += (y - eye.Y) * soft;
             eye.Hurt = Math.Max(0, eye.Hurt - 1);
@@ -519,10 +527,14 @@ internal sealed partial class KholdstareFight : BossFight
         int eyeWord = (s_eyeMirror[eye.Look] | 1) << 8 | iris << 9 | s_eyeTile[eye.Look];
         var ball = _big.Of(eyeWord, 16, 16, () => [(0, 0, eyeWord)], size / 2, size / 2);
         float grown = eye.Size / 32;
-        Game.Graphics.DrawWorldStanding(ball, 0, floor.ToWorldX((int)MathF.Round(x + s_eyeX[eye.Look] * grown * .8f - ball.Width / 2f)), floor.ToWorldY((int)MathF.Round(y + s_eyeY[eye.Look] * grown * .8f - ball.Height / 2f)), foot);
         if (ends)
         {
-            DrawBlock(floor, x, y, eye.Size, foot + 1);
+            DrawBlock(floor, x, y, eye.Size, foot + 1, false);
+        }
+        Game.Graphics.DrawWorldStanding(ball, 0, floor.ToWorldX((int)MathF.Round(x + s_eyeX[eye.Look] * grown * .8f - ball.Width / 2f)), floor.ToWorldY((int)MathF.Round(y + s_eyeY[eye.Look] * grown * .8f - ball.Height / 2f)), ends ? foot + 2 : foot);
+        if (ends)
+        {
+            DrawBlock(floor, x, y, eye.Size, foot + 3, true);
         }
     }
 
@@ -540,7 +552,10 @@ internal sealed partial class KholdstareFight : BossFight
         {
             return (256, 400);   // (out of the hall)
         }
-        return _does == Does.Splits || Warns ? null : ((int)_near.X, (int)_near.Y + 6);
+        // (at the side of him that is turned to Link)
+        var (lx, ly) = Feet(floor);
+        float far = Math.Max(1, Far(_near.X, _near.Y, lx, ly)), at = _near.Size * .24f / far;
+        return _does == Does.Splits || Warns ? null : ((int)(_near.X + (lx - _near.X) * at), (int)(_near.Y + 4 + (ly - _near.Y) * at));
     }
 
     public override IEnumerable<(int X, int Y, int Near)> Dangers(Floor floor)

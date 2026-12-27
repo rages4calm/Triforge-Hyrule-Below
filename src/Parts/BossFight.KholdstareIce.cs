@@ -261,11 +261,11 @@ internal sealed partial class KholdstareFight
         _shots.Draw(floor);
     }
 
-    // the block he freezes into: it grows round him, and gets white lines before it breaks
-    private void DrawBlock(Floor floor, float x, float y, float size, int foot)
+    // the block he freezes into: it grows round him, his eye still looks out of it, and it gets white lines before it breaks
+    private void DrawBlock(Floor floor, float x, float y, float size, int foot, bool lines)
     {
         int side = (int)(size * (.5f + .85f * Math.Min(1, _age / 26f))) & ~1, cracks = _age switch { < 40 => 0, < 64 => 1, < 84 => 2, < 100 => 3, _ => 4 };
-        Game.Graphics.DrawWorldStanding(Block(side, cracks), 0, floor.ToWorldX((int)x - side / 2), floor.ToWorldY((int)y - side / 2), foot);
+        Game.Graphics.DrawWorldStanding(Block(side, lines ? cracks : -1), 0, floor.ToWorldX((int)x - side / 2), floor.ToWorldY((int)y - side / 2), foot);
     }
 
     private static readonly Dictionary<(int, int), ModImage> s_blocks = new();
@@ -277,12 +277,12 @@ internal sealed partial class KholdstareFight
         {
             return known;
         }
-        const uint rim = 0xe0803818, light = 0xe0ffffff, body = 0x80f0c890, low = 0xa0d89850;   // 0xAABBGGRR
+        const uint rim = 0xff803818, light = 0xffffffff, body = 0xfff0c890, low = 0xffd89850;   // 0xAABBGGRR
         var px = new uint[side * side];
         for (int k = 0; k < px.Length; k++)
         {
             int x = k % side, y = k / side, off = Math.Min(Math.Min(x, y), Math.Min(side - 1 - x, side - 1 - y)), corner = Math.Min(x, side - 1 - x) + Math.Min(y, side - 1 - y);
-            px[k] = corner < 5 ? 0 : off == 0 || corner == 5 ? rim : x == 2 && y < side - 4 || y == 2 && x < side - 4 ? light : y > side * 3 / 4 ? low : (x + y) % 23 < 3 && x + y < side ? 0xb0ffffff : body;
+            px[k] = corner < 5 || cracks >= 0 ? 0 : off == 0 || corner == 5 ? rim : x == 2 && y < side - 4 || y == 2 && x < side - 4 ? light : y > side * 3 / 4 ? low : (x + y) % 23 < 3 && x + y < side ? 0xffffffff : body;
         }
         var dice = new Random(5);
         for (int line = 0; line < cracks * 2; line++)
@@ -296,7 +296,7 @@ internal sealed partial class KholdstareFight
                     break;
                 }
                 px[iy * side + ix] = 0xffffffff;
-                px[iy * side + ix + 1] = rim;
+                px[iy * side + ix + 1] = 0xffb86830;
                 way += (dice.NextSingle() - .5f) * 1.4f;
                 cx += MathF.Cos(way);
                 cy += MathF.Sin(way);
