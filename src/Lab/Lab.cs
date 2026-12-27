@@ -16,6 +16,7 @@ internal static class Lab
 
     public static void Load()
     {
+        SpeedTest.Early();
         Parts.All.Add(new Switches());
         Parts.All.Add(new GoalSwitches());
         Parts.All.Add(new Walker());
@@ -32,6 +33,7 @@ internal static class Lab
         Parts.All.Add(new BossTests());
         Parts.All.Add(new ArtSheet());
         Parts.All.Add(new Grounds());
+        Parts.All.Add(new SpeedTest());
         if (Has("CHECK"))
         {
             Check.Run();

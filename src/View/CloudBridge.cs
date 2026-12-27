@@ -25,16 +25,16 @@ internal sealed partial class TowerView
     }
 
     // what is seen below the floor (Trace), and the mist before it
-    private uint Through(float rx, float ry, int foot, int first, float below)
+    private uint Through(float rx, float ry, int foot, int way, int first, Path path)
     {
-        uint c = Trace(rx, ry, foot, _haze, first, below);
+        uint c = Trace(rx, ry, foot, way, _haze, first, path);
         if (c == 0 || first >= Levels.Count || Levels[first].Mist <= 0)
         {
             return c;
         }
         if (foot < 0)
         {
-            float q = 1 + below / F;
+            float q = 1 + path.Base / F;
             if (Sample(Levels[first], CamX + rx * q, CamY + Vp + ry * q) != 0)
             {
                 return c;   // (the floor itself)

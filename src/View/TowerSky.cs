@@ -25,17 +25,17 @@ internal sealed partial class TowerView
             _tr = _tr * (256 - g * 60 / 256) >> 8; _tg = _tg * (256 - g * 54 / 256) >> 8; _tb = _tb * (256 - g * 38 / 256) >> 8;
         }
         if (Air.Flash > .01f) { int f = (int)(256 * Air.Flash * .5f); _tr += f * 3 / 4; _tg += f * 7 / 8; _tb += f; }
-        _hz = (int)Math.Min(236, _hz + 256 * (.40f * Air.Fog + .16f * Air.Rain + .14f * Air.Snow)); _shadow = (1 - Dim) * (1 - Air.Grey) * .30f * Math.Clamp(1.4f - Air.Cover, 0, 1); _shadowLow = Low(.10f + .42f * Air.Cover);
+        _hz = (int)Math.Min(236, _hz + 256 * (.40f * Air.Fog + .16f * Air.Rain + .14f * Air.Snow)); _shadow = (1 - Dim) * (1 - Air.Grey) * .30f * Math.Clamp(1.4f - Air.Cover, 0, 1); if (Simple) _shadow = 0; _shadowLow = Low(.10f + .42f * Air.Cover);
     }
 
     // the season's colors and the snow, as the engine's own grade gives them
     [MethodImpl(Fast)]
-    void Seasons(Span<uint> line, float x0, float wy, float k)
+    void Seasons(Span<uint> line, float x0, float wy, float k, int first)
     {
         var m = LandView.CloudMap; const int c1 = LandView.Cloud - 1; int cy = ((int)(wy / 9) & c1) * LandView.Cloud; float autumn = Air.Autumn * .85f, white = Air.White;
         for (int x = 0; x < line.Length; x++)
         {
-            uint c = line[x]; float r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255; float green = Math.Clamp((g - Math.Max(r, b)) * 5 / 255, 0, 1), lum = (r * .299f + g * .587f + b * .114f) / 255, h = m[cy + ((int)((x0 + x * k) / 9) & c1)] / 255f; float leaf = Math.Clamp((g - b) * 4 / 255, 0, 1);
+            uint c = line[x]; float r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255; float green = Math.Clamp((g - Math.Max(r, b)) * 5 / 255, 0, 1), lum = (r * .299f + g * .587f + b * .114f) / 255, h = m[cy + ((int)((x0 + (x + first) * k) / 9) & c1)] / 255f; float leaf = Math.Clamp((g - b) * 4 / 255, 0, 1);
             if (autumn > 0 && green > 0) { float t = green * autumn, l = (.50f + lum * .95f) * 255; h = Math.Clamp((h - .3f) * 2.2f, 0, 1); r += (Math.Min(255, (.96f - .14f * h) * l) - r) * t; g += ((.66f - .32f * h) * l - g) * t; b += ((.22f - .07f * h) * l - b) * t; }
             if (white > 0) { float earth = Math.Clamp((r - b) * 3 / 255, 0, 1) * .8f, t = Math.Max(Math.Max(green, leaf * .9f), earth) * white * (.74f + .26f * h), l = (.62f + .38f * Math.Min(1, lum * 1.7f)) * 255; r += (.90f * l - r) * t; g += (.94f * l - g) * t; b += (l - b) * t; }
             line[x] = LandView.Rgb((int)r, (int)g, (int)b);
@@ -44,10 +44,10 @@ internal sealed partial class TowerView
 
     // the clouds' shadows running over the land
     [MethodImpl(Fast)]
-    void Shadows(Span<uint> line, float x0, float wy, float k)
+    void Shadows(Span<uint> line, float x0, float wy, float k, int a, ReadOnlySpan<int> spans, int first = 0)   // a: the place in the line that x0 is, less first
     {
         var m = LandView.CloudMap; const int c1 = LandView.Cloud - 1; const float size = 6.5f; int cy = ((int)(wy / size) & c1) * LandView.Cloud; float u = (x0 + Drift * 1.6f) / size + 8192, du = k / size; int full = (int)(_shadow * 256);
-        for (int x = 0; x < line.Length; x++, u += du) { int n = m[cy + ((int)u & c1)] - _shadowLow; if (n <= 0) continue; int t = 256 - Math.Min(full, n * full / 26); line[x] = LandView.Tint(line[x], t, t, Math.Min(256, t + 14)); }
+        for (int i = 0; i < first; i++) u += du; for (int s = 0, x = a; s < spans.Length; s += 2) { for (; x < spans[s]; x++) u += du; for (; x < spans[s + 1]; x++, u += du) { int n = m[cy + ((int)u & c1)] - _shadowLow; if (n <= 0) continue; int t = 256 - Math.Min(full, n * full / 26); line[x] = LandView.Tint(line[x], t, t, Math.Min(256, t + 14)); } }
     }
 
     // a cloud's color with the lightning in it
@@ -58,7 +58,7 @@ internal sealed partial class TowerView
     // vanishing point; never over a room, a terrace of this floor or a pit
     void Falling()
     {
-        const float box = 1500; float ox = CamX, oy = CamY + Vp; var l0 = Levels[0]; bool snow = Air.Snow > Air.Rain; float much = Math.Max(Air.Rain, Air.Snow), deep = Math.Min(Depth, 620), speed = snow ? 95 : 1050, len = snow ? 0 : 34 + 20 * much; int count = (int)((snow ? 1500 : 1300) * much); float dim = 1 - Dim * .45f; uint color = snow ? LandView.Rgb((int)(250 * dim), (int)(252 * dim), (int)(255 * dim)) : LandView.Rgb((int)(196 * dim), (int)(212 * dim), (int)(240 * dim));
+        const float box = 1500; float ox = CamX, oy = CamY + Vp; var l0 = Levels[0]; bool snow = Air.Snow > Air.Rain; float much = Math.Max(Air.Rain, Air.Snow), deep = Math.Min(Depth, 620), speed = snow ? 95 : 1050, len = snow ? 0 : 34 + 20 * much; int count = (int)((snow ? 1500 : 1300) * much) / (Simple ? 2 : 1); float dim = 1 - Dim * .45f; uint color = snow ? LandView.Rgb((int)(250 * dim), (int)(252 * dim), (int)(255 * dim)) : LandView.Rgb((int)(196 * dim), (int)(212 * dim), (int)(240 * dim));
         for (int i = 0; i < count; i++)
         {
             uint h = (uint)i * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; float a = (h & 0xffff) / 65536f, b = (h >> 16) / 65536f, z = (i * .61803399f) % 1, v = .85f + .3f * a, d = -150 + ((z * 4 + Time * speed * v / (deep + 150)) % 1) * (deep + 150);
