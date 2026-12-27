@@ -35,6 +35,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_CARDS=frame`, `HB_MOVES=1` | three gifts to choose from; records Link's moves for their pictures (frames 60-372, before the cards) |
 | `HB_GIFTS=wide,push` | he has these gifts at once (wide, beam, spin, push, dash, catch, decoy) |
 | `HB_OPEN=frame`, `HB_OFFER=frame` | the floor's stairs open as if its captain were beaten (the offer follows); an offer at once |
+| `HB_RELOAD=frame` | the climb is written, read and begun again |
 | `HB_THROW=frame:x:y`, `HB_GTELL=1` | a blow throws him that way (pixels x 16); how far foes are pushed and Link's state in the log |
 | `HB_SHADOW=n`, `HB_BEHIND=n` | from which floor on he is seen, how many frames behind |
 | `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |
