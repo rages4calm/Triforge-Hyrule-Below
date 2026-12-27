@@ -102,6 +102,7 @@ internal sealed class Hud : Part
 
     public override void Always()
     {
+        Tower.Scene?.Over.Clear();
         Ding();
         bool card = Tower.Part<Gifts>().IsOffering || Tower.Part<HeroPage>().IsOpen;
         _part.Shown = IsShown && !card;
@@ -110,9 +111,9 @@ internal sealed class Hud : Part
             return;
         }
         bool ride = Tower.Riding || Tower.Here == null;
-        if (!ride && !Tower.Playing)
+        if (Game.World.Module == GameModule.Interface)
         {
-            return;
+            return;   // (a menu or a text of the game)
         }
         var climb = Tower.Climb;
         var row = GiftRow(GiftShelf.Of(climb));
@@ -123,7 +124,7 @@ internal sealed class Hud : Part
         {
             Draw(row, -row.Height);
         }
-        if (!ride)
+        if (!ride && Tower.Playing)
         {
             FoeBar();
         }
@@ -146,10 +147,7 @@ internal sealed class Hud : Part
         int over = _y - _part.Area.Y;
         int y = at.Y + over + down;
         Game.Graphics.DrawScreenInFront(picture, at.X + Machine.CameraShift(), y - (Game.Graphics.View.Current.Taller ? 8 : 0));
-        if (Tower.Riding)
-        {
-            Tower.Scene?.Over.Add((picture, at.X, y));   // (on a ride the game shows no sprites: into the view itself)
-        }
+        Tower.Scene?.Over.Add((picture, at.X, y));   // (on a ride the game shows no sprites: into the view itself too)
     }
 
     // the gifts on a plate of their own over it, three in a row

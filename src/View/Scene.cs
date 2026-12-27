@@ -177,7 +177,7 @@ internal sealed class Scene
 
     public static TowerView.Level Air => s_air;
 
-    /// Laid over the next picture, at a place on the screen (its upper edge is 0): the display on a ride.
+    /// Laid over the picture, at a place on the screen (its upper edge is 0), for the display on a ride. The Hud fills it anew each frame.
     public List<(ModImage Picture, int X, int Y)> Over { get; } = new();
 
     public void Render()
@@ -195,7 +195,6 @@ internal sealed class Scene
                 }
             }
         }
-        Over.Clear();
     }
 
     /// Gives the picture to the game, behind its room, for this frame.
