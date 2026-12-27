@@ -248,9 +248,18 @@ internal sealed class Goals : Part
         {
             case Goal.Foes:
                 {
-                    int alive = Alive().Count(), all = floor.Plan.Foes.Count;
+                    var foes = floor.Plan.Foes;
+                    int alive = Alive().Count(), all = 0;
+                    ulong every = 0;
+                    for (int i = 0; i < foes.Count && i < 64; i++)
+                    {
+                        if (!IsTrap(foes[i].Kind))
+                        {
+                            all++;
+                            every |= 1ul << i;
+                        }
+                    }
                     _count = Math.Max(1, Math.Min(6, Math.Max(all, alive)));
-                    ulong every = all is 0 or >= 64 ? 0 : (1ul << all) - 1;
                     _quiet = alive == 0 ? _quiet + 1 : 0;
                     _done = Math.Clamp(_count - alive, 0, _count);
                     done = _quiet >= 60 && _here > 90 || every != 0 && (floor.Record.Beaten & every) == every;
@@ -296,7 +305,10 @@ internal sealed class Goals : Part
         }
     }
 
-    private static IEnumerable<Sprite> Alive() => Game.Actors.Sprites.Where(s => s.Kind == ActorKind.Enemy && s.ModType == null && s.State is SpriteState.Active or SpriteState.Stunned);
+    // (the Chain Chomp is an enemy for the game, but nobody can beat him: like every trap he does not count)
+    private static IEnumerable<Sprite> Alive() => Game.Actors.Sprites.Where(s => s.Kind == ActorKind.Enemy && s.ModType == null && s.State is SpriteState.Active or SpriteState.Stunned && !IsTrap((int)s.GameType));
+
+    private static bool IsTrap(int kind) => Bestiary.Of(kind) is { Role: FoeRole.Trap };
 
     // ---- lamps
 

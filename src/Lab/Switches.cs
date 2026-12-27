@@ -173,6 +173,11 @@ internal sealed class Switches : Part
         {
             Tower.Builder.WantAll();
         }
+        if (n == Lab.Number("FAIL", -1))
+        {
+            Builder.LabFails = true;
+            Tower.Builder.WantAll();
+        }
         if (n == Lab.Number("LOSE", -1))
         {
             Tower.Part<Losing>().Lose();

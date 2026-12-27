@@ -503,8 +503,9 @@ internal sealed class Files : Part
         {
             return;
         }
-        Tower.End();
+        // (first of all: whatever goes wrong from here on, nothing is written into the file that is played next)
         Current = null;
+        Tower.End();
         if (Game.Story.WorldStepRule == s_calm)
         {
             Game.Story.WorldStepRule = _stepBefore;

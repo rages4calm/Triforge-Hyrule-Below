@@ -143,6 +143,8 @@ internal sealed class Boss : Part
         _fight = fight;
         _floor = floor;
         _blows = fight.BlowsOn(floor.Number);
+        // (Link left while he was going down: the floor is not open yet, so one blow is left to give)
+        floor.Record.Wounds = Math.Min(floor.Record.Wounds, _blows - 1);
         fight.Ready(floor, this);
     }
 

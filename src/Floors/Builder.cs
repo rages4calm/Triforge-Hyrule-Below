@@ -29,6 +29,11 @@ internal sealed class Builder
     private readonly HashSet<int> _rooms = new();   // floors whose room the game has now
     private int _around = -1;
     private bool _all;
+    private long _notBefore;
+    private int _failures;
+#if LAB
+    internal static volatile bool LabFails;   // HB_FAIL=frame: from then on no picture can be made
+#endif
 
     public Builder(Tower tower)
     {
@@ -116,8 +121,13 @@ internal sealed class Builder
             if (_jobs[i].Picture.IsCompleted)
             {
                 var job = _jobs[i];
-                Timed("take", () => { Take(job); return 0; });
                 _jobs.RemoveAt(i--);
+                if (job.Picture.IsFaulted)
+                {
+                    Failed(job);
+                    continue;
+                }
+                Timed("take", () => { Take(job); return 0; });
             }
         }
         foreach (int f in _wanted)
@@ -137,7 +147,7 @@ internal sealed class Builder
             }
             if (!floor.HasPicture)
             {
-                if (_jobs.Count < (_all ? 3 : 1) && !_jobs.Exists(j => j.Floor == floor))
+                if (_jobs.Count < (_all ? 3 : 1) && start >= _notBefore && !_jobs.Exists(j => j.Floor == floor))
                 {
                     _jobs.Add(Timed("begin", () => Begin(floor)));
                 }
@@ -161,11 +171,35 @@ internal sealed class Builder
             {
                 _jobs.Remove(job);
             }
-            Take(job ?? Begin(floor));
+            if (job != null)
+            {
+                try
+                {
+                    Take(job);
+                }
+                catch (Exception)
+                {
+                    Failed(job);
+                }
+            }
+            if (!floor.HasPicture)
+            {
+                Take(Begin(floor));
+            }
         }
         if (room && !_rooms.Contains(floor.Number))
         {
             SetRoom(floor);
+        }
+    }
+
+    // a picture that could not be made (not enough memory, for example): it is tried again a second later
+    private void Failed(Job job)
+    {
+        _notBefore = Stopwatch.GetTimestamp() + Stopwatch.Frequency;
+        if (_failures++ % 60 == 0)
+        {
+            Tower.Say($"floor {job.Floor.Number}: its picture failed, it is made again: {job.Picture.Exception?.GetBaseException()}");
         }
     }
 
@@ -199,6 +233,12 @@ internal sealed class Builder
     // pure: on a thread of its own
     private Made Picture(Storey storey, StoreyDraw.Drawn drawn, bool open)
     {
+#if LAB
+        if (LabFails)
+        {
+            throw new OutOfMemoryException("the lab wants it");
+        }
+#endif
         bool platform = Platform.IsOne(storey);
         bool garden = !platform || open;
         var px = StoreyDraw.Picture(storey, drawn, _world, garden);
@@ -294,7 +334,14 @@ internal sealed class Builder
     {
         foreach (var job in _jobs)
         {
-            job.Picture.Wait();
+            try
+            {
+                job.Picture.Wait();
+            }
+            catch (Exception)
+            {
+                // (it failed: then there is nothing of it to wait for)
+            }
         }
         _jobs.Clear();
         foreach (int number in _rooms)

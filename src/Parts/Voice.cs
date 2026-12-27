@@ -2,7 +2,7 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The tower's polite lift voice: a box like the game's own at the bottom of the screen, typed letter by letter with the
+/// The tower's polite lift voice: a brass plate at the bottom of the screen, typed letter by letter with the
 /// game's sound. Lines wait in a queue, so there are never two at once, and they wait while a text of the game is open.
 /// Everybody else calls Tower.Announce(text) and never this class.
 internal sealed class Voice : Part
@@ -13,13 +13,9 @@ internal sealed class Voice : Part
     private const int Widest = 218;    // of the letters; a longer line is broken
     private const int Bottom = 216;    // the box's lower edge, on the game's 256 x 224
 
-    private const uint White = 0xffffffff, Black = 0xff000000, Gold = 0xff00ade7, Edge = 0xff730000, Inside = 0xff2a1410;   // 0xAABBGGRR
-
-    // the left upper corner of the game's own frame: G gold, W white, # black, . inside, blank: nothing
-    private static readonly string[] s_corner =
-    [
-        " #######", "#GGG#GGG", "#G.GGGGG", "#GG..#WW", "##G..G##", "#GG#G#..", "#GGW#...", "#GGW#...",
-    ];
+    private const uint White = 0xffffffff, Shade = 0xff3a1c10, Inside = 0xff2a1410;   // 0xAABBGGRR
+    private const uint Rim = 0xff0c1420, Brass = 0xff4aa4d8, OldBrass = 0xff1c4c74, Rivet = 0xff90d8f8;
+    private const int Cut = 6;         // so much of each corner is cut off
 
     private readonly Queue<string> _waiting = new();
     private string[] _line;   // what is said now, in rows
@@ -152,7 +148,7 @@ internal sealed class Voice : Part
                 {
                     if (from[y * words.Width + x] is var c && c >> 24 != 0)
                     {
-                        px[(7 + 16 * i + y) * w + 11 + x] = c == White ? White : Edge;
+                        px[(7 + 16 * i + y) * w + 11 + x] = c == White ? White : Shade;
                     }
                 }
             }
@@ -160,10 +156,19 @@ internal sealed class Voice : Part
         return new ModImage(w, h, px);
     }
 
+    // a lift's brass plate, our own: its corners are cut off, and a rivet sits in each of them. x, y: from the nearest corner
     private static uint Frame(int x, int y)
     {
-        char c = x < 8 && y < 8 ? s_corner[y][x] : Math.Min(x, y) switch { 0 => '#', 1 or 2 => 'G', 3 => 'W', 4 => '#', _ => '.' };
-        return c switch { '#' => Black, 'G' => Gold, 'W' => White, '.' => Inside, _ => 0 };
+        int slant = x + y - Cut;
+        if (slant < 0)
+        {
+            return 0;
+        }
+        if (x is 6 or 7 && y is 6 or 7)
+        {
+            return x + y == 12 ? Rivet : x + y == 14 ? OldBrass : Brass;
+        }
+        return Math.Min(Math.Min(x, y), slant * 5 / 7) switch { 0 => Rim, 1 => Brass, 2 => OldBrass, _ => Inside };
     }
 }
 
@@ -171,7 +176,7 @@ internal sealed class Voice : Part
 internal static class LiftSign
 {
     private const int Width = 78, Height = 26;
-    private const uint Amber = 0xff3cbeff, White = 0xffffffff, Gold = 0xff00ade7, Brass = 0xff0a3e5a, Glass = 0xff160a0c;
+    private const uint Amber = 0xff3cbeff, White = 0xffffffff, Gold = 0xff4aa4d8, Brass = 0xff0a3e5a, Glass = 0xff160a0c;
 
     private static readonly Dictionary<(int, bool, bool), ModImage> s_signs = new();
 
@@ -185,7 +190,7 @@ internal static class LiftSign
         Game.Graphics.DrawHud(sign, 0, 128 - Width / 2, y);
     }
 
-    /// One clean stroke of its bell.
+    /// One clean stroke of its bell (our own sound, made by tools/ding.py).
     public static void Ring()
     {
         if (!Game.Sound.PlayEffectFile(Tower.Now.Context, "Content/Sounds/ding.wav", 0, .8f))

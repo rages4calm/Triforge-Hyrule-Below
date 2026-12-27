@@ -181,6 +181,9 @@ internal sealed class Tower
         {
             return;
         }
+        // (the ride first: the last one hands its scene over to a part, and only that part's End shows the HUD again)
+        Try("the ride", () => Trip?.Stop());
+        Trip = null;
         for (int i = Parts.All.Count - 1; i >= 0; i--)
         {
             try
@@ -192,15 +195,19 @@ internal sealed class Tower
                 Parts.Failed(Parts.All[i], "End", e);
             }
         }
+        if (Opening.IsHudAway)
+        {
+            Try("the HUD", () => Opening.ShowHud(true));
+        }
         foreach (var token in _listening)
         {
             token.Dispose();
         }
         _listening.Clear();
-        Trip?.Stop();
         Machine.ShowSprites();
-        Builder.Clear();
-        Plans.Stop();
+        // (a climb that failed while it began may have neither of them)
+        Try("the floors", () => Builder?.Clear());
+        Plans?.Stop();
         Array.Clear(_floors);
         Array.Clear(_beaten);
         Builder = null;
@@ -208,12 +215,24 @@ internal sealed class Tower
         Scene = null;
         Climb = null;
         Here = Shown = null;
-        Trip = null;
         _next = null;
         _going = null;
         _arriving = null;
         _done = null;
         _left = _save = Stage = false;
+    }
+
+    // whatever fails at the end of a climb, the rest of it is put away all the same
+    private static void Try(string what, Action step)
+    {
+        try
+        {
+            step();
+        }
+        catch (Exception e)
+        {
+            Say($"THE END FAILED: {what}: {e}");
+        }
     }
 
     private void Listen()

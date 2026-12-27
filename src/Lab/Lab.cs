@@ -36,6 +36,15 @@ internal static class Lab
             Check.Run();
             return;
         }
+        int frames = 0;
+        Game.Events.Frame.Starting.Subscribe(_ =>
+        {
+            if (++frames == Number("TITLE", -1))
+            {
+                Tower.Say($"{frames} frames after the start: to the title");
+                Game.Ui.Title.Show();
+            }
+        });
         if (Text("BEGIN", "1") == "1")
         {
             Game.Events.Frame.Ended.Subscribe(_ => Start());

@@ -89,9 +89,13 @@ internal sealed class Opening : Part
         return true;
     }
 
+    /// A scene has taken the display away and has not brought it back yet.
+    internal static bool IsHudAway { get; private set; }
+
     /// All of the display, away and back (for a scene).
     internal static void ShowHud(bool shown)
     {
+        IsHudAway = !shown;
         foreach (var part in Enum.GetValues<HudPart>())
         {
             if (!shown)

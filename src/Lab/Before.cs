@@ -39,6 +39,8 @@ internal static class Before
         all["layers"] = m.TM_copy.ToString("X2");
         all["cheat"] = m.cheatWalkThroughWalls.ToString();
         all["menu blocked"] = m.flag_block_link_menu.ToString();
+        var parts = (System.Collections.IDictionary)Game.Ui.Hud.GetType().GetField("_parts", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static).GetValue(Game.Ui.Hud);
+        all["HUD parts moved or hidden"] = parts.Count.ToString();
         all["pose"] = $"{Game.Link.Pose} {Game.Link.PoseStep}";
         // our rooms: as if they had never been given (the engine keeps the tiles' kinds of every room in one private list)
         var kinds = (System.Collections.IDictionary)Game.World.Tiles.GetType().GetField("s_rooms", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(Game.World.Tiles);
