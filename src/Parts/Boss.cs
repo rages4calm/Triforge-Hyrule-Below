@@ -148,6 +148,10 @@ internal sealed class Boss : Part
 
     public override void Arrive(Floor floor, Way way)
     {
+        if (_fight == null && Of(floor) != null && !floor.Record.Open)
+        {
+            Ready(floor);   // (the climb began again in the very room he stands in: the game did not make it anew)
+        }
         if (floor == _floor && _fight.Greeting(floor) is { } line)
         {
             Tower.Announce(line);

@@ -7,7 +7,7 @@ internal static class Parts
 {
     public static readonly List<Part> All =
     [
-        new CheatsLock(), new Files(), new Opening(), new LastMorning(), new Tour(), new Crumble(), new Star(), new Ferry(), new Wind(), new Goals(), new Foes(), new Loot(), new Levels(),
+        new CheatsLock(), new Files(), new Opening(), new FirstEnding(), new LastMorning(), new Tour(), new Crumble(), new Star(), new Ferry(), new Wind(), new Goals(), new Foes(), new Loot(), new Levels(),
         new Gifts(), new Captain(), new Boss(), new Prizes(), new Garden(), new Losing(), new Shadow(), new LastFight(), new Outside(), new Numbers(),
         new Hud(), new HeroPage(), new Tunes(), new Voice(),
     ];

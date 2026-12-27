@@ -9,7 +9,7 @@ internal sealed class Outside : Part
     public override bool OnStage => true;
 
     private readonly Random _dice = new();
-    private (int X, int Y, int Size, uint Color)[] _lamps;
+    private (int X, int Y, int Size, uint Color)[] _lamps, _pale;
     private double _clock = -1;
 
     /// How many times faster than a day of 24 minutes, where the tower itself moves the clock on (tests).
@@ -62,13 +62,19 @@ internal sealed class Outside : Part
         float grey = view.Air.Grey;
         view.Night = Sun(hour, time.Sunrise, time.Sunset);
         view.Dusk = Glow(hour, time.Sunrise, time.Sunset) * (1 - .75f * Math.Clamp((grey - .2f) / .6f, 0, 1));
-        view.Dark = 0;
+        // the evening of floor 50, and the land after Agahnim's last spell
+        var ending = Tower.Part<FirstEnding>();
+        view.Night += (.13f - view.Night) * ending.Evening;
+        view.Dusk += (1 - view.Dusk) * ending.Evening;
+        view.Dark = ending.World;
         if (Instead is { } other)
         {
             (view.Night, view.Dusk, view.Dark) = other;
             Instead = null;
         }
-        view.Lamps = _lamps ??= HouseLamps();
+        _lamps ??= HouseLamps();
+        // (over there nobody keeps a warm light in the window)
+        view.Lamps = view.Dark < .5f ? _lamps : _pale ??= _lamps.Select((l, i) => (l.X, l.Y, l.Size * 3 / 4, i % 3 == 0 ? LandView.Rgb(150, 220, 190) : LandView.Rgb(196, 150, 240))).ToArray();
         if (Tower.Shown is { } floor)
         {
             // the player's "Room ambience" dims a room by the lamps that burn in it: not at all under the open sky, and elsewhere
@@ -111,6 +117,13 @@ internal sealed class Outside : Part
     }
 
     private float To(float now, float aim) => _began ? now + Math.Clamp(aim - now, -.006f, .006f) : aim;
+
+    /// A lightning over the land there (the tower's pixels), whatever the weather is.
+    public void Strike(float x, float y)
+    {
+        _strike = 0;
+        (Tower.View.Air.FlashX, Tower.View.Air.FlashY) = (x, y);
+    }
 
     // one slow glow inside the clouds, never a flicker; the player's "Dim flashes" softens it like the game's own
     private void Lightning(TowerView view)

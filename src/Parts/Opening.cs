@@ -89,6 +89,7 @@ internal sealed class Opening : Part
         return true;
     }
 
+    /// All of the display, away and back (for a scene).
     internal static void ShowHud(bool shown)
     {
         foreach (var part in Enum.GetValues<HudPart>())

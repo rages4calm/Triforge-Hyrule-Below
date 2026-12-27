@@ -282,6 +282,11 @@ internal sealed class Duel : Part
         bool loose = Brittle(floor, (lx - 4) / 8, (ly - 4) / 8);
         if (far < 31 && Math.Abs(off) < 13 && !loose)
         {
+            // (a sword and a direction in the same frame do not turn him: what flies at him he has to face first)
+            if (_rest == 0 && Tower.Part<Boss>().Fight is AgahnimFight && Game.Link.Facing != (face == Up ? Facing.Up : face == Down ? Facing.Down : face == Left ? Facing.Left : Facing.Right))
+            {
+                return face;
+            }
             if (_rest == 0)
             {
                 _rest = 18;

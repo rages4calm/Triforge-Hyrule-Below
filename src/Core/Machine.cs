@@ -122,6 +122,16 @@ internal static class Machine
         }
     }
 
+    /// For a scene that looks out over the lower end: without this the taller picture's last rows stay black down there.
+    /// (OpenSides puts it back in the next frame.)
+    public static void OpenBelow(Floor floor, int cameraY)
+    {
+        for (int a = 0; a <= 2; a += 2)
+        {
+            Game.Memory.SetWord(0x604 + a, (ushort)(floor.ToWorldY(0) + cameraY + 40));
+        }
+    }
+
     /// Where the game's camera is when Link stands at a place of a room (room pixels), with the whole room as its bounds.
     public static (int X, int Y) CameraFor(int linkX, int linkY)
     {

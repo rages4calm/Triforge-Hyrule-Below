@@ -5,7 +5,7 @@ namespace HyruleBelow;
 /// Which gifts there are, when three of them are offered, what he owns.
 internal sealed partial class Gifts
 {
-    private const string Chosen = "gifts.chosen";
+    public const string Chosen = "gifts.chosen";
 
     private static readonly Card[] s_all =
     [

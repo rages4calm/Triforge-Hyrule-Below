@@ -96,6 +96,39 @@ internal static class Engine
         s_lamps[(int)room] = lamps.Select(t => (ushort)((t.Y & 63) * 128 + (t.X & 63) * 2 | (t.IsUpper ? 0x4000 : 0) | (t.IsLit ? 0x8000 : 0))).ToArray();
     }
 
+    private static System.Collections.IList s_pieces;
+    private static PropertyInfo[] s_piece;
+    private static ConstructorInfo s_newPiece;
+
+    /// Inside a look's Draw (ILook): moves the pieces the game drew of this actor, or takes one away (null), before they are
+    /// drawn again. For actors that were made for a room of one screen: past its edge their pieces come in at the other side.
+    public static void MovePieces(Func<int, int, int, (int X, int Y)?> to)
+    {
+        if (s_pieces == null)
+        {
+            var runner = typeof(ILook).Assembly.GetType("Triforge.Api.LookRunner");
+            var piece = runner?.GetNestedType("Piece", Any);
+            s_pieces = runner?.GetField("Pieces", Any)?.GetValue(null) as System.Collections.IList ?? Array.Empty<object>();
+            s_piece = piece == null ? [] : new[] { "X", "Y", "Char", "Attr", "Size" }.Select(name => piece.GetProperty(name, Any)).ToArray();
+            s_newPiece = piece?.GetConstructor(Any, [typeof(int), typeof(int), typeof(int), typeof(int), typeof(int)]);
+        }
+        if (s_newPiece == null || s_piece.Contains(null))
+        {
+            return;   // (another Triforge: they stay where they are)
+        }
+        for (int i = s_pieces.Count - 1; i >= 0; i--)
+        {
+            var now = s_piece.Select(part => part.GetValue(s_pieces[i])).ToArray();
+            if (to((int)now[0], (int)now[1], (int)now[2]) is not { } at)
+            {
+                s_pieces.RemoveAt(i);
+                continue;
+            }
+            (now[0], now[1]) = (at.X, at.Y);
+            s_pieces[i] = s_newPiece.Invoke(now);
+        }
+    }
+
     /// A boss's explosions are sprites of type 0 (a raven) in state 4: with "sprites work anywhere" they are drawn with
     /// the raven's pictures. Here they keep the ones that are loaded. Again after every LetSpritesWorkAnywhere.
     public static void FixExplosions()
