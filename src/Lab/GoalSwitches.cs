@@ -1,7 +1,10 @@
+using Triforge.Api;
+
 namespace HyruleBelow.Lab;
 
 /// HB_GOAL=Foes|Switch|Lamps|Key: this goal on every floor of rooms. HB_RIDDLE=1..3: order below, block through the hole,
 /// echo. HB_OPEN=1 (always with HB_ROBOT): all stairs are open. HB_GOALS=1: what each floor wants, in the log.
+/// HB_PUT=frame:x:y,...: Link stands there (the visit goes on).
 /// HB_PATIENCE=n: after so many frames the stairs open by themselves. HB_GOALALL=1: all goals of the tower, checked.
 internal sealed class GoalSwitches : Part
 {
@@ -25,6 +28,14 @@ internal sealed class GoalSwitches : Part
 
     public override void Frame(Floor floor)
     {
+        foreach (var put in Lab.List("PUT"))
+        {
+            if (put[0] == Tower.Frame)
+            {
+                Game.Link.X = floor.ToWorldX(put[1]);
+                Game.Link.Y = floor.ToWorldY(put[2]);
+            }
+        }
         if (Lab.Has("GOALS") && floor.Record.Open && _told.Add(floor.Number))
         {
             Tower.Say($"GOAL floor {floor.Number} OPEN at frame {Tower.Frame}: {floor.Plan.Goal}");

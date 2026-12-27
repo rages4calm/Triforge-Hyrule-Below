@@ -574,7 +574,8 @@ internal sealed class Goals : Part
                     Game.Graphics.DrawWorldStanding(pic.Image, 0, wx, wy, floor.ToWorldY(foot));
                 }
             }
-            else
+            else if (Tower.Here != null || deep + z < 32 || Tower.Known(floor.Number + 1) is not { } over
+                || over.Storey.At((int)x + pic.W / 2 >> 3, (int)y + pic.H / 2 >> 3) is Storey.Pit or Storey.Air)   // (on a ride: only what a hole shows)
             {
                 Tower.View.Things.Add(new(pic.Px, pic.W, pic.H, x + floor.OffX, y + floor.OffY, deep + z, 1, 0, 0));
             }
@@ -606,9 +607,9 @@ internal sealed class Goals : Part
             }
             Put(_sign, SignX(s), s.Up.Y * 8 + 7);
         }
-        if (Tower.Known(floor.Number + 1) is { } over && SetupOf(over) is { } above)
+        if (Tower.Known(floor.Number + 1) is { } upper && SetupOf(upper) is { } above)
         {
-            Below(over, above, Put);
+            Below(upper, above, Put);
         }
         if (setup == null)
         {
