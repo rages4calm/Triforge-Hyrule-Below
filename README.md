@@ -10,7 +10,7 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ## Install
 
-Download `HyruleBelow-0.9.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it in the Triforge launcher. Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+Download `HyruleBelow-0.9.1.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it in the Triforge launcher. Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. **Not with it:** the Cheats mod. Turn it off for the tower.
 
