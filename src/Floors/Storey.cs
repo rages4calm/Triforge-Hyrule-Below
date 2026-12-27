@@ -48,10 +48,10 @@ internal sealed class Storey
                 {
                     bool E(int x) => In(x, y) && !Deck(x, y) && !In(x, y + side); if (!E(a) || E(a - 1)) continue; int b = a; while (E(b)) b++;
                     bool north = side < 0; int top = north ? y - 4 : y + 1, from = a, to = b, c0 = north ? 0 : 2;
-                    if (In(a - 1, y)) { corners.Add((2, north ? 0x06 : 0x07, a, top, 0)); from = a + 4; }
+                    if (Deck(a - 1, y)) { } else if (In(a - 1, y)) { corners.Add((2, north ? 0x06 : 0x07, a, top, 0)); from = a + 4; }
                     else if (Cut(a, y, c0) is > 0 and var s) { from = a - 4 + s; diagonal.Add((1, north ? 0x0d : 0x0e, a - 4, north ? y - 5 + s : y - s + 1, s - 6)); }
                     else corners.Add((2, north ? 0x00 : 0x01, a - 4, top, 0));
-                    if (In(b, y)) { corners.Add((2, north ? 0x04 : 0x05, b - 4, top, 0)); to = b - 4; }
+                    if (Deck(b, y)) { } else if (In(b, y)) { corners.Add((2, north ? 0x04 : 0x05, b - 4, top, 0)); to = b - 4; }
                     else if (Cut(b - 1, y, c0 + 1) is > 0 and var s) { to = b + 4 - s; diagonal.Add((1, north ? 0x0f : 0x10, b + 4 - s, north ? y - 4 : y, s - 6)); }
                     else corners.Add((2, north ? 0x02 : 0x03, b, top, 0));
                     Run(north ? 0x01 : 0x02, 0, top, from, to, true); a = b;
@@ -62,8 +62,8 @@ internal sealed class Storey
                 {
                     bool E(int y) => In(x, y) && !Deck(x, y) && !In(x + side, y); if (!E(a) || E(a - 1)) continue; int b = a; while (E(b)) b++;
                     bool west = side < 0; int from = a, to = b, c0 = west ? 0 : 1;
-                    if (In(x, a - 1)) from = a + 4; else if (Cut(x, a, c0) is > 0 and var s) from = a - 4 + s;
-                    if (In(x, b)) to = b - 4; else if (Cut(x, b - 1, c0 + 2) is > 0 and var s) to = b + 4 - s;
+                    if (Deck(x, a - 1)) { } else if (In(x, a - 1)) from = a + 4; else if (Cut(x, a, c0) is > 0 and var s) from = a - 4 + s;
+                    if (Deck(x, b)) { } else if (In(x, b)) to = b - 4; else if (Cut(x, b - 1, c0 + 2) is > 0 and var s) to = b + 4 - s;
                     Run(west ? 0x61 : 0x62, west ? x - 4 : x + 1, 0, from, to, false); a = b;
                 }
         Pieces.AddRange(diagonal); Pieces.AddRange(straight); Pieces.AddRange(corners);
