@@ -60,9 +60,9 @@ internal sealed partial class Gifts
         Effects(floor);
         bool due = floor.Kind is FloorKind.Captain or FloorKind.Boss && floor.Record.Open && !floor.Record.Notes.ContainsKey(Chosen);
         _wait = due ? _wait + 1 : 0;
-        // (a garden grows first)
+        // (a garden grows first, and what the boss left behind comes first)
         if (_wait > (floor.Kind == FloorKind.Boss ? 150 : 60) && Game.Link.State == LinkState.Ground && Game.Link.SwordFrames == 0 && !Game.Link.IsDashing && _hop == 0
-            && !Tower.Part<Garden>().IsBusy)
+            && !Tower.Part<Garden>().IsBusy && !Tower.Part<Prizes>().IsBusy && !Tower.Part<Voice>().IsSpeaking)
         {
             _wait = 0;
             OfferHere(floor);
