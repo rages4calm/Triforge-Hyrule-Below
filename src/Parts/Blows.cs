@@ -247,14 +247,17 @@ internal static class Blows
     private static readonly int[] s_normal = [4, 4, 8, 8, 8, 12, 12, 16, 16, 20];
     private static readonly int[] s_heavy = [8, 12, 12, 16, 16, 20, 24, 24, 28, 32];
 
-    /// What a gift, a mail or the easy way takes off every blow against him (1: nothing).
+    // the blue mail takes a quarter off, the red one half
+    private static float Mail => Game.Memory.link_armor switch { 0 => 1, 1 => .75f, _ => .5f };
+
+    /// What a gift or the easy way takes off every blow against him (1: nothing).
     public static float Armour { get; set; } = 1;
 
     /// A blow against Link in eighths of a heart, as the curve says.
     public static int AgainstLink(int floor, bool heavy)
     {
         int block = Math.Clamp((floor - 1) / 10, 0, 9);
-        return Math.Max(1, (int)MathF.Round((heavy ? s_heavy : s_normal)[block] * Armour));
+        return Math.Max(1, (int)MathF.Round((heavy ? s_heavy : s_normal)[block] * Armour * Mail));
     }
 
     /// Is this one's touch a heavy blow? (null: an arrow, a javelin, a fire: a normal one.)

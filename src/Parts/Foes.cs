@@ -120,8 +120,22 @@ internal sealed class Foes : Part
     /// The strong one of a floor: twice the life, a heavy hand, three times the experience.
     public bool IsElite(Sprite foe) => foe != null && _living.Exists(l => l.Elite && l.Body == foe);
 
-    /// What he gets for this one.
-    public int ExperienceFor(Sprite foe) => (Bestiary.Of(foe.GameType)?.Experience ?? 1) * (IsElite(foe) ? 3 : 1);
+    /// One of this floor's own foes. (The game also calls an arrow, a soldier's bomb or a split-off piece a foe that dies.)
+    public bool IsOurs(Sprite foe) => foe != null && _living.Exists(l => l.Body == foe);
+
+    /// What he gets for this one: nothing for arrows, bombs and pieces.
+    public int ExperienceFor(Sprite foe)
+    {
+        if (Captain.Is(foe))
+        {
+            return 30;
+        }
+        if (foe.Kind == ActorKind.Boss)
+        {
+            return 60;
+        }
+        return IsOurs(foe) ? (Bestiary.Of(foe.GameType)?.Experience ?? 1) * (IsElite(foe) ? 3 : 1) : 0;
+    }
 
     // ---- every frame
 
@@ -279,7 +293,8 @@ internal sealed class Foes : Part
 
     public override void Beaten(Sprite foe, Floor floor, bool pushed)
     {
-        if (_living.Find(l => l.Body == foe) is { } living)
+        var living = _living.Find(l => l.Body == foe);
+        if (living != null)
         {
             if (living.Index >= 0)
             {
@@ -290,7 +305,7 @@ internal sealed class Foes : Part
                 floor.Record.Waiting.Remove(living.Fallen);
             }
         }
-        if (pushed && foe.Kind == ActorKind.Enemy && !Captain.Is(foe))
+        if (pushed && living != null)
         {
             Land(foe, floor);
         }

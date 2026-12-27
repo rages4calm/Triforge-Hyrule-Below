@@ -54,7 +54,16 @@ internal sealed class Boss : Part
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
     public (string Name, float Left)? Bar => IsFighting ? (_rank.Name, 1 - _floor.Record.Wounds / (float)_rank.Blows) : null;
 
-    private static Rank RankOf(Floor floor) => floor.Kind == FloorKind.Boss ? Array.Find(s_ranks, r => r.Floor == floor.Number) : null;
+    private static Rank RankOf(Floor floor)
+    {
+        if (floor.Kind != FloorKind.Boss)
+        {
+            return null;
+        }
+        // (until every tenth floor has its own: Moldorm, a little tougher each time)
+        return Array.Find(s_ranks, r => r.Floor == floor.Number)
+            ?? new Rank { Floor = floor.Number, Name = "Moldorm", Id = SpriteId.Moldorm, Blows = 8 + floor.Number / 10, Room = 7, Places = [(16, 21, 0)] };
+    }
 
     public override void Begin(bool resumed) => Forget();
 
