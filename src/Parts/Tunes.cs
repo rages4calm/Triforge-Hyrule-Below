@@ -2,24 +2,33 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The tune of each block, asked for by the game's own number, so a music pack plays its recording. STUB: a first list;
-/// captains, bosses, gardens and falls have no tune of their own yet.
+/// The tune of each place in the tower, asked for by the game's own number, so a music pack plays its recording. A tune
+/// that plays already goes on; another one comes after the old one has faded out.
 internal sealed class Tunes : Part
 {
+    private const int Fade = 40;   // frames from the fade's command to the next tune
+    private const int Once = 300;
+
     private static readonly MusicTrack[] s_blocks =
     [
-        MusicTrack.HyruleCastle, MusicTrack.LightWorldDungeon, MusicTrack.DeathMountain, MusicTrack.LostWoods, MusicTrack.Soldiers,
-        MusicTrack.DarkWorldDungeon, MusicTrack.SecretWay, MusicTrack.Pyramid, MusicTrack.DarkWorld, MusicTrack.HyruleCastle,
+        MusicTrack.HyruleCastle, MusicTrack.LightWorldDungeon, MusicTrack.DeathMountain, MusicTrack.LostWoods, MusicTrack.Cave,
+        MusicTrack.DarkWorld, MusicTrack.SecretWay, MusicTrack.CrystalMaiden, MusicTrack.DarkWorldDungeon, MusicTrack.Pyramid,
     ];
 
-    private MusicTrack _asked;
+    private MusicTrack _before, _playing, _next;
+    private int _wait, _once;
 
-    /// Another part's tune for now (a boss's, the garden's). Null: the block's own.
+    /// Another part's tune for now, until he leaves this floor. Null: the place's own.
     public MusicTrack? Instead { get; set; }
+
+    /// The tune that plays, or is about to.
+    public MusicTrack Tune => _wait > 0 ? _next : _playing;
 
     public override void Begin(bool resumed)
     {
-        _asked = MusicTrack.None;
+        _before = Song(Game.Sound.LastMusic) ? Game.Sound.LastMusic : MusicTrack.None;
+        _playing = _next = MusicTrack.None;
+        _wait = _once = 0;
         Instead = null;
     }
 
@@ -27,16 +36,99 @@ internal sealed class Tunes : Part
 
     public override void Always()
     {
-        if (Tower.Here is not { } floor)
+        // a tune that is played once (a boss's end) is heard to its end, then the place's own comes back
+        if (Game.Sound.LastMusic is MusicTrack.Fanfare or MusicTrack.BossBeaten or MusicTrack.MasterSword)
         {
+            if (++_once < Once)
+            {
+                return;
+            }
+            _once = 0;
+            _next = Want();
+            Start();
             return;
         }
-        var tune = Instead ?? (floor.Number == 0 ? MusicTrack.LightWorld : s_blocks[floor.Block]);
-        // again when the room's own entrance started its tune
-        if (tune != _asked || Tower.Frame % 10 == 0 && Tower.Playing && Game.Sound.LastMusic != tune)
+        _once = 0;
+        var want = Want();
+        if (want != MusicTrack.None && want != Tune)
         {
-            _asked = tune;
-            Game.Sound.PlayMusic(tune);
+            _next = want;
+            if (_playing == MusicTrack.None)
+            {
+                Start();
+            }
+            else if (_wait == 0)
+            {
+                _wait = Fade;
+                Game.Sound.FadeOutMusic();
+            }
+        }
+        if (_wait > 0)
+        {
+            if (--_wait == 0)
+            {
+                Start();
+            }
+        }
+        // the room's own entrance, or a fanfare, has put another tune in its place
+        else if (Tower.Frame % 10 == 0 && Tower.Playing && _playing != MusicTrack.None && Song(Game.Sound.LastMusic) && Game.Sound.LastMusic != _playing)
+        {
+            Start();
         }
     }
+
+    public override void End()
+    {
+        // where he goes the game mostly asks for a tune itself; if it does not, the one from before comes back
+        if (_before != MusicTrack.None && _playing != MusicTrack.None && Game.Sound.LastMusic == _playing && _before != _playing)
+        {
+            Game.Sound.PlayMusic(_before);
+        }
+        else if (_wait > 0)
+        {
+            Game.Sound.RaiseMusic();
+        }
+        _playing = MusicTrack.None;
+        _wait = 0;
+        Instead = null;
+    }
+
+    private void Start()
+    {
+        _playing = _next == MusicTrack.None ? Want() : _next;
+        _next = _playing;
+        _wait = 0;
+        if (_playing != MusicTrack.None)
+        {
+            Game.Sound.PlayMusic(_playing);
+        }
+    }
+
+    // None: as it is (on the stairs, in a small fall)
+    private MusicTrack Want()
+    {
+        if (Tower.Here is not { } floor)
+        {
+            return Tower.Trip is Journey { Way: Way.Dive } ? MusicTrack.Prologue : MusicTrack.None;
+        }
+        if (Instead is { } other)
+        {
+            return other;
+        }
+        if (floor.Number == 0)
+        {
+            return MusicTrack.LightWorld;
+        }
+        if (floor.IsGarden)
+        {
+            return MusicTrack.FairyFountain;
+        }
+        if (floor.Kind is FloorKind.Captain or FloorKind.Boss or FloorKind.Roof && !floor.Record.Open)
+        {
+            return floor.Kind switch { FloorKind.Captain => MusicTrack.Soldiers, FloorKind.Roof => MusicTrack.GanonFight, _ => MusicTrack.Boss };
+        }
+        return s_blocks[floor.Block];
+    }
+
+    private static bool Song(MusicTrack track) => (int)track is > 0 and < 0xf0;
 }

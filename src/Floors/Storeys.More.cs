@@ -129,7 +129,7 @@ internal static partial class Storeys
             case More.Balcony:   // two halls; from one to the other only outside, along the wall
             {
                 int h = r.Even(18, 22), g = r.Even(12, 18);
-                s.Hall(8, y0, 48, h, 6).Way(g, y0 + h, 8, 4).Way(56 - g, y0 + h, 8, 4).Open(6, y0 + h + 4, 52, 12);
+                s.Hall(8, y0, 48, h).Way(g, y0 + h, 8, 4).Way(56 - g, y0 + h, 8, 4).Open(6, y0 + h + 4, 52, 12);
                 d.Hole(27, y0, 10, h);
                 d.Chests.Add((31, y0 + h + 6));
                 break;
@@ -143,12 +143,12 @@ internal static partial class Storeys
                 break;
             case More.Keep:   // a room within the building
             {
-                s.Hall(8, y0, 48, 42, 6).Block(16, 20, 32, 26).Hall(20, 24, 24, 18);
+                s.Hall(8, y0, 48, 42, 6).Block(14, 19, 36, 28).Hall(22, 27, 20, 12);
                 int side = r.Below(3);
-                if (side == 0) s.Way(28, 42, 8, 4); else s.Way(F(16, 4), 29, 4, 8);
-                d.Hole(30, y0, 4, 8);
-                d.Hole(29, 30, 6, 6);
-                d.Chests.Add((31, 26));
+                if (side == 0) s.Way(28, 39, 8, 8); else if (side == 1) s.Way(F(14, 8), 31, 8, 4); else s.Way(14, 31, 8, 4).Way(42, 31, 8, 4);
+                d.Hole(30, y0, 4, 7);
+                d.Hole(30, 33, 4, 3);
+                d.Chests.Add((31, 28));
                 break;
             }
             case More.Zigzag:   // to and fro along the edge
@@ -178,7 +178,7 @@ internal static partial class Storeys
             case More.Broken:   // one corner of the hall has fallen out of the sky
             {
                 s.Hall(8, y0, 48, 42, 6).Block(F(34, 22), 32, 22, 22);
-                foreach (var (x, y, w, h) in new[] { (34, 32, 17, 5), (34, 37, 12, 4), (34, 41, 9, 5), (34, 46, 5, 5) }) s.Open(F(x, w), y, w, h);
+                foreach (var (x, y, w, h) in new[] { (34, 32, 22, 5), (34, 37, 14, 4), (34, 41, 9, 5), (34, 46, 5, 8) }) s.Open(F(x, w), y, w, h);
                 d.Hole(28, y0, 8, 11);
                 d.Hole(F(16, 7), 31, 7, 6);
                 d.Chests.Add((F(12, 2), 49));

@@ -11,6 +11,7 @@ internal static class Check
         int towers = Lab.Number("CHECK", 10), bad = 0, floors = 0, most = 0;
         var looks = Storeys.TenLooks.Split(',');
         var kinds = new Dictionary<string, int>();
+        var lost = new Dictionary<string, int>();
         var watch = Stopwatch.StartNew();
         for (int t = 0; t < towers; t++)
         {
@@ -46,6 +47,11 @@ internal static class Check
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): twice in a row, or {storey.Foes.Count} foes");
                 }
+                // who falls down here must be able to go on from wherever he lands
+                if (storey.Pockets() > 0 && storey.Name is not ("star" or "cloud"))
+                {
+                    lost[storey.Name] = lost.GetValueOrDefault(storey.Name) + 1;
+                }
                 if (storey.Tries > 20)
                 {
                     bad++;
@@ -55,6 +61,7 @@ internal static class Check
             }
         }
         Tower.Say($"CHECK: {floors} floors, {bad} bad, most tries {most}, mean {watch.Elapsed.TotalMilliseconds / floors:F2} ms; {string.Join(", ", kinds.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"))}");
+        Tower.Say($"CHECK: floors with a place he cannot walk away from: {string.Join(", ", lost.Select(k => $"{k.Key} {k.Value}"))}");
         Robot.Finished = true;
     }
 }
