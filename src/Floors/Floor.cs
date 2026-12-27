@@ -181,7 +181,11 @@ internal sealed class Floor
     public void Tile(int tile, TileBehavior? behavior)
     {
         _changed[tile] = behavior;
-        Game.World.Tiles.SetInRoom(Room, tile & 63, tile >> 6, behavior ?? KindFor(tile));
+        // (a floor further off has no room of the game's yet: Builder.SetRoom brings all that has changed, and Clear takes it back)
+        if (_tower.Builder == null || _tower.Builder.HasRoom(Number))
+        {
+            Game.World.Tiles.SetInRoom(Room, tile & 63, tile >> 6, behavior ?? KindFor(tile));
+        }
         if (_tower.Shown == this)
         {
             Machine.SetTileKind(tile, (byte)(behavior ?? KindFor(tile) ?? (TileBehavior)_kinds[tile]));
