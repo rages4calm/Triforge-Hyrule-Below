@@ -150,13 +150,14 @@ internal sealed class Duel : Part
                 }
                 return 0;
             case Goal.Key:
-                return goals.KeyPlace is { } key ? Walk(floor, [((key.X + 3) / 8, (key.Y + 3) / 8), (key.X / 8, key.Y / 8)], false) : 0;
+                return goals.KeyPlace is { } key ? Walk(floor, [((key.X + 3) / 8, (key.Y + 3) / 8), (key.X / 8, key.Y / 8)], false) : floor.Record.Notes.ContainsKey("goals.key") ? null : 0;
             case Goal.Switch when set.Block is { } from && goals.BlockPlace is { } at && Math.Abs(at.X - set.Target.X * 8) + Math.Abs(at.Y - set.Target.Y * 8) > 2:
             {
                 int dx = Math.Sign(set.Target.X - from.X), dy = Math.Sign(set.Target.Y - from.Y);
                 var (lx, ly) = floor.LinkAt;
                 int bx = (int)at.X - dx * 16, by = (int)at.Y - dy * 16;
-                bool behind = Math.Abs(lx - bx) <= (dx == 0 ? 3 : 6) && Math.Abs(ly + 8 - by) <= (dy == 0 ? 3 : 8);
+                int off = dx != 0 ? Math.Abs(ly + 8 - by) : Math.Abs(lx - bx), back = dx != 0 ? (bx - lx) * dx : (by - ly - 8) * dy;
+                bool behind = off <= 3 && back is >= -6 and <= 40;
                 return behind ? dx > 0 ? Right : dx < 0 ? Left : dy > 0 ? Down : Up : Walk(floor, [(bx / 8, by / 8)], false);
             }
             case Goal.Switch when set.Plates.Count > 1 && set.Echo:
