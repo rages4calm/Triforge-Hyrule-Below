@@ -18,8 +18,8 @@ internal sealed class CheatsLock : Part
         AppDomain.CurrentDomain.SetData("HyruleBelow.Climbing", (Func<bool>)(() => Closed));
     }
 
-    // in the tower, on the way in, and in every file that holds a climb, from the moment it loads
-    private static bool Closed => Tower.Climbing || (Game.World.Here != null || Game.World.Module == GameModule.LoadingFile) && Tower.Context.FileData.Has(Climb.Key);
+    // in every file of the tower, from the moment it loads
+    private static bool Closed => Tower.Climbing || Tower.Part<Files>().IsTowerFile;
 
     public override string Refuse(Climb climb) => IsOld ? Update : null;
 

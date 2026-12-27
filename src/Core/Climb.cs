@@ -48,6 +48,12 @@ internal sealed class Climb
     /// The game file's own block (hearts, sword, items) as text, for the part that saves.
     public string Link { get; set; }
 
+    /// The tower's own number. The game file carries it too: so the two always find each other, and nothing else is taken for them.
+    public uint Id { get; set; }
+
+    /// The game file's print as it was named, before it carried that number (Block.Print). 0: the number is in the file for good.
+    public uint Born { get; set; }
+
     /// Goes up by one with every save: of two copies the higher one is the newer.
     public int Counter { get; set; }
 

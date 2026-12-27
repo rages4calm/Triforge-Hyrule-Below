@@ -110,8 +110,8 @@ internal sealed class Tower
     // ---- a climb begins and ends
 
     /// Starts a climb, new or saved. He is taken onto Climb.Floor as soon as he can walk about. False: it may not start,
-    /// and the player has been told why.
-    public bool Begin(Climb climb, bool resumed)
+    /// and the player has been told why. loading: his game file is loading, and the game itself puts him there (Files).
+    public bool Begin(Climb climb, bool resumed, bool loading = false)
     {
         if (Climbing)
         {
@@ -138,6 +138,12 @@ internal sealed class Tower
         Parts.Each("Begin", part => part.Begin(resumed));
         var floor = this[climb.Floor];
         Go(climb.Floor, floor.Entry.X, floor.Entry.Y);
+        if (loading)
+        {
+            Builder.Finish(floor, true);
+            Builder.Around(floor.Number);
+            _goingFor = 1;   // (he is on the way already)
+        }
         return true;
     }
 
@@ -297,6 +303,10 @@ internal sealed class Tower
     // a save state holds no room of a mod: he goes onto the floor again, built from the climb
     private void StateLoaded()
     {
+        if (Part<Files>().Current != null)
+        {
+            return;   // (a climb of a game file: Files looks what the state is, and brings him back)
+        }
         Climb.Helped = true;
         int at = Rooms.FloorOf((int)(Game.World.Room ?? 0));
         if (at < 0 || !Game.World.IsIndoors)
@@ -458,16 +468,7 @@ internal sealed class Tower
     private void Write()
     {
         _save = false;
-        Climb.Counter++;
-        Parts.Each("Save", part => part.Save(Climb));
-        try
-        {
-            Part<Files>().Write(Climb);
-        }
-        catch (Exception e)
-        {
-            Parts.Failed(Part<Files>(), "Write", e);
-        }
+        Part<Files>().SaveNow();
     }
 
     // ---- blows and foes
