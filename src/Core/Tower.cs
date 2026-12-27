@@ -595,7 +595,7 @@ internal sealed class Tower
 
     private void Beaten(Sprite foe, bool pushed)
     {
-        if (Here == null || foe == null || foe.Slot is < 0 or > 15 || _beaten[foe.Slot] == foe)
+        if (Here == null || foe == null || foe.IsLookout || foe.Slot is < 0 or > 15 || _beaten[foe.Slot] == foe)
         {
             return;
         }

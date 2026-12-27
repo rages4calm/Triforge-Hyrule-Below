@@ -126,7 +126,8 @@ internal sealed partial class Gifts
     // a blow of ours, through all the same hooks as the sword's
     private void Strike(Sprite foe, float dx, float dy, float cuts = 1)
     {
-        if (foe.HitFlash > 0 || (Game.Memory.sprite_hit_timer[foe.Slot] & 0x80) != 0)
+        // (one that is going down already must not be struck: it would go down once more, and pay once more)
+        if (!foe.IsAlive || foe.IsLookout || foe.HitFlash > 0 || (Game.Memory.sprite_hit_timer[foe.Slot] & 0x80) != 0)
         {
             return;
         }

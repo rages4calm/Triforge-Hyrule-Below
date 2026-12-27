@@ -20,7 +20,7 @@ internal sealed partial class Gifts
     }
 
     // an ordinary one: no captain, no boss, nothing of another mod, no trap
-    private static bool Common(Sprite foe) => foe.Kind == ActorKind.Enemy && foe.ModType == null && !Captain.Is(foe) && Bestiary.Of(foe.GameType) is not { Role: FoeRole.Trap };
+    private static bool Common(Sprite foe) => foe.Kind == ActorKind.Enemy && foe.ModType == null && !foe.IsLookout && !Captain.Is(foe) && Bestiary.Of(foe.GameType) is { Role: not FoeRole.Trap };
 
     private void More()
     {
