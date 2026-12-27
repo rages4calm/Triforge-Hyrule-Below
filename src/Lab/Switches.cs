@@ -18,6 +18,9 @@ internal sealed class Switches : Part
 
     public override void Begin(bool resumed)
     {
+        // HB_OPENING=0: a climb on floor 0 begins there without the scene; 1: from the roof; 2: as if it was seen before
+        Tower.Part<Opening>().IsShown = Lab.Number("OPENING", 0) > 0;
+        Tower.Part<Opening>().FromTheRoof = Lab.Number("OPENING", 0) == 1;
         if (Lab.Has("NOHUD"))
         {
             Tower.Part<Hud>().IsShown = false;

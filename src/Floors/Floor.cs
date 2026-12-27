@@ -216,6 +216,10 @@ internal sealed class Floor
         bool Over((int X, int Y) stairs) => x - stairs.X is >= 0 and < 4;
         if (y == Storeys.Top - 1 && (Over(Storey.Up) || Over(Storey.Down)))
         {
+            if (Number == 1 && Over(Storey.Down))
+            {
+                return TileBehavior.Floor;   // (out of the castle's door: Opening)
+            }
             return null;
         }
         if (Storey.M[tile] is Storey.Air or Storey.Pit || Storey.Rim.Contains(tile) || Storey.Foot.Contains(tile) && _kinds[tile] == 0)
