@@ -88,6 +88,11 @@ internal sealed class Duel : Part
             m.link_health_current = m.link_health_capacity;
         }
         _rest = Math.Max(0, _rest - 1);
+        if (Lab.List("HOLD").FirstOrDefault(h => Tower.Frame >= h[0] && Tower.Frame < h[1]) is { } held)
+        {
+            Robot.Keys = held[2];   // (a held button wins over what he would do)
+            return;
+        }
         Robot.Keys = 0;
         // HB_RIM=frame: the captain stands at the right edge then, Link left of him. HB_RIM=frame:1: nobody strikes at him while he hangs
         if (Lab.List("RIM") is [[var when, ..], ..] && Tower.Frame - _since == when && Game.Actors.Sprites.FirstOrDefault(s => s.Exists && Captain.Is(s)) is { } captain)
