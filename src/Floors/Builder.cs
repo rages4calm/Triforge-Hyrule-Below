@@ -103,6 +103,9 @@ internal sealed class Builder
         Around(Math.Max(0, _around));
     }
 
+    /// The game's own room of this floor is made (he is on it, or it is the next one).
+    public bool HasRoom(int number) => _rooms.Contains(number);
+
     /// Each frame.
     public void Work()
     {

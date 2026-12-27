@@ -210,6 +210,7 @@ internal static class StoreyDraw
         {
             TrickArt.Dress(s, s.M, px, x, y);
         }
+        TrickArt.Stars(s, px, tiles);
     }
 
     /// The storey's picture: 512 x 512 pixels, see-through where there is nothing. map: another state of its plan. world: the land's picture (4096 wide),
@@ -244,6 +245,7 @@ internal static class StoreyDraw
         {
             TrickArt.Dress(s, map, px, x, y);
         }
+        TrickArt.Stars(s, px);
         return px;
     }
 
