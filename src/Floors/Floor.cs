@@ -179,6 +179,10 @@ internal sealed class Floor
                 Tile(ty * 64 + tx, open ? null : TileBehavior.Solid);
             }
         }
+        if (open && _tower.Shown == this)
+        {
+            Machine.MarkStairs(x, y);
+        }
     }
 
     /// A square of 32 x 32 pixels of the platform falls away (left upper corner, a multiple of 8). Only on open platforms.

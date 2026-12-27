@@ -132,6 +132,41 @@ internal static class Machine
     /// What a tile (0-4095) of the room Link is in does, from now on. (Floor.Tile also keeps it for later visits.)
     public static void SetTileKind(int tile, byte kind) => Game.Memory.Set_dung_bg2_attr_table(tile, kind);
 
+    /// The marks the game writes over a staircase when a room is loaded (as its Dungeon_LoadObjectAttribute does): without
+    /// them it is only a picture of stairs. For stairs that open while he is there. x, y: its left upper tile.
+    public static void MarkStairs(int x, int y)
+    {
+        const int leads = -1;
+        var m = Game.Memory;
+        int i = 0, mark = 0x30;
+        void Next(int end, int first, int second, int third, int fourth)
+        {
+            for (; i < end; i += 2, mark++)
+            {
+                if ((m.Get_dung_inter_starcases(i >> 1) & 0xfff) != y * 64 + x)
+                {
+                    continue;
+                }
+                int row = 0;
+                foreach (int kind in new[] { first, second, third, fourth })
+                {
+                    SetTileKind((y + row) * 64 + x + 1, (byte)(kind == leads ? mark : kind));
+                    SetTileKind((y + row++) * 64 + x + 2, (byte)(kind == leads ? mark : kind));
+                }
+            }
+        }
+        Next(m.dung_num_inter_room_upnorth_stairs, 0x26, leads, 0, 0);
+        Next(m.dung_num_wall_upnorth_spiral_stairs, 0x5e, leads, 0x5e, 0x5e);
+        Next(m.dung_num_wall_upnorth_spiral_stairs_2, 0x5f, leads, 0x5f, 0x5f);
+        Next(m.dung_num_inter_room_upnorth_straight_stairs, 0x38, leads, 0, 0);
+        Next(m.dung_num_inter_room_upsouth_straight_stairs, 0, 0, leads, 0x39);
+        mark = mark & 7 | 0x34;
+        Next(m.dung_num_inter_room_southdown_stairs, 0, 0, leads, 0x26);
+        Next(m.dung_num_wall_downnorth_spiral_stairs, 0x5e, leads, 0x5e, 0x5e);
+        Next(m.dung_num_wall_downnorth_spiral_stairs_2, 0x5f, leads, 0x5f, 0x5f);
+        Next(m.dung_num_inter_room_downnorth_straight_stairs, 0x38, leads, 0, 0);
+    }
+
     /// Link as he always is: after a fall the game may have left him small, unseen or without control.
     public static void WakeLink()
     {
