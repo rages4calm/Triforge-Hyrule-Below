@@ -154,6 +154,19 @@ The steps of a block: 1 meet the trick, 2 use it, 3 trick and foes, 4 treasure (
 
 `Boss` puts him there, counts whole blows, breaks the platform's rim, ends the fight and lets the garden grow. What one boss does in his own way is a `BossFight` in a file of its own (`Parts/BossFight.X.cs`): who, where, on which floors, how many blows, what a blow counts, every frame, his end. `Boss.Wound(foe, blows, how)` is for damage that is not a blow with a weapon. `Target` and `Dangers` tell the robot where to strike and what to keep away from.
 
+**Bosses that are ours to draw.** The engine keeps a sprite's parts within 256 pixels, so on the wide platform a big boss comes apart. Such a fight gives its sprite a `Behavior` without `RunOriginal` and draws in `BossFight.Draw` (every frame, also in menus). `BossArt.Of(id)` cuts his pieces out of the player's own game; `Draw` puts a piece at a room place, `Below` under the floor, `Shadow` only where there is floor, `Strike` lets any part of him hurt Link by the engine's own rules. `BossShots` are stones and fire that take no sprite places and fall over the edge. A fight that opens the floor itself returns `BreaksTheFloor = false` and asks `Boss`: `MayOpen`, `Open(x, y, warning, back)`, `CrackRim(near, most)`. The life bar shows `Boss.Bar` (whole blows), not the sprite's health. Never use `Game.Effects.Tremor` in the tower: it leaves black lines in the view.
+
+| Floor | Who | Files |
+|---|---|---|
+| 10 | Moldorm, led by the game's own code | `BossFight.Moldorm.cs` |
+| 20, 40 | Lanmolas, Helmasaur King, led and drawn by us | `BossFight.Lanmolas.cs`, `BossFight.Helmasaur.cs`, `BossArt.cs` |
+| 50 | Agahnim: three of the game's sprites led by us; only his own light sent back counts | `BossFight.Agahnim.cs`, `BossFight.AgahnimArt.cs` |
+| 100 | Link's own shadow, not a `BossFight` but a part | `LastFight*.cs`, `LastSquares.cs` |
+
+`FirstEnding` is the scene after floor 50 and the state of the world outside: `World` (how much Dark World, 0 to 1) and `Evening` are read by `Outside`. Its notes in the climb: `ending.credits`, `ending.spell`, `ending.light`.
+
+**The last fight** (floor 100): the roof is made of 9 x 7 slabs (`TrickPlan.Last`, `LastSquares`), of which all but the corner ones may fall. Fourteen blows, three acts: `Echo` (he does what Link did a moment ago), `Mirror` (he stands where Link would stand in a mirror, and only a hole beats him), `Himself` (he fights with the gifts Link has chosen; open to a blow when he is out of breath). Blows are kept in `floor.Record.Wounds`. Then `Ride/LastLight` (dawn), `Parts/LastMorning` (the quiet roof, three ways down) and `Ride/GreatFall` with `last` (the same fall as in the opening, with the names of `Ride/Names`). The tower is won in `GreatFall.Enter`: note `won`.
+
 ## How a floor has to look
 
 - Every wall is closed. A platform (`Open`) before a hall begins eight rows under the hall's last inside row: four for the hall's wall, four for its front, which is as wide as the platform. A gap in the platform's first rows is a `Hole`, so the front goes on over it. `Walls()` does the rest; ends in the open get the wall's outer line.
@@ -164,4 +177,4 @@ Look at every plan from above (`HB_SHEET`, `tools/sheet.py`) before it counts as
 
 ## What stands
 
-Floors 1-20 whole, with captains on 5 and 15 and Moldorm on 10 (he also stands in on 20 and 30). The rest of the hundred floors has rooms, foes, goals, loot, captains by table, gardens; blocks from 61 on reuse the four tricks above. Missing: bosses from 40 on, the endings, the tour, floor 95's garden, the Shadow on 100.
+All hundred floors can be climbed: rooms, foes, goals, loot, captains on every 5th, bosses on every 10th floor, gardens after them and on 95, the first ending on 50, the last fight on 100 and the way home. Tricks: 11-49 one for each block, from 51 on a mix of the four.

@@ -45,6 +45,11 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_NUMBERS=0` | the option Numbers off (or 1: on) |
 | `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |
 | `HB_TELL=1` (or 2) | every arrival (every step of the game) in the log |
+| `HB_LAST=n`, `HB_LIFE=1` | a robot plays the last fight on floor 100, n blows done already; it keeps its real hearts |
+| `HB_DOWN=hit` (walk, skip) | how it leaves the roof afterwards; without it waits |
+| `HB_DUMP=frame`, `HB_POSES=39,2` | the floors' pictures as they are used then (levelN.raw); every step of these poses of Link as a sheet |
+| `HB_CAST=n`, `HB_BALLS=1` | Agahnim throws only this (0 light, 2 seeker, 5 lightning); his lights in the log |
+| `HB_ENDING=frame`, `HB_SPELL=1` | floor 50 is won and the first ending begins; the spell was cast before, so 51 to 60 show the Dark World |
 | `HB_REPORT=frame` | times, counts, failures (also every 5000 frames) |
 | `HB_END=frame` | ends the climb and compares the game with before it |
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole, does nothing stand on an edge, no plan twice in a row? |
