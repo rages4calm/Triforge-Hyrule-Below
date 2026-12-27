@@ -255,6 +255,11 @@ internal sealed class Switches : Part
         double ms = _watch.Elapsed.TotalMilliseconds;
         _measured++;
         _sum += ms;
+        if (Tower.Frame > 90 && ms > 30)
+        {
+            var pauses = GC.GetGCMemoryInfo(GCKind.Any).PauseDurations;
+            Tower.Say($"SLOW frame {Tower.Frame}: {ms:F0} ms; the last writing {Tower.WriteMs:F1}, the last clean-up of memory {(pauses.Length > 0 ? pauses[0].TotalMilliseconds : 0):F1}, all of them {GC.GetTotalPauseDuration().TotalMilliseconds:F0} in {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}");
+        }
         if (Tower.Frame > 90 && ms > _worst)
         {
             _worst = ms;

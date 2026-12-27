@@ -11,7 +11,8 @@ internal sealed class Journey : Trip
     private const int UnderCover = 46;   // the game needs so many frames to load a room and let him go
 
     private readonly int _number;
-    private float _camX, _camY, _linkX, _linkY, _shift;
+    private float _camX, _camY, _linkX, _linkY, _shift;   // in pixels of the tower, as it begins
+    private float _screenX, _screenY;                     // and where he is in the picture then
     private int _landX, _landY;
     private int _playing;
     private bool _entered;
@@ -68,6 +69,7 @@ internal sealed class Journey : Trip
         (_linkX, _linkY) = (Game.Link.X - From.ToWorldX(0) + From.OffX, Game.Link.Y - From.ToWorldY(0) + From.OffY);
         (_camX, _camY) = (Game.Camera.X - From.ToWorldX(0) + From.OffX, Game.Camera.Y - From.ToWorldY(0) + From.OffY);
         _shift = Machine.CameraShift();
+        (_screenX, _screenY) = (_linkX - _camX - _shift, _linkY - _camY);
         LinkAt = (_linkX, _linkY);
         Height = From.Number;
         Game.Actors.AreHeld = true;
@@ -155,9 +157,11 @@ internal sealed class Journey : Trip
         float ly = _linkY + (_landY + To.OffY - _linkY) * way;
         if (Beside)
         {
-            float airX = scene.View.CamX - 8 + 7 * MathF.Sin(t * 9) * calm;
-            float airY = scene.View.CamY - 13 + 5 * MathF.Sin(t * 13) * calm;
-            (lx, ly) = (_linkX + (airX - _linkX) * edge, _linkY + (airY - _linkY) * edge);
+            // from his place in the picture to its middle: the eye runs ahead of him over the edge, he stays in sight
+            float airX = 120 + 7 * MathF.Sin(t * 9) * calm;
+            float airY = 100 + 5 * MathF.Sin(t * 13) * calm;
+            lx = scene.View.CamX - 128 + _screenX + (airX - _screenX) * edge;
+            ly = scene.View.CamY - 113 + _screenY + (airY - _screenY) * edge;
             (lx, ly) = (lx + (_landX + To.OffX - lx) * home, ly + (_landY + To.OffY - ly) * home);
         }
         LinkAt = (lx, ly);
