@@ -6,7 +6,7 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ![Falling past all 100 floors, from night into morning, down to the castle lawn](docs/fall.webp)
 
-> **Beta.** All 100 floors are built and can be played. A test robot has been through every floor of one tower, in four stretches and with its hearts kept full. No person has made a whole climb yet. If something is too hard, too easy or broken, please [open an issue](https://github.com/rages4calm/Triforge-Hyrule-Below/issues).
+> **Beta.** All 100 floors are built and can be played. A test robot has been through every floor of one tower, in several stretches and with its hearts kept full. No person has made a whole climb yet. If something is too hard, too easy or broken, please [open an issue](https://github.com/rages4calm/Triforge-Hyrule-Below/issues).
 
 ## Install
 
