@@ -9,9 +9,10 @@ internal sealed partial class TowerView(LandView land)
 {
     public sealed class Level
     {
-        public uint[] Px; public byte[] Foot, Full, Own; public float[] Far, Halo; public readonly byte[] Dir = new byte[512 * 512]; public Level Wall; public uint Stone;   // Foot by pixel: 0 open air, 1 stone, 2 a pit; Full, Own by tile: nothing to see through; drawn here, not by the game; Far: pixels to the outside of the tower, at a quarter; Wall: the outline of the wall under this floor
+        public uint[] Px; public byte[] Foot, Full, Own; public float[] Far, Halo; public readonly byte[] Dir = new byte[512 * 512]; public Level Wall; public uint Stone, Tone;   // Foot by pixel: 0 open air, 1 stone, 2 a pit; Full, Own by tile: nothing to see through; drawn here, not by the game; Far: pixels to the outside of the tower, at a quarter; Wall: the outline of the wall under this floor
     }
     public readonly List<Level> Levels = new();                 // [0]: the floor Link is on, [1]: the one below...
+    public readonly List<(float Down, float Tall)> Stack = new();   // how deep every level lies under the first one and how tall the storeys under it are; empty: one storey after the other, all alike
     public float CamX, CamY, Time;                              // the room pixel in the middle of the screen
     public float F = 420, Vp = 170, Step = 64, Slab = 14, Depth = 900;   // eye over the floor; vanishing point under the screen's middle; storey height; slab; the ground's depth
     public float Night, Dusk, Dark; public int Threads = 4; public bool Graded;   // Graded: the engine darkens and warms the whole picture (Game.Graphics.Grade): no tint of the hour here
@@ -38,7 +39,7 @@ internal sealed partial class TowerView(LandView land)
             int full = 1; byte open = Beyond(cell, t); for (int k = 0; k < 64; k++) { int i = (t / 64 * 8 + k / 8) * N + t % 64 * 8 + k % 8; bool on = px[i] >> 24 != 0; if (!on) full = 0; l.Foot[i] = on ? (byte)1 : open; }
             l.Full[t] = (byte)full;
         }
-        { long r = 0, g = 0, b = 0, n = 0; for (int t = 0; t < 4096; t++) if (cell[t] == Storey.Wall) for (int k = 0; k < 64; k++) { uint c = px[(t / 64 * 8 + k / 8) * N + t % 64 * 8 + k % 8]; if (c >> 24 == 0) continue; r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; n++; } l.Stone = n > 0 ? LandView.Rgb((int)(r / n), (int)(g / n), (int)(b / n)) : 0; }
+        { long r = 0, g = 0, b = 0, n = 0; for (int t = 0; t < 4096; t++) if (cell[t] == Storey.Wall) for (int k = 0; k < 64; k++) { uint c = px[(t / 64 * 8 + k / 8) * N + t % 64 * 8 + k % 8]; if (c >> 24 == 0) continue; r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; n++; } l.Stone = n > 0 ? LandView.Rgb((int)(r / n), (int)(g / n), (int)(b / n)) : 0; r = g = b = n = 0; for (int i = 0; i < px.Length; i += 3) { uint c = px[i]; if (c >> 24 == 0 || cell[(i >> 12) * 64 + ((i & 511) >> 3)] == Storey.Wall) continue; r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; n++; } l.Tone = n > 0 ? LandView.Rgb((int)(r / n), (int)(g / n), (int)(b / n)) : l.Stone; }
         // how far the tower is from every place outside of it (two sweeps)
         var f = l.Far; for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) { bool any = false; for (int k = 0; k < 16 && !any; k++) any = l.Foot[(y * 4 + k / 4) * N + x * 4 + k % 4] != 0; f[y * 128 + x] = any ? 0 : 1e6f; }
         void Near(int i, int j, float d) { if (f[j] + d < f[i]) f[i] = f[j] + d; }
@@ -60,10 +61,11 @@ internal sealed partial class TowerView(LandView land)
     }
 
     // ---- one frame
-    uint[] _px, _soft = []; int _w, _h, _left, _top, _w2, _h2, _l0, _blend, _hz, _grey, _tr, _tg, _tb; float _ql; uint _haze, _white, _shade, _sea0, _sea1, _under; ushort[] _way; float[] _len; float _vp; int[] _low = new int[8]; readonly float[] _reach = new float[Turn]; const int Turn = 1024;
+    uint[] _px, _soft = []; int _w, _h, _left, _top, _w2, _h2, _l0, _blend, _hz, _grey, _tr, _tg, _tb; float _ql; uint _haze, _white, _shade, _sea0, _sea1, _under; ushort[] _way; float[] _len; float _vp; int[] _low = new int[8]; readonly float[] _reach = new float[Turn]; const int Turn = 1024; float[] _down = [], _tall = [];
 
     public void Render(uint[] px, int W, int H, int left, int top)
     {
+        int stack = Levels.Count; if (_down.Length < stack) (_down, _tall) = (new float[stack + 8], new float[stack + 8]); for (int i = 0; i < stack; i++) (_down[i], _tall[i]) = Stack.Count == stack ? Stack[i] : (i * Step, Step);
         _px = px; bool fresh = _way == null || _w != W || _h != H || _left != left || _top != top || _vp != Vp; (_w, _h, _left, _top, _vp, _w2, _h2) = (W, H, left, top, Vp, W / 2 + 2, H / 2 + 2);
         if (fresh)
         {
@@ -184,7 +186,7 @@ internal sealed partial class TowerView(LandView land)
     [MethodImpl(Fast)]
     void Between(int from, int to)
     {
-        var px = _px; var soft = _soft; int W = _w, w2 = _w2, mix = (int)(Fade * 256); float up = -Lift, low = Step - Lift; int near = (int)(256 * Math.Clamp((1.5f - _ql) / .3f, 0, 1)); for (int row = from; row < to; row++)
+        var px = _px; var soft = _soft; int W = _w, w2 = _w2, mix = (int)(Fade * 256); float up = -Lift, low = Step - Lift; int near = (int)(256 * Math.Clamp((1.5f - _ql) / .3f, 0, 1) * (1 - Math.Clamp(Soft, 0, 1))); for (int row = from; row < to; row++)
         {
             float ry = row + _top + .5f - 112 - Vp; int j = row + 1 >> 1, dy = (row & 1) == 0 ? 3 : 1, at = row * W, s0 = j * w2;
             for (int x = 0; x < W; x++)
@@ -238,42 +240,43 @@ internal sealed partial class TowerView(LandView land)
         for (int j = first; j < n; j++)
         {
             // the slab under level j: its side, where the sight line runs into it
-            var l = Levels[j]; float d = base_ + (j - first) * Step, q = 1 + (d + Slab) / F; int deep = j - first;
+            var l = Levels[j]; float d = base_ + _down[j] - _down[first], tall = _tall[j], slab = MathF.Min(Slab, tall * .22f), q = 1 + (d + slab) / F; int deep = j - first;
             if (Foot(l, ox + rx * q, oy + ry * q) == 1)
             {
                 float a = q0, b = q; for (int i = 0; i < 5; i++) { float m = (a + b) * .5f; if (Foot(l, ox + rx * m, oy + ry * m) == 1) b = m; else a = m; }
-                bool south = Foot(l, ox + rx * a, oy + ry * b) == 1; float v = Math.Clamp(((b - 1) * F - d) / Slab, 0, 1); return Deep(Side(l.Stone, v, south), Math.Max(0, d + v * Slab), within, haze, deep);
+                bool south = Foot(l, ox + rx * a, oy + ry * b) == 1; float v = Math.Clamp(((b - 1) * F - d) / slab, 0, 1); uint side = Side(l.Stone, v, south); float seen = Math.Clamp(1.6f - F * b / (len * slab), 0, 1); if (seen < 1 && !within) side = LandView.Mix(LandView.Tint(l.Stone, 214, 214, 214), side, (int)(256 * seen)); return Deep(side, Math.Max(0, d + v * slab), within, haze, deep);
             }
-            bool last = j == n - 1; var next = last ? l : Levels[j + 1]; var wall = l.Wall ?? next; float dn = d + Step, qe = 1 + (last ? Depth : dn) / F;
+            bool last = j == n - 1; var next = last ? l : Levels[j + 1]; var wall = l.Wall ?? next; float dn = last ? Depth : base_ + _down[j + 1] - _down[first], qe = 1 + dn / F;
             if (Foot(wall, ox + rx * q, oy + ry * q) == 0)
             {
                 // outside: along the tower's outer wall, down to the next floor's level (or to the ground)
                 float at = q; bool over = false; for (int i = 0; i < 60 && at < qe; i++)
                 {
-                    if (Threads == 1) Count[2]++; float gap = Far(wall, ox + rx * at, oy + ry * at); if (gap < 5.6f) { if (Foot(wall, ox + rx * at, oy + ry * at) != 0) return Outer(wall, l.Stone, base_, at - 4 / len, at, rx, ry, ox, oy, haze, deep); at += 1.5f / len; } else at += (gap - 4) / len;
+                    if (Threads == 1) Count[2]++; float gap = Far(wall, ox + rx * at, oy + ry * at); if (gap < 5.6f) { if (Foot(wall, ox + rx * at, oy + ry * at) != 0) return Outer(wall, l.Stone, d, tall, at - 4 / len, at, rx, ry, ox, oy, haze, deep); at += 1.5f / len; } else at += (gap - 4) / len;
                     if (len * at > 760) { over = true; break; }
                 }
-                if (last || over) return 0; within = false; if (wall == next && Foot(next, ox + rx * qe, oy + ry * qe) != 0) return Outer(next, l.Stone, base_, Math.Max(q, qe - 4 / len), qe, rx, ry, ox, oy, haze, deep);
+                if (last || over) return 0; within = false; if (wall == next && Foot(next, ox + rx * qe, oy + ry * qe) != 0) return Outer(next, l.Stone, d, tall, Math.Max(q, qe - 4 / len), qe, rx, ry, ox, oy, haze, deep);
             }
             else if (last) return Deep(LandView.Rgb(26, 24, 40), Math.Max(0, d), true, haze, deep + 1);
-            uint c = Sample(next, ox + rx * qe, oy + ry * qe); if (c != 0) return within ? Deep(c, dn, true, haze, deep + 1) : Veil(Deep(LandView.Tint(c, 204, 208, 220), dn, false, haze, deep + 1), rx, ry, dn);
-            within |= Foot(next, ox + rx * qe, oy + ry * qe) == 2; q0 = qe;
+            uint c = Sample(next, ox + rx * qe, oy + ry * qe); if (c != 0 && qe > 1.7f && !within) c = LandView.Mix(c, next.Tone, (int)(256 * Math.Clamp((qe - 1.7f) / 1.1f, 0, .92f))); if (c != 0) return within ? Deep(c, dn, true, haze, deep + 1) : Veil(Deep(LandView.Tint(c, 204, 208, 220), dn, false, haze, deep + 1), rx, ry, dn);
+            int pit = Foot(next, ox + rx * qe, oy + ry * qe); if (pit == 2 && qe > 2.3f && !within) return Veil(Deep(LandView.Tint(next.Tone, 190, 194, 210), dn, false, haze, deep + 1), rx, ry, dn);   // (a pit that far down would only blink)
+            within |= pit == 2; q0 = qe;
         }
         return 0;
     }
 
     // the outer wall where the sight line enters it: a ledge per storey, courses of stone, windows; light from the southwest
     [MethodImpl(Fast)]
-    uint Outer(Level l, uint stone, float zero, float a, float b, float rx, float ry, float ox, float oy, uint haze, int below)
+    uint Outer(Level l, uint stone, float zero, float tall, float a, float b, float rx, float ry, float ox, float oy, uint haze, int below)
     {
         if (Threads == 1) Count[3]++; for (int i = 0; i < 5; i++) { float m = (a + b) * .5f; if (Foot(l, ox + rx * m, oy + ry * m) != 0) b = m; else a = m; }
         int ix = (int)MathF.Floor(ox + rx * b), iy = (int)MathF.Floor(oy + ry * b), way = Facing(l, ix, iy); bool plain = way > 8; var (nx, ny) = s_ring[way - 1 & 7];
         // the wall as an exact plane, not as the steps of its pixels: its ledges and windows stay straight on a slanted wall too
         { float nr = rx * nx + ry * ny, s0 = (ix + .5f) * nx + (iy + .5f) * ny + ((way - 1 & 1) == 0 ? .5f : 0), c = Math.Abs(nr) > .01f ? (s0 - ox * nx - oy * ny) / nr : b; if (Math.Abs(c - b) * MathF.Sqrt(rx * rx + ry * ry) < 3) b = c; } float x = ox + rx * b, y = oy + ry * b;
-        float z = (b - 1) * F, dz = F * b / Math.Max(4, Math.Abs(nx * rx + ny * ry)), u = x * ny - y * nx, light = .60f + .46f * Math.Max(0, -nx * .45f + ny * .89f), fine = Math.Clamp(1.5f - dz / (Step * .16f), 0, 1); bool lit = Night > .3f || Dusk > .5f || Dark > .5f; int r = 0, g = 0, bl = 0;
+        float z = (b - 1) * F, dz = F * b / Math.Max(4, Math.Abs(nx * rx + ny * ry)), u = x * ny - y * nx, light = .60f + .46f * Math.Max(0, -nx * .45f + ny * .89f), fine = Math.Clamp(1.5f - dz / (tall * .16f), 0, 1); bool lit = Night > .3f || Dusk > .5f || Dark > .5f; int r = 0, g = 0, bl = 0;
         for (int i = 0; i < 4; i++)
         {
-            float v = z - zero + dz * (i - 1.5f) / 4, t = v / Step - MathF.Floor(v / Step), w = u - MathF.Floor(u / 36) * 36, s = t < .11f ? 1.46f : t < .19f ? .52f : t > .93f ? .74f : ((int)MathF.Floor(v / 11) & 1) == 0 ? 1.0f : .93f; uint c = stone;
+            float v = z - zero + dz * (i - 1.5f) / 4, t = v / tall - MathF.Floor(v / tall), w = u - MathF.Floor(u / 36) * 36, s = t < .11f ? 1.46f : t < .19f ? .52f : t > .93f ? .74f : ((int)(t * tall / 11) & 1) == 0 ? 1.0f : .93f; uint c = stone;
             if (plain && t is > .34f and < .74f && w is > 11 and < 25) { if (t < .40f || w is < 13.5f or > 22.5f) s = 1.24f; else { c = lit ? LandView.Rgb(255, 192, 96) : LandView.Rgb(44, 46, 78); s = lit ? 1.25f / light : .9f; } }
             s *= light; if (fine < 1) { c = LandView.Mix(stone, c, (int)(fine * 256)); s = s * fine + light * (lit ? .98f : .92f) * (1 - fine); }
             r += (int)((c & 255) * s); g += (int)((c >> 8 & 255) * s); bl += (int)((c >> 16 & 255) * s);

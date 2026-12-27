@@ -6,7 +6,7 @@ public sealed partial class HyruleBelowMod
 {
     void Check()
     {
-        int from = ArgI("TP_SEED", 1), n = ArgI("TP_TOWERS", 100), bad = 0, floors = 0, most = 0; var looks = "31,8B,0E,C9,61".Split(','); var kinds = new Dictionary<string, int>(); var seen = new Dictionary<ulong, int>(); int twice = 0; long reach = 0; double worst = 0; var all = Stopwatch.StartNew();
+        int from = ArgI("TP_SEED", 1), n = ArgI("TP_TOWERS", 100), bad = 0, floors = 0, most = 0; var looks = Storeys.TenLooks.Split(','); var kinds = new Dictionary<string, int>(); var seen = new Dictionary<ulong, int>(); int twice = 0; long reach = 0; double worst = 0; var all = Stopwatch.StartNew();
         for (int t = from; t < from + n; t++) for (int f = 1; f <= 100; f++)
         {
             var w = Stopwatch.StartNew(); Storey s; try { s = Storeys.Make((ulong)t, f, looks); } catch (Exception e) { Say($"BAD tower {t} floor {f}: {e.Message}"); bad++; continue; } if (floors > 100) worst = Math.Max(worst, w.Elapsed.TotalMilliseconds); floors++; most = Math.Max(most, s.Tries); kinds[s.Name] = kinds.GetValueOrDefault(s.Name) + 1;

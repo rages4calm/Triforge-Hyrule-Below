@@ -37,6 +37,10 @@ internal static class StoreyDraw
             }
     }
 
+    // the garden's golden bushes: the HD light effect takes such a gold for a flame, so by day they are a paler gold; by night they glow as lanterns
+    static bool Flame(uint c) { int r = (int)(c & 255), g = (int)(c >> 8 & 255), b = (int)(c >> 16 & 255); return r >= 150 && g * 10 >= r * 3 && g * 100 <= r * 92 && b * 10 <= r * 4; }
+    static uint Leaf(uint c) { if (Game.Time.IsNight || !Flame(c)) return c; int r = Math.Min(255, (int)(c & 255) + 8), g = (int)(c >> 8 & 255); return c & 0xff000000 | (uint)r | (uint)(g + (r - g) * 55 / 100) << 8 | (uint)(r * 43 / 100) << 16; }   // (colours here: 0xAABBGGRR)
+
     static readonly Dictionary<string, uint[]> s_floors = new();
     static (ushort[] Main, byte[] Attr, uint[] Px) Paint(RoomDefinition d, Action<ushort[]> finish = null)
     {
@@ -45,12 +49,20 @@ internal static class StoreyDraw
         return (main, r.Item3, px);
     }
 
+    // the torches stand in the picture too, so they stay where they are when only this picture shows (on the stairs, in a fall); their four tiles are the game's own, read once in a room that has some
+    public static ushort[] Torch;
+    public static void Torches(Storey s, RoomDefinition d, uint[] px)
+    {
+        if (Torch == null || s.Torches.Count == 0) return; var g = Game.Graphics; var (vram, cg) = ((ushort[], ushort[]))s_look.Invoke(g, [d]); var ch = s_char.CreateDelegate<Action<ushort[], ushort[], ushort, uint[]>>(g); var tile = new uint[64];
+        foreach (var (x, y) in s.Torches) for (int k = 0; k < 4; k++) { Array.Clear(tile); ch(vram, cg, Torch[k], tile); for (int i = 0; i < 64; i++) if (tile[i] >> 24 != 0) px[((y + k / 2) * 8 + i / 8) * 512 + (x + k % 2) * 8 + i % 8] = tile[i]; }
+    }
+
     // 512 x 512, see-through where there is nothing
     public static uint[] Picture(Storey s, RoomDefinition d, out byte[] attr, uint[] world = null)
     {
         var (_, at, px) = Paint(d, main => Tiles(s, i => main[i], (i, t) => main[i] = t, false)); attr = at;
         if (!s_floors.TryGetValue(s.Look, out var floor)) { var e = new RoomDefinition(); e.CopyLookFrom(d); e.Layout = RoomLayout.OneRoom; e.Floor2 = 14; for (int y = 0; y < 64; y += 16) for (int x = 0; x < 64; x += 16) e.Objects[0].Add(new RoomObject((RoomObjectId)0xc4, x, y, 3, 3)); s_floors[s.Look] = floor = Paint(e).Px; }
-        const uint grass = 0xff4a9c4a; if (s.Lawn.Count > 0) { for (int i = 0; i < px.Length; i++) if (s.Lawn.Contains((i >> 12) * 64 + ((i & 511) >> 3))) px[i] = grass; foreach (var (sx, sy, w, h, x0, y0) in s.Stamps) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int i = (y0 + y) * 512 + x0 + x; if (s.Lawn.Contains((i >> 12) * 64 + ((i & 511) >> 3))) px[i] = world[(sy + y) * 4096 + sx + x]; } }
+        const uint grass = 0xff4a9c4a; if (s.Lawn.Count > 0) { for (int i = 0; i < px.Length; i++) if (s.Lawn.Contains((i >> 12) * 64 + ((i & 511) >> 3))) px[i] = grass; foreach (var (sx, sy, w, h, x0, y0) in s.Stamps) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int i = (y0 + y) * 512 + x0 + x; if (s.Lawn.Contains((i >> 12) * 64 + ((i & 511) >> 3))) px[i] = Leaf(world[(sy + y) * 4096 + sx + x]); } }
         foreach (var (t, way) in s.Slant) for (int k = 0; k < 64; k++) { int x = k & 7, y = k >> 3; if (way switch { 0 => x + y < 7, 1 => x > y, 2 => x < y, _ => x + y > 7 }) px[(t / 64 * 8 + y) * 512 + t % 64 * 8 + x] = 0; }
         foreach (var (t, way) in s.Seam) for (int k = 0; k < 64; k++) { int x = k & 7, y = k >> 3, i = (t / 64 * 8 + y) * 512 + t % 64 * 8 + x; if (way switch { 0 => x + y > 8, 1 => x < y - 1, 2 => x > y + 1, _ => x + y < 6 }) px[i] = s.Lawn.Count > 0 ? grass : floor[i]; }
         return px;

@@ -99,7 +99,7 @@ The boss breaks his platform while you fight; the squares break only at the rim.
 
 - The land is the player's own Hyrule, drawn every frame in true perspective, with clouds, the tower's outer walls with windows, and the real floors below. (GAME)
 - It sinks fast at first and slower higher up: about 8 percent a staircase at the bottom, about 1 percent at the top. On floor 1 the castle is almost as big as in the game.
-- Cost on the development PC (Core Ultra 7 265F): 2 to 6 ms a frame, up to 15 in the great fall, one frame of up to 50 when a new floor is built (floors will be built beforehand).
+- Cost on the development PC (Core Ultra 7 265F): 2 to 6 ms a frame, up to 16 in the great fall, one frame of up to 50 when a new floor is built and one of 125 at the start of the great fall (floors will be built beforehand).
 - **Hour, weather, season from the world.** With Living World its clock, weather and seasons rule everything outside (GAME, Living World 2.0.0). Its clock normally stands still indoors; the tower lets it run on. Without it the tower has a day of its own.
 - **The height decides how you see it.** Below about 30 rain and snow fall past you. 31 to 40 you are inside the clouds. Above that you look down on them; lightning glows under your feet, as one slow glow, softer with the game's own "Dim flashes".
 - **Four moments belong to the story, whatever the clock says:** the dark minute at the start, sunset on 50, the Dark World on 51 to 60 (no weather there; light returns on 61), sunrise at the end.
@@ -131,7 +131,7 @@ From floor to floor it gets harder by one more foe, one more kind or one tighter
 
 ## 8. The original game stays as it is
 - **The tower is played in a profile of its own** (in the launcher: Install, last line "A new profile"). The adventure's file, save states and achievements stay in the old profile. READ: the save memory and every save state hold all three files of a profile, so a separate file alone would not be enough. Started in a profile that already holds an adventure, the mod first shows one page that says so. Other mods must be put into the new profile too.
-- Everything the mod switches is put back on every way out: door, travel by a cheat, loaded state, reset, title. One exception: the engine call that lets bosses live in any room stays on until the program closes; it is made only when a climb starts, and there is a small engine fix for its one side effect (section 10).
+- Everything the mod switches is put back on every way out: door, travel by another mod, loaded state, reset, title. One exception: the engine call that lets bosses live in any room stays on until the program closes; it is made only when a climb starts, and there is a small engine fix for its one side effect (section 10).
 - What stays for ever is kept twice (in the file and in the mod's settings). Nothing is written during a replay.
 - Save states, autosave and replays hold no rooms of a mod. The seed, the floor and the climb are kept with the file, and the floor is built again from them. The climb saves itself on every staircase, in two copies. Quit on a floor and you are back at its stairs with the hearts you had. A loaded save state marks the climb "with help".
 - The game's own 100 achievements can be switched off per file in the game's options. The mod only reads that switch and asks before it gives you the sword.
@@ -142,7 +142,7 @@ From floor to floor it gets harder by one more foe, one more kind or one tighter
 |---|---|---|
 | Living World 2.0.0 | its day, night, weather and seasons over the land | GAME |
 | Music Packs 1.2.1 | each block asks for its tune, the pack plays its own version | GAME, one pack, three tunes |
-| Cheats 1.1.0 | the menu works; travel ends the visit and the climb goes on from the last staircase; the climb counts as "with help" | menu GAME, the rest to build |
+| [Cheats](https://github.com/rages4calm/Triforge-Cheats) (from the same maker) | **locked: no cheat works in the tower,** see below; everywhere else it works as before | its menu opened in the tower (GAME), the lock is to build |
 | Enhanced Inventory 1.2.2 | the ring works; the hero page becomes one of its pages | ring GAME, page to build |
 | Item & Map Checklist 1.1.0 | opens; does not count tower finds | opens GAME |
 | Keybind Manager 0.4.2 | loads; the tower has no key of its own | GAME |
@@ -151,6 +151,14 @@ From floor to floor it gets harder by one more foe, one more kind or one tighter
 | Link Sprite Swap, Keep The Shovel, Regeneration, Vertonung | probably fine | not tried yet |
 
 The first six ran together in the real game without an error.
+
+**No cheats in the tower.** People should enjoy the climb, so the Cheats mod does nothing in here.
+- Every cheat goes through one check in that mod (READ: `Powers.Allowed`): the switches, the gifts, the items and the travel. One more condition there turns all of them off, and its menu says why.
+- The two mods talk through a small shared note in memory, the way Cheats and the Keybind Manager already do: the tower writes "somebody is climbing", and Cheats answers "I know the lock".
+- A Cheats without that answer (1.1.0 and older) does not get around it: then the tower stays shut and asks you to update Cheats or take it out.
+- So a new version of Cheats has to come out together with the demo, or before it.
+- Not possible: stopping somebody who changes the code and builds a version of his own.
+
 
 ## 10. Small changes in the engine that would help
 Nothing is needed for the demo. Each would be a small pull request of its own, off unless a mod uses it:
@@ -168,4 +176,4 @@ The open floor is Beardmo's trick: an empty tile with a picture behind it. What 
 **Later:** own bosses (a storm bird; a giant whose hand lies on the ledge seven floors before he climbs over the rim), tiles that flip light and dark world, a friend's hero as last boss, flags of friends on the floors where they fell, a door into the tower from the normal adventure.
 
 ## 13. Not tested yet, so nobody is surprised
-Killing a boss with the real sword on the open platform · the gifts' effects · hero page, shop, bed, lift · saving · starting the tower's own file · ultrawide · weak PCs, Steam Deck, phones · the fight numbers, the garden, the Shadow and the great fall in the real window (they ran in the lab) · the six mods that are not tried yet · the length of a climb with real players.
+Killing a boss with the real sword on the open platform · the gifts' effects · hero page, shop, bed, lift · saving · starting the tower's own file · weak PCs, Steam Deck, phones · LEVEL UP, Lanmolas, the losing fall and the wave in the real window (they ran in the lab) · the six mods that are not tried yet · the length of a climb with real players.

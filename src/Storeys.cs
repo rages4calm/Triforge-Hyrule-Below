@@ -3,6 +3,8 @@
 internal static class Storeys
 {
     public const int Top = 8;   // the tile row of every north wall: the stairs of two floors must lie over each other
+    // the ten blocks' looks: Hyrule Castle, Eastern Palace, Tower of Hera, Skull Woods, Desert Palace, Palace of Darkness, Thieves' Town, Ice Palace, Turtle Rock, Ganon's Tower (a room of each)
+    public const string TenLooks = "61,C9,31,57,84,4A,DB,0E,D6,0C";
     public enum Shape { Octagon, Broad, Twin, Cross, Quad }
     public readonly record struct Section(Shape Kind, int X, int H, int Cut, int A, int B, string Look);   // left inside column, height, corner cut, the two stairwells
 
@@ -21,18 +23,19 @@ internal static class Storeys
 
     public static Storey Make(ulong seed, int floor, string[] looks)
     {
-        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) return kind == "star" ? Star(p) : Clouds(p); if (floor % 10 == 0) return Roofs ? Roof(p, Plan(seed, section + 1, looks)) : Rest(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) return Arena(p);
+        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) return kind == "star" ? Star(p) : Clouds(p); if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
+        if (floor % 10 == 0) return Roofs ? Roof(p, Plan(seed, section + 1, looks)) : Rest(Plan(seed, section + 1, looks).A, p.B, p); if (floor % 10 == 5) return Arena(p);
         for (int t = 0; ; t++) { var s = Try(seed, floor, p, t); if (s != null && s.Whole(out _)) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
     }
 
     // floors 10, 20 ...: a walled garden with a balcony; down at this section's stairwell, up at the next section's
-    static Storey Rest(Section p, Section next)
+    static Storey Rest(int up, int down, Section p)
     {
-        var s = new Storey { Look = p.Look, Name = "garden" }; s.Hall(8, Top + 4, 48, 32, 10).Way(26, Top + 36, 12, 4).Open(20, Top + 40, 24, 8).Walls().Grass(0, 0, 64, Top + 36); s.StairsUp(next.A, Top); s.StairsDown(p.B, Top); const int dy = 32;
+        var s = new Storey { Look = p.Look, Name = "garden" }; int cut = Math.Min(10, Math.Min(Math.Min(up, down) - 8, 52 - Math.Max(up, down))); s.Hall(8, Top + 4, 48, 32, cut).Way(26, Top + 36, 12, 4).Open(20, Top + 40, 24, 8).Walls().Grass(0, 0, 64, Top + 36); s.StairsUp(up, Top); s.StairsDown(down, Top); const int dy = 32;
         void Stamp(int sx, int sy, int w, int h, int x, int y) => s.Stamps.Add((sx, sy, w, h, x, y)); void Solid(int x, int y, int w, int h) { for (int j = y / 8; j < (y + h) / 8; j++) for (int i = x / 8; i < (x + w) / 8; i++) s.Solid.Add(j * 64 + i); }
         Stamp(432, 1872, 176, 184, 168, 96 + dy); Stamp(432, 1904, 16, 40, 240, 280 + dy); Stamp(592, 1904, 16, 40, 256, 280 + dy);
-        foreach (int x in new[] { 84, 364 }) { Stamp(1872, 1840, 64, 80, x, 100 + dy); Solid(x + 4, 104 + dy, 56, 72); } foreach (int x in new[] { 128, 368 }) { Stamp(1960, 1840, 24, 80, x - (x < 256 ? 8 : -8), 188 + dy); }
-        foreach (int x in new[] { 88, 400 }) foreach (int y in new[] { 204, 236 }) { Stamp(1872, 1936, 16, 24, x, y + dy); Solid(x, y + dy + 4, 16, 16); } foreach (int x in new[] { 184, 304 }) Stamp(1888, 1920, 32, 64, x, 280 + dy);
+        foreach (int x in new[] { 84, 364 }) { Stamp(1872, 1840, 64, 80, x, 100 + dy); Solid(x + 4, 104 + dy, 56, 72); } foreach (int x in new[] { 120, 368 }) Stamp(1960, 1840, 24, 80, x, 188 + dy);
+        foreach (int x in new[] { 88, 408 }) foreach (int y in new[] { 204, 236 }) { Stamp(1872, 1936, 16, 24, x, y + dy); Solid(x, y + dy + 4, 16, 16); } foreach (int x in new[] { 184, 304 }) Stamp(1888, 1920, 32, 64, x, 280 + dy);
         Solid(232, 160 + dy, 48, 48); foreach (int y in new[] { Top + 41, Top + 45 }) foreach (int x in new[] { 21, 41 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
     }
 
@@ -43,15 +46,15 @@ internal static class Storeys
         void Stamp(int sx, int sy, int w, int h, int x, int y, int sw = 0, int sh = 0) { s.Stamps.Add((sx, sy, w, h, x, y)); if (sw > 0) for (int j = (y + h - sh) / 8; j < (y + h) / 8; j++) for (int i = (x + (w - sw) / 2) / 8; i < (x + (w + sw) / 2 + 7) / 8; i++) s.Solid.Add(j * 64 + i); }
         void Both(int sx, int sy, int w, int h, int x, int y, int sw = 0, int sh = 0) { Stamp(sx, sy, w, h, x, y, sw, sh); Stamp(sx, sy, w, h, 512 - x - w, y, sw, sh); }
         for (int k = 0; k < 7; k++) Stamp(1992, 1872, 32, 32, 240, y0 + k * 32); Stamp(1872, 1840, 64, 80, 224, y0 + 64, 48, 48);                                    // the way, and the great tree where the boss fell
-        foreach (int y in new[] { 12, 148 }) Both(1960, 1936, 24, 48, 180, y0 + y, 24, 48); for (int k = 0; k < 6; k++) Both(1872, 1936, 16, 24, 120, y0 + 12 + k * 34, 16, 16);
-        foreach (int y in new[] { 92, 124 }) Both(2112, 1936, 32, 32, 152, y0 + y, 32, 32); foreach (var (x, y) in new[] { (150, 20), (214, 74), (150, 176), (212, 200), (176, 72) }) Both(1888, 1920, 24, 16, x, y0 + y);
+        foreach (int y in new[] { 12, 148 }) Both(1960, 1936, 24, 48, 184, y0 + y, 24, 48); for (int k = 0; k < 6; k++) Both(1872, 1936, 16, 24, 120, y0 + 12 + k * 34, 16, 16);
+        foreach (int y in new[] { 92, 124 }) Both(2112, 1936, 32, 32, 152, y0 + y, 32, 32); foreach (var (x, y) in new[] { (150, 20), (194, 112), (150, 176), (212, 200), (176, 72) }) Both(1888, 1920, 24, 16, x, y0 + y);
         foreach (int y in new[] { Top + 18, Top + 48 }) foreach (int x in new[] { 12, 50 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
     }
 
     // floors 5, 15 ...: a gatehouse with the two stairs, and before it a platform under the open sky: the place of a boss
-    static Storey Arena(Section p)
+    static Storey Arena(Section p, bool roof = false)   // (floor 100 is the roof: no stairs up)
     {
-        var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 10).Way(28, Top + 14, 8, 4).Open(14, Top + 18, 36, 30).Walls(); s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); foreach (int y in new[] { Top + 20, Top + 44 }) foreach (int x in new[] { 16, 46 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
+        var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 10).Way(28, Top + 14, 8, 4).Open(14, Top + 18, 36, 30).Walls(); if (roof) { s.StairsDown(p.B, Top); s.Up = s.Down; } else { s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); } foreach (int y in new[] { Top + 20, Top + 44 }) foreach (int x in new[] { 16, 46 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
     }
 
     public static readonly Dictionary<int, string> Fixed = new();

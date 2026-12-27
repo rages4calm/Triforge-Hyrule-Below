@@ -24,6 +24,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
 - **Outside the day goes on.** With the Living World mod its day, night, weather and seasons are over the land, never in the rooms.
 - **Your adventure is never touched.** The tower is played in a profile of its own.
+- **No cheats in here.** The [Cheats](https://github.com/rages4calm/Triforge-Cheats) mod, from the same maker, will not work in the tower.
 
 The whole design is in [DESIGN.md](DESIGN.md).
 
@@ -35,7 +36,8 @@ The whole design is in [DESIGN.md](DESIGN.md).
 | ![Winter on floor 26](docs/3-winter.png) Another tower, in winter | ![Floor 97](docs/4-above-the-clouds.png) Floor 97, above the clouds |
 | ![A star floor](docs/5-star-floor.png) One step on the star, and floor and sky change places | ![A cloud as a bridge](docs/6-cloud-bridge.png) Ring the bell, and a cloud carries you across |
 | ![A fight with numbers and levels](docs/7-fight.png) Push a soldier over the edge and he lands one floor down | ![Moldorm breaks the platform](docs/8-boss.png) Moldorm, and the first square that broke away |
-| ![A dark figure one floor below](docs/9-somebody-below.png) Somebody walks where you walked a minute ago | ![The Dark World below](docs/10-dark-world.png) From floor 51 the Dark World lies below |
+| ![The roof at night](docs/12-roof.png) Floor 100: the roof, in the last dark minute before sunrise | ![Falling at sunrise](docs/11-fall.png) The way down: all hundred floors are really there |
+| ![A dark figure one floor below](docs/9-somebody-below.png) Somebody walks where you walked a minute ago | ![The Dark World below](docs/10-dark-world.png) Floor 51: a wave runs over the land, and light turns to dark |
 
 ## What works today
 
@@ -43,13 +45,13 @@ The whole design is in [DESIGN.md](DESIGN.md).
 |---|---|
 | Random floors, a new tower every time: 40,000 floors calculated, none without a way | Locks, switches, keys and riddles |
 | Stairs up, falls down through holes, 100 floors in a row | Saving, the tower's own start and its door on the lawn |
-| The land in true perspective, the outer walls, the real floors below, clouds, haze | A calm view, a still picture, slower PCs |
+| The land in true perspective, ten looks of walls and floors, every floor below you down to the lawn, clouds, haze | A calm view, a still picture, slower PCs |
 | Hour, weather and season of Living World over the land | Stars, the story's four moments |
 | Damage numbers, life bars, experience, LEVEL UP, the choice of one gift of three | What the gifts do, the hero page, the shop, the bed |
 | Moldorm and Lanmolas on an open platform, the breaking floor, the garden | The other bosses, the captains, the last fight |
 | The star floor and the cloud bridge | The other tricks |
 
-The fight, the garden, the great fall and the figure below ran in a test program without a window so far. The stairs, the view, the weather and six other mods at once (Living World, Music Packs, Cheats, Enhanced Inventory, Item & Map Checklist, Keybind Manager) also ran in the real game.
+Seen in the real game as well, together with six other mods at once (Living World, Music Packs, Cheats, Enhanced Inventory, Item & Map Checklist, Keybind Manager): the great fall, the stairs, the view with its ten looks, the weather, Moldorm and his breaking floor, the garden, the fight with life bars, the choice of a gift, the star, the cloud and the figure below. Only in a test program without a window so far: 100 floors in a row, LEVEL UP, Lanmolas, the fall when you lose, and the dark wave with today's look.
 
 ## The way from here
 
