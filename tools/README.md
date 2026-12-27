@@ -35,6 +35,9 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_STAR=frame`, `HB_CLOUD=frame:frames` | the star is stepped on; the cloud's bell |
 | `HB_LOOT=n`, `HB_LOOTGO=frame:what,...`, `HB_CHASE=frame` | says where the special chests of n towers are; jumps to `hole` (above the drop chest), `drop`, `great`, `legs`, `chest` (not onto the floor he is on); from then on he runs after the chest on legs |
 | `HB_CARDS=frame`, `HB_MOVES=1` | three gifts to choose from; records Link's moves for their pictures (frames 60-372, before the cards) |
+| `HB_GIFTS=wide,push` | he has these gifts at once (wide, beam, spin, push, dash, catch, decoy) |
+| `HB_OPEN=frame`, `HB_OFFER=frame` | the floor's stairs open as if its captain were beaten (the offer follows); an offer at once |
+| `HB_THROW=frame:x:y`, `HB_GTELL=1` | a blow throws him that way (pixels x 16); how far foes are pushed and Link's state in the log |
 | `HB_SHADOW=n`, `HB_BEHIND=n` | from which floor on he is seen, how many frames behind |
 | `HB_XP=frame:amount,...`, `HB_FOEBAR=frame:now:most,...` | experience as sparks; a captain's life bar at the bottom |
 | `HB_OWNED=wide,beam` | gifts he has from the start |

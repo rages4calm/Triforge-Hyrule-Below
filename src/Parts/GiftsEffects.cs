@@ -18,7 +18,9 @@ internal sealed partial class Gifts
     private readonly HashSet<Sprite> _struck = new();
     private readonly List<IDisposable> _listening = new();
     private int _swordWas, _swungAt, _cuts, _ring = -1, _ringX, _ringY;
-    private int _pushedAt, _falling, _hop, _whirl;
+    private const int Flight = 30;         // and so long he flies back
+
+    private int _pushedAt, _falling, _hop, _whirl, _fromX, _fromY, _toX, _toY;
     private (int X, int Y) _safe;
     private bool _dashed, _boots, _beamHurt;
     private int? _beamFrom;
@@ -82,6 +84,7 @@ internal sealed partial class Gifts
         _ghosts.Clear();
         _struck.Clear();
         Array.Clear(_beams);
+        _safe = default;
         (_ring, _cuts, _falling, _hop, _swordWas, _whirl) = (-1, 0, 0, 0, 0, 0);
         if (_dashed)
         {
@@ -344,6 +347,11 @@ internal sealed partial class Gifts
     private void Catch(Floor floor)
     {
         var m = Game.Memory;
+        if (_hop > 0)
+        {
+            Fly();
+            return;
+        }
         if (m.player_near_pit_state < 2)
         {
             _falling = 0;
@@ -366,15 +374,34 @@ internal sealed partial class Gifts
         floor.Record.Notes["gifts.caught"] = floor.Record.Notes.GetValueOrDefault("gifts.caught") + 1;
         Machine.WakeLink();
         m.link_disable_sprite_damage = 0;
-        m.link_visibility_status = 0;
-        m.countdown_for_blink = 90;
         Burst(Game.Link.X + 8, Game.Link.Y + 12, 10, 1.6f);
-        Game.Link.X = floor.ToWorldX(_safe.X);
-        Game.Link.Y = floor.ToWorldY(_safe.Y);
-        _hop = 40;
+        (_fromX, _fromY) = (Game.Link.X, Game.Link.Y);
+        _safe = floor.NearestStand(_safe.X, _safe.Y);   // (the place may have fallen out since)
+        (_toX, _toY) = (floor.ToWorldX(_safe.X), floor.ToWorldY(_safe.Y));
+        _hop = Flight;
         Game.Sound.PlayEffect(SoundEffect.Fairy);
-        Tower.Part<Numbers>().Show("NOT TODAY", Numbers.Gold, Game.Link.X + 8, Game.Link.Y - 30);
+        Tower.Part<Numbers>().Show("NOT TODAY", Numbers.Gold, _toX + 8, _toY - 34);
         Tower.Say($"floor {floor.Number}: thrown, and caught");
+    }
+
+    // in a high bow back onto the floor, turning
+    private void Fly()
+    {
+        var link = Game.Link;
+        var m = Game.Memory;
+        _hop--;
+        float t = 1 - _hop / (float)Flight;
+        Machine.WakeLink();   // (below him is still the hole)
+        m.fallhole_var1 = 0;
+        link.X = (int)(_fromX + (_toX - _fromX) * t);
+        link.Y = (int)(_fromY + (_toY - _fromY) * t - 20 * MathF.Sin(MathF.PI * t));   // (the ground's own state knows no height)
+        link.Facing = (_hop / 4 % 4) switch { 0 => Facing.Down, 1 => Facing.Left, 2 => Facing.Up, _ => Facing.Right };
+        _motes.Add(new Mote { X = link.X + 8 + _hop * 7 % 9 - 4, Y = link.Y + 16, Dy = .5f, Life = 16 });
+        if (_hop == 0)
+        {
+            m.countdown_for_blink = 45;
+            Game.Sound.PlayEffect(SoundEffect.Land);
+        }
     }
 
     // ---- what is seen of it
@@ -418,20 +445,6 @@ internal sealed partial class Gifts
         {
             var whirl = Whirl(_whirl);
             g.DrawWorldInFront(whirl, 0, lx + 8 - whirl.Width / 2, ly + 14 - whirl.Height / 2, 3);
-        }
-        if (_hop > 0)
-        {
-            _hop--;
-            Game.Link.Z = (int)(22 * MathF.Sin(MathF.PI * Math.Min(1, _hop / 30f)));
-            if (_hop % 3 == 0)
-            {
-                _motes.Add(new Mote { X = lx + 8 + (_hop * 7 % 13) - 6, Y = ly + 20 - Game.Link.Z, Dy = .5f, Life = 20 });
-            }
-            if (_hop == 0)
-            {
-                Game.Link.Z = 0;
-                Game.Sound.PlayEffect(SoundEffect.Land);
-            }
         }
         foreach (var mote in _motes)
         {
