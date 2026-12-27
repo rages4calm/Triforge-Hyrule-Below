@@ -4,10 +4,20 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// HB_SHEET=n: writes the pictures of floors 1 to n from above into the shots' folder, 512 x 512, 4 bytes a pixel
-/// (tools/sheet.py puts them together). HB_TUNES=1: every change of the music in the log.
+/// (tools/sheet.py puts them together). HB_TUNES=1: every change of the music in the log. HB_CLOCK=1: every hour of the
+/// world and its weather in the log. HB_DAYSPEED=n: the day goes n times faster.
 internal sealed class Sheet : Part
 {
     private MusicTrack _last;
+
+    public Sheet()
+    {
+        Parts.All.OfType<Outside>().First().Speed = Lab.Number("DAYSPEED", 1);
+        if (Lab.Has("CLOCK"))
+        {
+            Game.Events.Time.HourChanged.Subscribe(e => Tower.Say($"CLOCK at {Tower.Frame}: day {Game.Time.Day}, {Game.Time.Minutes % 1440 / 60:0.00} h, {(e.Jumped ? "a jump" : "even")}, {Game.Weather.Kind}, night {Tower.View.Night:0.00}, floor {Tower.FloorShown}"));
+        }
+    }
 
     public override void Always()
     {

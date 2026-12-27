@@ -11,6 +11,9 @@ internal sealed class Outside : Part
     private readonly Random _dice = new();
     private (int X, int Y, int Size, uint Color)[] _lamps;
     private double _clock = -1;
+
+    /// How many times faster than a day of 24 minutes, where the tower itself moves the clock on (tests).
+    public int Speed { get; set; } = 1;
     private double? _rate;          // the clock's own speed, when it stood still and we let it go on
     private int _strike = 999;      // frames since the last lightning
     private int _nextStrike = 120;
@@ -46,7 +49,13 @@ internal sealed class Outside : Part
         {
             // it stands still indoors: up here it goes on, a whole day in 24 minutes
             _rate ??= 0;
-            time.MinutesPerFrame = 1440.0 / (24 * 3600);
+            time.MinutesPerFrame = Speed * 1440.0 / (24 * 3600);
+        }
+        // Living World holds the clock while Link is indoors, and without it nobody moves it on. Up here the day goes on; it
+        // runs evenly, at the speed that stands there, so that Living World's weather changes with the hours as well
+        if (time.Minutes == _clock && Game.World.Module == GameModule.Dungeon)
+        {
+            time.Minutes += time.MinutesPerFrame;
         }
         _clock = time.Minutes;
         double hour = _clock % 1440 / 60;
