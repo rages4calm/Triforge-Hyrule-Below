@@ -60,6 +60,10 @@ internal sealed class Outside : Part
             Instead = null;
         }
         view.Lamps = _lamps ??= HouseLamps();
+        if (Tower.Shown is { } floor && (floor.Number == 0 || floor.Kind == FloorKind.Boss && floor.Record.Open))
+        {
+            Game.Memory.dung_num_lit_torches = 8;   // under the open sky the player's "Room ambience" does not dim the picture
+        }
         Air(view, Tower.Height, view.Dark > .5f);
         Lightning(view);
     }

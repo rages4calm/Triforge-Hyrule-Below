@@ -27,7 +27,7 @@ internal static partial class Storeys
     {
         int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
         if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) return Arena(p, false, floor == 5 ? 0 : (int)((seed + (ulong)section) % 3));   // (the first captain has the plain one)
-        int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, t < 20 ? card : t % 6); if (s != null && s.Whole(out _) && s.Pockets() == 0 && s.Foes.RemoveAll(k => !s.Reached[k.Y * 64 + k.X]) >= 0 && s.Foes.Count >= 3) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
+        int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, t < 20 ? card : t % 6); if (s != null && s.Whole(out _) && (t > 14 || s.Roomy()) && s.Pockets() == 0 && s.Foes.RemoveAll(k => !s.Reached[k.Y * 64 + k.X]) >= 0 && s.Foes.Count >= 3) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
     }
 
     // floors 10, 20 ...: a walled garden with a balcony; down at this section's stairwell, up at the next section's

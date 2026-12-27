@@ -109,6 +109,46 @@ internal sealed class Storey
         while (q.Count > 0) { int i = q.Dequeue(); reach++; foreach (int d in new[] { -1, 1, -N, N }) { int j = i + d; if (j is >= 0 and < N * N && !seen[j] && Stand(j % N, j / N)) { seen[j] = true; q.Enqueue(j); } } }
         for (int k = 5; k < 8; k++) if (!seen[(Up.Y + k) * N + Up.X + 1] && !(k == 5)) return false; foreach (var (x, y) in Chests) if (!seen[(y + 2) * N + x]) return false; return true;
     }
+    /// Is there a way from stairs to stairs for a body three tiles wide? (Link is two wide: he should not have to squeeze.)
+    public bool Roomy()
+    {
+        bool Fits(int x, int y)
+        {
+            for (int k = 0; k < 9; k++)
+            {
+                int i = x + k % 3, j = y + k / 3, t = j * 64 + i;
+                if (At(i, j) != Floor || Rim.Contains(t) || Solid.Contains(t) || Body.Contains(t))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+        var seen = new HashSet<int>();
+        var queue = new Queue<(int X, int Y)>();
+        void Add(int x, int y)
+        {
+            if (x is >= 0 and < 61 && y is >= 0 and < 61 && Fits(x, y) && seen.Add(y * 64 + x))
+            {
+                queue.Enqueue((x, y));
+            }
+        }
+        for (int y = 5; y < 10; y++)
+        {
+            Add(Down.X, Down.Y + y);
+            Add(Down.X + 1, Down.Y + y);
+        }
+        while (queue.Count > 0)
+        {
+            var (x, y) = queue.Dequeue();
+            Add(x - 1, y);
+            Add(x + 1, y);
+            Add(x, y - 1);
+            Add(x, y + 1);
+        }
+        return !HasUp || Enumerable.Range(5, 5).Any(y => seen.Contains((Up.Y + y) * 64 + Up.X) || seen.Contains((Up.Y + y) * 64 + Up.X + 1));
+    }
+
     public readonly HashSet<int> Rim = new(), Foot = new(), Solid = new();   // that ledge: too narrow to stand on (a pit for Link), and so is the wall's own foot beside it; Solid: under a tree, a statue
     public bool NearWall(int x, int y, int far) { for (int j = y - far; j < y + 2 + far; j++) for (int i = x - far; i < x + 2 + far; i++) if (At(i, j) == Wall) return true; return false; }
     public Storey Island(int x, int y, int w, int h) { for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) Set(i, j, Floor); return this; }
