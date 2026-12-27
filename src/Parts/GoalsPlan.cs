@@ -39,7 +39,7 @@ internal sealed class GoalSetup
             return (seed & 1) == 0 == (floor == 2) ? Goal.Foes : Goal.Switch;
         }
         Goal before = step == 1 ? Goal.Open : For(seed, floor - 1);
-        Goal[] all = [Goal.Foes, Goal.Switch, Goal.Lamps, Goal.Key];
+        Goal[] all = step == 7 ? [Goal.Foes, Goal.Key] : [Goal.Foes, Goal.Switch, Goal.Lamps, Goal.Key];   // (after a riddle: something else)
         return rng.Of(all.Where(g => g != before).ToArray());
     }
 
