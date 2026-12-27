@@ -19,8 +19,28 @@ internal sealed class YardTests : Part
     private int _goal = -1, _since, _reached, _push, _keys, _stuck, _out;
     private bool _told;
 
+    private readonly long[] _spent = new long[60];
+    private long _before;
+
+    // HB_TIMES=1: every 60 frames how long one took, in the middle and at worst
+    private void Times()
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        _spent[Tower.Frame % 60] = now - _before;
+        _before = now;
+        if (Tower.Frame % 60 == 59)
+        {
+            double Ms(double ticks) => ticks * 1000 / System.Diagnostics.Stopwatch.Frequency;
+            Tower.Say($"TIMES {Tower.Frame - 59}-{Tower.Frame}: {Ms(_spent.Average()):0.0} ms, worst {Ms(_spent.Max()):0.0}; floors with a picture {Enumerable.Range(0, 101).Count(f => Tower[f].HasPicture)}");
+        }
+    }
+
     public override void Always()
     {
+        if (Lab.Has("TIMES"))
+        {
+            Times();
+        }
         if (Lab.Has("COVER"))
         {
             Tower.View.Air.Cover = Lab.Number("COVER", 0) / 100f;
