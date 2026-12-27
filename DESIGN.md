@@ -24,20 +24,20 @@ Marks from here on: **GAME** = seen working in the real game (hidden window). **
 ## 1. What it should be
 | Wish | Answer | Today |
 |---|---|---|
-| Like the Ancient Cave of Lufia II, but a tower with 100 floors that you keep climbing | Section 2 | floors and stairs run, the rest to build |
-| RPG: treasures, levels, upgrades | Section 4 | numbers, bars, levels, one gift choice run; effects to build |
-| Rest area every so many levels: rest, shop, upgrades | Garden after every big boss, on 10, 20 ... 90, and one on 95 | the garden runs; bed and shop to build |
-| Every level harder | Section 7 | to build |
-| A boss about every 5 levels | Captain on 5, 15 ... 85, big boss on 10, 20 ... 90, the Shadow on 100 | Moldorm and Lanmolas run |
+| Like the Ancient Cave of Lufia II, but a tower with 100 floors that you keep climbing | Section 2 | runs |
+| RPG: treasures, levels, upgrades | Section 4 | runs: levels, gifts with their effects, chests, better swords |
+| Rest area every so many levels: rest, shop, upgrades | Garden after every big boss, on 10, 20 ... 90, and one on 95 | runs on 10, 20 ... 90; the one on 95 is still empty |
+| Every level harder | Section 7 | runs, not tuned yet |
+| A boss about every 5 levels | Captain on 5, 15 ... 85, big boss on 10, 20 ... 90, the Shadow on 100 | captains on 5 and 15 and Moldorm run |
 | No black outside, the real world below, further away the higher you climb | Section 5 | runs |
 | Rooms random every time | Section 2 | runs: 40,000 floors calculated, none without a way |
 | No conflict with other mods | Section 9 | 6 of 12 tried together, 6 still to try |
-| The original game stays as it is | Section 8 | to build, the way is known |
+| The original game stays as it is | Section 8 | runs: the normal adventure is the same, frame by frame, with and without the mod |
 | Living World outside, never in the rooms | Section 5 | runs |
 | Beautiful, one scene, no jigsaw | One closed building per floor, Nintendo's own wall joints | runs |
 
 ## 2. The climb
-**Start.** The fall past all floors runs (LAB). The figure who pushes you, and starting a new file up there, are to build. A sword lies on the lawn.
+**Start.** All of it runs (GAME): a new file, the roof, the chicken, the figure who pushes you, the fall, the lawn with the sword.
 
 **Ten blocks.** Each has one shape of building, one wall look, one tune, one trick. The ten floors of a block:
 1 meet the trick · 2 use it · 3 trick and foes · 4 treasure floor · 5 captain on an open platform · 6 a small riddle · 7 the trick turned on the enemies · 8 the brave floor · 9 everything at once, and every foe you left alive or pushed down has come up the stairs after you · 10 big boss, then the garden.

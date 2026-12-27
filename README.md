@@ -8,7 +8,7 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ![Falling past all 100 floors, from night into morning, down to the castle lawn](docs/fall.webp)
 
-> **Work in progress. There is nothing to install yet.** What you see here is the running prototype. What works today and what is still to be built is listed [below](#what-works-today).
+> **Work in progress.** The first part is playable: the start on the roof, the fall, and the climb from floor 1 on, with captains, the first boss, the garden, levels, gifts and riddles. There is no download yet. What works and what is still to be built is listed [below](#what-works-today).
 
 ## The idea
 
@@ -23,7 +23,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **Losing costs a fall and your purse,** not your level.
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
 - **Outside the day goes on.** With the Living World mod its day, night, weather and seasons are over the land, never in the rooms.
-- **Your adventure is never touched.** The tower is played in a profile of its own.
+- **Your adventure is never touched.** A new game file asks: the tower, or the normal adventure? The normal adventure plays exactly as without the mod.
 - **No cheats in here.** The [Cheats](https://github.com/rages4calm/Triforge-Cheats) mod, from the same maker, will not work in the tower.
 
 The whole design is in [DESIGN.md](DESIGN.md).
@@ -41,22 +41,23 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 ## What works today
 
-| Works in the prototype | Still to be built |
+| Works | Still to be built |
 |---|---|
-| Random floors, a new tower every time: 40,000 floors calculated, none without a way | Locks, switches, keys and riddles |
-| Stairs up, falls down through holes, 100 floors in a row | Saving, the tower's own start and its door on the lawn |
-| The land in true perspective, ten looks of walls and floors, every floor below you down to the lawn, clouds, haze | A calm view, a still picture, slower PCs |
-| Hour, weather and season of Living World over the land | Stars, the story's four moments |
-| Damage numbers, life bars, experience, LEVEL UP, the choice of one gift of three | What the gifts do, the hero page, the shop, the bed |
-| Moldorm and Lanmolas on an open platform, the breaking floor, the garden | The other bosses, the captains, the last fight |
-| The star floor and the cloud bridge | The other tricks |
+| A new game file asks which game you want; the climb is saved at every floor and goes on after a restart | Crumbling floors, belts, fire to carry, ice and the other blocks' own tricks |
+| The roof with the chicken, the fall past all hundred floors, the castle lawn | The other bosses (Moldorm stands in for them now), the captains above floor 45, the last fight |
+| Random floors with 38 kinds of rooms, foes that fit the floor, chests, pots, treasure floors | The story's four moments |
+| What opens the stairs: foes, plates, lamps, keys, and three riddles between two floors | More riddles, new ones for each block |
+| Captains on 5 and 15, Moldorm on a platform that breaks away | Slower PCs, a still picture for the land |
+| Levels, damage numbers, one gift of three, the hero's page (hold Select) | Prices and difficulty after real people have played it |
+| The garden: bed, shop, lift, balcony. Losing: a fall, and your purse stays up there | |
+| The land below in true perspective, with the hour, weather and season of Living World | |
 
-Seen in the real game as well, together with six other mods at once (Living World, Music Packs, Cheats, Enhanced Inventory, Item & Map Checklist, Keybind Manager): the great fall, the stairs, the view with its ten looks, the weather, Moldorm and his breaking floor, the garden, the fight with life bars, the choice of a gift, the star, the cloud and the figure below. Only in a test program without a window so far: 100 floors in a row, LEVEL UP, Lanmolas, the fall when you lose, and the dark wave with today's look.
+Played from floor 1 to 10 by a robot with the real sword in several towers, without a window. In the real game: the start, the fall, the way to floor 1 and a restart. Not tried yet: a whole climb by a person, the sound, a controller.
 
 ## The way from here
 
 1. **The idea and the view:** this repository today.
-2. **A demo to play:** the first eleven floors, with one captain, one boss, one garden, levels and gifts.
+2. **A demo to play:** the first eleven floors, with one captain, one boss, one garden, levels and gifts. It runs; now it is played and tuned.
 3. **The whole tower.**
 4. **A trailer,** once everything works.
 
@@ -68,7 +69,7 @@ You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/
 dotnet build HyruleBelow.csproj -c Release
 ```
 
-The first time, a window asks where Triforge is. The prototype does nothing by itself: how to start a climb and take pictures is in [tools/README.md](tools/README.md). The code in `src` is a prototype too and will be tidied up for the demo.
+The first time, a window asks where Triforge is. Start Triforge from this folder, make a new game file and choose the tower. How the code is laid out is in [ARCHITECTURE.md](ARCHITECTURE.md), the test tools are in [tools/README.md](tools/README.md).
 
 ## Thanks
 
