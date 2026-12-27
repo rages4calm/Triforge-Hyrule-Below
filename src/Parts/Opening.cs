@@ -301,6 +301,8 @@ internal sealed class Opening : Part
 
     private void Courtyard(Floor floor)
     {
+        // (the tunes of the land outside are silent in a room: the game has only the songs for indoors at hand there)
+        Tower.Part<Tunes>().Instead = MusicTrack.HyruleCastle;
         var (x, y) = floor.LinkAt;
         if (!Taken && Math.Abs(x + 8 - Yard.Sword.X) < 16 && y + 23 > Yard.Sword.Y - 10 && y + 23 < Yard.Sword.Y + 20 && Game.Link.Receive(ReceiptId.FightersSword))
         {
