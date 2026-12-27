@@ -6,7 +6,7 @@ namespace HyruleBelow;
 internal static class Options
 {
     /// The number of every blow and the foes' life bars.
-    public static bool Numbers { get; private set; } = true;
+    public static bool Numbers { get; internal set; } = true;
 
     /// The lift's friendly voice.
     public static bool Announcements { get; private set; } = true;
@@ -15,9 +15,15 @@ internal static class Options
     {
         Numbers = context.Settings.Get("numbers", true);
         Announcements = context.Settings.Get("announcements", true);
-        context.AddMenu("Hyrule Below", () => new ModMenu("Hyrule Below", "The tower's small comforts")
+        context.AddMenu("Hyrule Below", () => Menu(context));
+    }
+
+    /// The menu's lines.
+    public static ModMenu Menu(ModContext context)
+    {
+        return new ModMenu("Hyrule Below", "The tower's small comforts")
             .Toggle("Numbers", () => Numbers, on => context.Settings.Set("numbers", Numbers = on), "How much every blow does, and the foes' life bars.")
             .Toggle("Announcements", () => Announcements, on => context.Settings.Set("announcements", Announcements = on), "The tower's polite voice. It means well.")
-            .Text("Hold Select in the tower to see your hero's page."));
+            .Text("Hold Select in the tower to see your hero's page.");
     }
 }
