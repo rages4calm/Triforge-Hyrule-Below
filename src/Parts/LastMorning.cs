@@ -65,6 +65,7 @@ internal sealed class LastMorning : Part
             (_comes, _leaving, _at, _calm, _held, _hitAt) = (false, false, 0, 0, 0, -1);
             Tower.Builder.WantAll();
             Opening.OpenAir(floor);
+            Keepsakes.Won(Tower.Climb);
         }
         else if (!Tower.Stage && floor.Number == 100 && (floor.Record.Open || floor.Record.Wounds >= LastFight.All))
         {

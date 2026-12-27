@@ -264,7 +264,7 @@ internal static class Blows
     public static int AgainstLink(int floor, bool heavy)
     {
         int block = Math.Clamp((floor - 1) / 10, 0, 9);
-        return Math.Max(1, (int)MathF.Round((heavy ? s_heavy : s_normal)[block] * Armour * Mail));
+        return Math.Max(1, (int)MathF.Round((heavy ? s_heavy : s_normal)[block] * Armour * Modes.Soft * Mail));
     }
 
     /// Is this one's touch a heavy blow? (null: an arrow, a javelin, a fire: a normal one.)

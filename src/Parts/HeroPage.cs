@@ -117,9 +117,20 @@ internal sealed class HeroPage : Part
             Text("NONE YET", 10, 100, Numbers.White);
             Text("THE CAPTAINS HAVE THEM", 10, 112, Numbers.White);
         }
+        if (gifts.Count > 6)
+        {
+            // too many for their names: all the pictures
+            for (int k = 0; k < gifts.Count; k++)
+            {
+                if (gifts[k].Icon != null)
+                {
+                    Pixels.Lay(px, Width, GiftShelf.Counted(gifts[k]), 12 + k % 7 * 27, 98 + k / 7 * 18);
+                }
+            }
+        }
         // three in a column, two columns when they need it
         bool two = gifts.Count > 3;
-        for (int k = 0; k < gifts.Count && k < 6; k++)
+        for (int k = 0; gifts.Count <= 6 && k < gifts.Count; k++)
         {
             int x = two ? k > 2 ? 106 : 7 : 10, y = 98 + k % 3 * 16, room = two ? 12 : 24;
             var gift = gifts[k];
@@ -133,6 +144,12 @@ internal sealed class HeroPage : Part
             string title = gift.Title + (gift.Count > 1 && gift.Icon == null ? " " + gift.Count : "");
             Text(title.Length > room ? title[..room] : title, x, y, Numbers.White);
         }
+        string best = Keepsakes.BestHeight == 0 ? "" : $"BEST {Keepsakes.BestHeight}" + (Keepsakes.BestTime > 0 ? $" {Keepsakes.BestTime / 60}H{Keepsakes.BestTime % 60:D2}" : "");
+        if (Modes.BestBreath > 0)
+        {
+            best += $"  1B {Modes.BestBreath}";
+        }
+        Text(best, Width - 10 - best.Length * 8, 85, 0xffd0b8a8);
         return new ModImage(Width, Height, px);
 
         void Text(string text, int x, int y, uint color) => Pixels.Lay(px, Width, Numbers.Words(text, color), x, y);

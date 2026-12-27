@@ -72,7 +72,14 @@ internal sealed class Outside : Part
             (view.Night, view.Dusk, view.Dark) = other;
             Instead = null;
         }
-        _lamps ??= HouseLamps();
+        if (_lamps == null || _lampsFor != Captives.Freed)
+        {
+            // one light more before a house for everybody he has freed, brighter than a window
+            _lampsFor = Captives.Freed;
+            var homes = HouseLamps();
+            _lamps = homes.Concat(homes.Where((_, i) => i % 7 == 0).Take(_lampsFor).Select(h => (h.X + 14, h.Y + 34, 34, LandView.Rgb(255, 226, 150)))).ToArray();
+            _pale = null;
+        }
         // (over there nobody keeps a warm light in the window)
         view.Lamps = view.Dark < .5f ? _lamps : _pale ??= _lamps.Select((l, i) => (l.X, l.Y, l.Size * 3 / 4, i % 3 == 0 ? LandView.Rgb(150, 220, 190) : LandView.Rgb(196, 150, 240))).ToArray();
         if (Tower.Shown is { } floor)
@@ -156,6 +163,8 @@ internal sealed class Outside : Part
     }
 
     // the villages' windows at night: by the doors of the game's own list
+    private int _lampsFor;   // (so many he has freed)
+
     private static (int X, int Y, int Size, uint Color)[] HouseLamps()
     {
         int[] homes = [0x18, 0x1B, 0x13, 0x16, 0x22, 0x28, 0x29, 0x2C, 0x34, 0x35, 0x02, 0x30, 0x1E, 0x03, 0x11];

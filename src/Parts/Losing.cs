@@ -18,6 +18,7 @@ internal sealed class Losing : Part
     private readonly List<Coin> _coins = new();
     private (int X, int Y) _purseAt;
     private bool _lies;
+    private int _breath;   // the floor where his one breath ended, until it was said
     private SpriteFrame[] _pictures;
 
     public override void Hurt(DamageArgs blow)
@@ -47,7 +48,8 @@ internal sealed class Losing : Part
         {
             return;
         }
-        int garden = LastGarden(floor.Number);
+        var mode = Modes.Of(climb);
+        int garden = mode switch { Mode.Walk => Math.Max(0, floor.Number - 1), Mode.OneBreath => 0, _ => LastGarden(floor.Number) };
         var (x, y) = floor.LinkAt;
         Throw();
         if (!Tower.Ride(new Journey(garden, Way.Loss) { Each = Rain, Done = Wake }))
@@ -55,12 +57,21 @@ internal sealed class Losing : Part
             return;
         }
         climb.Losses++;
+        Game.Sound.PlayEffect(SoundEffect.LinkDies);
+        Tower.Say($"floor {floor.Number}: out of hearts, down to {garden} ({mode})");
+        if (mode == Mode.Walk)
+        {
+            return;   // (one floor, and he keeps his purse)
+        }
+        if (mode == Mode.OneBreath)
+        {
+            Modes.Set(climb, Mode.Climb);
+            _breath = floor.Number;
+        }
         climb.Notes[Garden.Fell] = floor.Number == garden ? 0 : floor.Number;
         int rupees = Game.Link.Rupees;
         climb.Purse = rupees > 0 ? new Purse { Floor = floor.Number, X = x, Y = y, Rupees = rupees } : null;   // (one that still lay somewhere is gone)
         Game.Link.Rupees = 0;
-        Game.Sound.PlayEffect(SoundEffect.LinkDies);
-        Tower.Say($"floor {floor.Number}: out of hearts, down to {garden}");
     }
 
     // the highest garden he has reached that is not above him; 0: the lawn
@@ -81,7 +92,16 @@ internal sealed class Losing : Part
         Garden.Refresh();
         Game.Sound.PlayEffect(SoundEffect.Land);
         Tower.Part<Garden>().Puff(Tower.Here);
-        Tower.Announce(s_lines[(Tower.Climb.Losses - 1) % s_lines.Length]);
+        if (_breath > 0)
+        {
+            Tower.Announce($"One breath, {_breath} floors. From here it is an ordinary climb.");
+            _breath = 0;
+        }
+        else
+        {
+            Tower.Announce(s_lines[(Tower.Climb.Losses - 1) % s_lines.Length]);
+        }
+        Modes.Unlock(Mode.Walk);
     }
 
     public override void Arrive(Floor floor, Way way)

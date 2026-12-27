@@ -36,7 +36,12 @@ internal static class Wares
     {
         var row = Row(floor, k);
         int sold = SoldAt(floor, k);
-        return sold < row.Count ? row[sold] : null;
+        if (sold >= row.Count)
+        {
+            return null;
+        }
+        var (what, price) = row[sold];
+        return (what, Captives.Haggles ? price * 4 / 5 : price);
     }
 
     public static void Sell(Floor floor, int k) => floor.Record.Notes[Place(k)] = SoldAt(floor, k) + 1;
@@ -164,9 +169,9 @@ internal static class Wares
     }
 
     // by the game's own steps
-    private static int MostBombs => new[] { 10, 15, 20, 25, 30, 35, 40, 50 }[Math.Clamp(Game.Link.BombUpgrades, 0, 7)];
+    public static int MostBombs => new[] { 10, 15, 20, 25, 30, 35, 40, 50 }[Math.Clamp(Game.Link.BombUpgrades, 0, 7)];
 
-    private static int MostArrows => new[] { 30, 35, 40, 45, 50, 55, 60, 70 }[Math.Clamp(Game.Link.ArrowUpgrades, 0, 7)];
+    public static int MostArrows => new[] { 30, 35, 40, 45, 50, 55, 60, 70 }[Math.Clamp(Game.Link.ArrowUpgrades, 0, 7)];
 
     // (the first bottle comes with its first potion, the others are in chests)
     private static Bottle FreeBottle()

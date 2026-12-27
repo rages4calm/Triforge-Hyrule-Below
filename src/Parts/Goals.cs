@@ -101,6 +101,7 @@ internal sealed class Goals : Part
         var setup = SetupOf(floor);
         _lit = new int[setup?.Lamps.Count ?? 0];
         _pressed = new bool[setup?.Plates.Count ?? 0];
+        Flame = 0;
         _next = _quiet = _here = _push = _slide = _idle = 0;
         _trail.Clear();
         _key = null;
@@ -185,7 +186,8 @@ internal sealed class Goals : Part
         }
         if (SetupOf(floor) is { Riddle: true } setup && !_open)
         {
-            Once("goals.told" + (setup.Echo ? "e" : setup.Below ? "b" : setup.Order != null ? "o" : "p"), setup.Echo ? "Two plates, one of you. Luckily you echo in here."
+            Once("goals.told" + (setup.Fire ? "f" : setup.Echo ? "e" : setup.Below ? "b" : setup.Order != null ? "o" : "p"), setup.Fire ? "These lamps are picky. They only take fire from the one that burns."
+                : setup.Echo ? "Two plates, one of you. Luckily you echo in here."
                 : setup.Below ? "One block, one hole. The plate is a floor further down."
                 : setup.Order != null ? "The lights below know the order. Look before you strike."
                 : "Two plates. The block doesn't mind standing on one.");
@@ -327,6 +329,11 @@ internal sealed class Goals : Part
 
     private void Lamps(Floor floor, GoalSetup setup)
     {
+        if (setup.Fire)
+        {
+            Carry(floor, setup);
+            return;
+        }
         bool order = setup.Order != null;
         for (int i = 0; i < _lit.Length; i++)
         {
@@ -380,6 +387,64 @@ internal sealed class Goals : Part
                 return;
             }
         }
+    }
+
+    // ---- fire he carries
+
+    /// So long a flame burns on his way: the higher, the shorter.
+    public int Flame { get; private set; }
+
+    private int _flameFull;
+
+    private void Carry(Floor floor, GoalSetup setup)
+    {
+        _lit[0] = int.MaxValue;
+        if (Flame > 0)
+        {
+            Flame--;
+            bool wet = Game.Link.State is not (LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion) && Game.Memory.link_incapacitated_timer > 0;
+            if (Flame == 0 || wet)
+            {
+                Flame = 0;
+                Game.Sound.PlayEffect(SoundEffect.Error);
+                Tower.Part<Numbers>().Show(wet ? "BLOWN OUT" : "BURNT OUT", Numbers.White, Game.Link.X + 8, Game.Link.Y - 14);
+            }
+        }
+        var (lx, ly) = floor.LinkAt;
+        for (int i = 0; i < _lit.Length; i++)
+        {
+            int dx = Math.Abs(setup.Lamps[i].X * 8 - lx), dy = Math.Abs(setup.Lamps[i].Y * 8 - ly - 8);
+            if (dx > 21 || dy > 21)
+            {
+                continue;
+            }
+            if (i == 0 ? Flame < _flameFull - 40 || Flame == 0 : Flame > 0 && _lit[i] == 0)
+            {
+                Game.Sound.PlayEffect(SoundEffect.Flame);
+                if (i == 0)
+                {
+                    int far = setup.Lamps.Max(l => Math.Abs(l.X - setup.Lamps[0].X) + Math.Abs(l.Y - setup.Lamps[0].Y));
+                    Flame = _flameFull = Math.Max(6 * 60, 150 + far * 8 * 12 / 10) + (floor.Number < 70 ? 120 : 0);
+                }
+                else
+                {
+                    _lit[i] = int.MaxValue;
+                }
+            }
+        }
+    }
+
+    // the flame over his head gets smaller
+    private void ShowFlame()
+    {
+        if (Flame <= 0 || Tower.Here == null || Tower.Riding || _open)
+        {
+            Flame = Tower.Riding || _open ? 0 : Flame;
+            return;
+        }
+        var look = GoalsArt.Flames[Flame < 150 ? Flame / 6 % 2 == 0 ? 2 : 0 : Tower.Frame / 7 % 2].Image;
+        Game.Graphics.DrawWorldInFront(look, 0, Game.Link.X + 8 - look.Width / 2, Game.Link.Y - look.Height + 1, 2);
+        Game.World.Lights.Glow(Game.Link.X + 8, Game.Link.Y, 60, LightColor.Lantern, 0, .9f);
     }
 
     // ---- plates, his echo, the block
@@ -605,6 +670,7 @@ internal sealed class Goals : Part
 
     public override void Always()
     {
+        ShowFlame();
         if (Tower.View == null)
         {
             return;

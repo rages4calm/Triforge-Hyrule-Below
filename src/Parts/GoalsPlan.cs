@@ -14,8 +14,10 @@ internal sealed class GoalSetup
     public bool Below;
     public (int X, int Y) Key;
     public bool Carried;
+    /// The first lamp burns for ever, and the others take only the fire he carries over from it.
+    public bool Fire;
 
-    public bool Riddle => Order != null || Echo || Block != null;
+    public bool Riddle => Order != null || Fire || Echo || Block != null;
 
     /// The goal of any floor by itself: never the same twice in a row.
     public static Goal For(ulong seed, int floor)
@@ -30,6 +32,10 @@ internal sealed class GoalSetup
             return step == 5 ? Goal.Captain : Goal.Boss;
         }
         var rng = new Rng(seed, floor, Rng.Purpose("goal"));
+        if (TrickPlan.Of(seed, floor) == Trick.Flame)
+        {
+            return Goal.Lamps;
+        }
         if (step == 6)
         {
             return rng.Chance(50) ? Goal.Lamps : Goal.Switch;   // (the riddle: Make may turn it round)
@@ -87,6 +93,16 @@ internal sealed class GoalSetup
                 }
             }
             goal = Goal.Foes;
+            return m;
+        }
+        if (s.Trick == Trick.Flame && m.TakeLamps(s, far, r, 3, floor.Number > 90 ? 5 : 4))
+        {
+            goal = Goal.Lamps;
+            m.Fire = true;
+            // (the one that burns is the nearest to the stairs he comes from)
+            var first = m.Lamps.MinBy(l => Math.Abs(l.X - s.Down.X) + Math.Abs(l.Y - s.Down.Y));
+            m.Lamps.Remove(first);
+            m.Lamps.Insert(0, first);
             return m;
         }
         if (goal == Goal.Lamps && s.Restless)

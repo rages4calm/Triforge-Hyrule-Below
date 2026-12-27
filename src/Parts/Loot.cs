@@ -49,6 +49,7 @@ internal sealed class Loot : Part
         {
             int n = r.Below(100);
             string what = treasure && i == storey.Chests.Count - 1 ? "container"
+                : treasure && i == 0 && floor.Number is 24 or 44 or 64 or 84 && Tower.Climb.Rules >= 2 ? "blue"
                 : treasure ? n < 50 ? "supplies" : "rupees50"
                 : n < 25 ? "rupees5" : n < 60 ? "rupees20" : n < 74 ? "rupees50" : n < 86 ? "heart" : "supplies";
             floor.Plan.Loot.Add(new PlannedFind { What = Mark + what, X = storey.Chests[i].X * 8, Y = storey.Chests[i].Y * 8 });
@@ -206,9 +207,10 @@ internal sealed class Loot : Part
             "container" => (ReceiptId.HeartContainer, "+1 HEART"),
             "supplies" => Supplies(),
             "tool" => Tool(floor),
+            "blue" => Blue(floor),
             _ => (ReceiptId.TwentyRupees, "+20"),
         };
-        Word(word, what is "tool" or "container");
+        Word(word, what is "tool" or "container" or "blue");
         Tower.SaveSoon();
         Tower.Say($"chest {i} on floor {floor.Number}: {what} -> {word}");
     }
@@ -218,6 +220,17 @@ internal sealed class Loot : Part
         bool arrows = Game.Items[ItemId.Bow].Has && (Game.Link.Bombs > 5 || Game.Link.Arrows < 10);
         return arrows ? (ReceiptId.TenArrows, "+10 ARROWS")
             : (ReceiptId.ThreeBombs, "+3 BOMBS");
+    }
+
+    // (the blue rupee's picture: a blue thing he holds up)
+    private (ReceiptId, string) Blue(Floor floor)
+    {
+        if (Keepsakes.Find(floor) is not { } blue)
+        {
+            return (ReceiptId.OneHundredRupees, "+100");
+        }
+        (_say, _sayAt) = (blue.Line, Tower.Frame + 30);
+        return (ReceiptId.FiveRupees, blue.Name);
     }
 
     private (ReceiptId, string) Tool(Floor floor)

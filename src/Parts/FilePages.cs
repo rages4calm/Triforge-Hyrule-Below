@@ -112,7 +112,11 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
     private FileView _view;
     private ModImage _link;
     private bool _tower = true, _telling, _noView;
-    private int _frame, _chosen;
+    private int _frame, _chosen, _mode;
+    private readonly Mode[] _modes = Modes.Open;
+
+    /// How he wants to climb.
+    public Mode Mode => _modes[_mode];
 
     /// The tower was chosen, and it is dark by now: the file may start under the page. Files closes it once it has.
     public bool Goes => _chosen > 0 && _frame - _chosen > 26;
@@ -160,6 +164,11 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         else if (!_telling && (input.IsPressed(Buttons.Up) && !_tower || input.IsPressed(Buttons.Down) && _tower || input.IsPressed(Buttons.Select)))
         {
             _tower = !_tower;
+            Game.Sound.PlayEffect((SoundEffect)0x220);
+        }
+        else if (!_telling && _tower && _modes.Length > 1 && input.IsPressed(Buttons.Left | Buttons.Right))
+        {
+            _mode = (_mode + (input.IsPressed(Buttons.Right) ? 1 : _modes.Length - 1)) % _modes.Length;
             Game.Sound.PlayEffect((SoundEffect)0x220);
         }
         else if (input.IsPressed(Buttons.A | Buttons.Start))
@@ -244,7 +253,13 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         Write(canvas, "Hyrule Below", middle, upper.Y + 6, _tower ? Gold : Grey, 2);
         Write(canvas, "A Link to the Past", middle, lower.Y + 6, _tower ? Grey : Gold, 2);
         Write(canvas, "The normal adventure", middle, lower.Y + 41, _tower ? Grey : White);
-        if (reason == null)
+        if (reason == null && _modes.Length > 1)
+        {
+            var (way, text) = Modes.Words(Mode);
+            Write(canvas, _tower ? $"< {way} >" : way, middle, upper.Y + 33, _tower ? White : Grey);
+            Write(canvas, text, middle, upper.Y + 47, Grey);
+        }
+        else if (reason == null)
         {
             Write(canvas, "Climb the tower", middle, upper.Y + 41, _tower ? White : Grey);
         }

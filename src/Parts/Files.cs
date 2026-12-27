@@ -74,13 +74,15 @@ internal sealed class Files : Part
         var candidate = new Climb { Name = name, Seed = Rng.SeedOf(name) };
         string reason = Refusal(candidate);
         bool tell = !Context.Settings.Get<bool>(ToldKey) && Enumerable.Range(1, Slots).Any(n => n != file && IsAdventure(n));
-        Show(new NewFilePage(name, candidate.Seed, reason, tell)
+        NewFilePage page = null;
+        Show(page = new NewFilePage(name, candidate.Seed, reason, tell)
         {
             Told = () => Context.Settings.Set(ToldKey, true),
             Done = tower =>
             {
                 if (tower)
                 {
+                    Modes.Set(candidate, page.Mode);
                     Create(file, candidate);
                 }
             },

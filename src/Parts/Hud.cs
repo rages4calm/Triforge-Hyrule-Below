@@ -6,7 +6,7 @@ namespace HyruleBelow;
 /// nothing of the game's is; the gifts over it; a captain's or boss's life at the bottom. The player can move the display.
 internal sealed class Hud : Part
 {
-    private const int PlateWidth = 51, Height = 13, BarWidth = 132, Margin = 6, InARow = 3;
+    private const int PlateWidth = 51, Height = 13, BarWidth = 132, Margin = 6;
 
     /// Off: for pictures and films.
     public bool IsShown = true;
@@ -164,6 +164,7 @@ internal sealed class Hud : Part
         {
             return null;
         }
+        int InARow = icons.Count > 6 ? 5 : 3;
         int sum = gifts.Sum(gift => gift.Count) * 100 + icons.Count;
         if (_row == null || _rowOf != sum)
         {

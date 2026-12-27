@@ -56,6 +56,12 @@ internal sealed partial class Garden
         {
             return;
         }
+        if (Modes.Of(Tower.Climb) == Mode.OneBreath)
+        {
+            Game.Sound.PlayEffect(SoundEffect.Error);
+            Tower.Announce("No lift today. You said one breath.");
+            return;
+        }
         var stops = Stops(floor.Number);
         if (stops.Count == 0)
         {
