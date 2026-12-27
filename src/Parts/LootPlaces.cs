@@ -65,6 +65,10 @@ internal static class LootPlaces
                 }
                 var under = Storeys.Make(seed, low, looks);
                 var over = Storeys.Make(seed, low + 1, looks);
+                if (under.Winds.Count + over.Winds.Count > 0)
+                {
+                    continue;   // (platforms in the wind are laid out by hand: no hole more)
+                }
                 var places = new List<Drop>();
                 for (int y = Storeys.Top + 14; y < 54; y++)
                 {

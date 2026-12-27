@@ -36,7 +36,7 @@ internal sealed class Levels : Part
 
     public override void Beaten(Sprite foe, Floor floor, bool pushed)
     {
-        if (foe.Kind == ActorKind.Enemy)
+        if (foe.Kind == ActorKind.Enemy && !Captain.IsHisBomb(foe, floor))
         {
             Gain(FoeWorth, foe.X + 8, foe.Y + 8);
         }

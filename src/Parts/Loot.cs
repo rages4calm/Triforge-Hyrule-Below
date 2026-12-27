@@ -292,7 +292,7 @@ internal sealed class Loot : Part
 
     public override void Beaten(Sprite foe, Floor floor, bool pushed)
     {
-        if (pushed || foe.Kind != ActorKind.Enemy || foe.ModType != null)
+        if (pushed || foe.Kind != ActorKind.Enemy || foe.ModType != null || Captain.IsHisBomb(foe, floor))
         {
             return;
         }

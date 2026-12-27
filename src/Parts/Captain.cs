@@ -19,7 +19,7 @@ internal sealed class Captain : Part
         public int Blows;
         public int Count = 1;
 
-        /// Only the edge beats him: blows drive him back twice as far and take nothing.
+        /// Only the edge beats him: blows drive him back farther and take nothing, and each of his hands wants a blow of its own.
         public bool OnlyTheEdge;
 
         /// He never leaves the ground (he flies, or has no picture for it): blows alone beat him.
@@ -59,6 +59,8 @@ internal sealed class Captain : Part
         public int RimX, RimY;          // the last place that carried him
         public int OutX, OutY;          // from there to where he hangs: -1, 0, 1
         public int BackX, BackY;        // where he will stand again
+        public int Hands, Sore;         // how many blows his hold is worth; frames until the next one counts there
+        public bool OneHand;
     }
 
     private const int HangsFor = 120, ClimbsFor = 22, ForTheClimb = 3;
@@ -236,7 +238,7 @@ internal sealed class Captain : Part
         {
             body.Recoils = true;
             var (x, y) = Straight(foe.RecoilX, foe.RecoilY);
-            int far = _rank.OnlyTheEdge ? 40 : 18;
+            int far = _rank.OnlyTheEdge ? 25 : 18;
             body.PushFor = 9;
             (body.PushX, body.PushY) = (x * far / 9f, y * far / 9f);
         }
@@ -257,7 +259,15 @@ internal sealed class Captain : Part
         if (body.PushFor > 0)
         {
             body.PushFor--;
-            foe.Push(Whole(body.PushX, body.PushFor), Whole(body.PushY, body.PushFor), true);
+            int dx = Whole(body.PushX, body.PushFor), dy = Whole(body.PushY, body.PushFor);
+            if (!_rank.OnlyTheEdge)
+            {
+                foe.Push(dx, dy, true);
+            }
+            else if (Shove(floor, foe, dx, dy))
+            {
+                return;
+            }
         }
         if (_rank.NoEdge)
         {
@@ -268,6 +278,36 @@ internal sealed class Captain : Part
         {
             OverTheEdge(floor, body);
         }
+    }
+
+    /// The one whom only the edge beats is moved, by a blow or by the wind. (The engine takes a hole for a wall to whoever does
+    /// not fall in: so for these pixels he does, and what comes then is ours again.) true: over the edge he goes.
+    public bool Shove(Floor floor, Sprite foe, int dx, int dy)
+    {
+        if (_bodies.Find(b => b.Foe == foe) is not { Doing: Doing.Fights } body)
+        {
+            return false;
+        }
+        foe.FallsInPits = true;
+        foe.Push(dx, dy, true);
+        foe.FallsInPits = false;
+        if (foe.State is not (SpriteState.Falling or SpriteState.FallingDown))
+        {
+            return false;
+        }
+        Game.Memory.Set_sprite_state(foe.Slot, (byte)SpriteState.Active);
+        OverTheEdge(floor, body);
+        return true;
+    }
+
+    /// The bombs a captain throws are no foes: nothing to be had for them.
+    public static bool IsHisBomb(Sprite foe, Floor floor) => floor.Kind == FloorKind.Captain && foe.GameType == SpriteId.BombSoldier;
+
+    // is there a hole within so many pixels of him?
+    private static bool NearTheEdge(Floor floor, Sprite foe, int far)
+    {
+        int x = foe.X - floor.ToWorldX(0) + 8, y = foe.Y - floor.ToWorldY(0) + 10;
+        return Foes.IsOpen(floor, x - far, y) || Foes.IsOpen(floor, x + far, y) || Foes.IsOpen(floor, x, y - far) || Foes.IsOpen(floor, x, y + far);
     }
 
     // two and a half pixels a frame are two and three in turns
@@ -305,6 +345,9 @@ internal sealed class Captain : Part
         (body.BackX, body.BackY) = floor.NearestStand(body.RimX - 20 * body.OutX, body.RimY - 20 * body.OutY);
         foe.Remove();
         Now(body, Doing.Hangs);
+        body.Hands = _rank.OnlyTheEdge ? 2 : 1;
+        body.OneHand = false;
+        body.Sore = 0;
         Game.Sound.PlayEffect(SoundEffect.Fall);
         Tower.Say($"floor {floor.Number}: {_rank.Name} hangs at the rim at {body.RimX},{body.RimY}");
     }
@@ -323,8 +366,17 @@ internal sealed class Captain : Part
             Tower.Part<Numbers>().Show("HELP!", Numbers.White, floor.ToWorldX(x + 8), floor.ToWorldY(y - 6));
         }
         ShowHands(floor, body);
-        if (Struck(floor, x, y))
+        body.Sore = Math.Max(0, body.Sore - 1);
+        if (body.Sore == 0 && Struck(floor, x, y))
         {
+            if (--body.Hands > 0)
+            {
+                body.Sore = 16;   // (one blow, one hand)
+                body.OneHand = true;
+                Game.Sound.PlayEffect(SoundEffect.EnemyHit);
+                Tower.Part<Numbers>().Show("OUCH!", Numbers.White, floor.ToWorldX(x + 8), floor.ToWorldY(y - 6));
+                return;
+            }
             Lose(floor, body, x, y);
             return;
         }
@@ -396,7 +448,7 @@ internal sealed class Captain : Part
         const uint dark = 0xff181018, skin = 0xff98d0ff;   // 0xAABBGGRR
         s_hand ??= new ModImage(5, 4, [0, dark, dark, dark, 0, dark, skin, skin, skin, dark, dark, skin, skin, skin, dark, 0, dark, dark, dark, 0]);
         int x = body.RimX + 6 + body.OutX * 7 - Math.Sign(body.OutX), y = body.RimY + 6 + body.OutY * 7 - Math.Sign(body.OutY);
-        for (int side = -1; side < 2; side += 2)
+        for (int side = -1; side < (body.OneHand ? 0 : 2); side += 2)
         {
             Game.Graphics.DrawWorld(s_hand, 0, floor.ToWorldX(x + (body.OutX == 0 ? side * 6 : 0)), floor.ToWorldY(y + (body.OutX == 0 ? 0 : side * 6)));
         }
@@ -425,6 +477,13 @@ internal sealed class Captain : Part
         if (Blows.Of(blow) is Stroke.Spin or Stroke.Dash or Stroke.Hammer or Stroke.Bomb)
         {
             body.PushFor += 9;   // the hard ones throw him twice as far
+        }
+        if (_rank.OnlyTheEdge && whole > 0)
+        {
+            // he laughs at blades, but not near the edge
+            bool edge = NearTheEdge(_floor, foe, 44);
+            Game.Sound.PlayEffect(SoundEffect.Clank);
+            Tower.Part<Numbers>().Show(edge ? "NO NO NO" : "HA!", edge ? Numbers.White : Numbers.Gold, foe.X + 8, foe.Y - 16);
         }
         if (_rank.OnlyTheEdge || whole == 0)
         {
