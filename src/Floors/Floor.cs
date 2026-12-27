@@ -220,6 +220,10 @@ internal sealed class Floor
         }
         if (y == Storeys.Top - 1 && (Over(Storey.Up) || Over(Storey.Down)))
         {
+            if (Number == 1 && Over(Storey.Down))
+            {
+                return TileBehavior.Floor;   // (out of the castle's door: Opening)
+            }
             return null;
         }
         if (Storey.M[tile] is Storey.Air or Storey.Pit || Storey.Rim.Contains(tile) || Storey.Foot.Contains(tile) && _kinds[tile] == 0)
