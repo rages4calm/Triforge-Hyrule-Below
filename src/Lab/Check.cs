@@ -34,7 +34,8 @@ internal static class Check
                 }
                 // a floor tile beside a hole is an edge: nothing may stand on it
                 foreach (var (what, x, y) in storey.Torches.Select(k => ("torch", k.X, k.Y)).Concat(storey.Pots.Select(k => ("pot", k.X, k.Y)))
-                    .Concat(storey.Chests.Select(k => ("chest", k.X, k.Y))).Concat(storey.Foes.Select(k => ("foe", k.X, k.Y))))
+                    .Concat(storey.Chests.Select(k => ("chest", k.X, k.Y))).Concat(storey.Foes.Select(k => ("foe", k.X, k.Y)))
+                    .Concat(storey.Pieces.Where(k => k.Family == 1 && k.Id == 0x39).SelectMany(k => new[] { ("column", k.X, k.Y), ("column", k.X, k.Y + 2) })))
                 {
                     if (Enumerable.Range(0, 16).Any(k => storey.At(x - 1 + k % 4, y - 1 + k / 4) is Storey.Air or Storey.Pit))
                     {
