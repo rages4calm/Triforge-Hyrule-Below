@@ -101,6 +101,18 @@ internal sealed class Duel : Part
         {
             pushed.X = floor.ToWorldX(397);
         }
+        // HB_EDGE=frame: Link stands at the right edge then, the captain left of him, and he does nothing for 500 frames
+        if (Lab.Number("EDGE", 0) is > 0 and var edge && Tower.Frame is var now && now >= edge && now < edge + 500 && floor.Kind == FloorKind.Captain)
+        {
+            if (now == edge && Game.Actors.Sprites.FirstOrDefault(s => s.Exists && Captain.Is(s)) is { } near)
+            {
+                near.X = floor.ToWorldX(344);
+                near.Y = floor.ToWorldY(320);
+                Game.Link.X = floor.ToWorldX(382);
+                Game.Link.Y = floor.ToWorldY(314);
+            }
+            return;
+        }
         bool all = !Lab.Has("PLAY") || floor.Plan.Goal is Goal.Foes or Goal.Captain or Goal.Boss || Tower.Frame - _since < 1500;   // (then he leaves them alone)
         if (all && !(Lab.Has("PLAY") && floor.Record.Open && Tower.Frame - _since > 2400) && Aim(floor) is { } aim)
         {
