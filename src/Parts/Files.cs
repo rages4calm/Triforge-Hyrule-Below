@@ -24,7 +24,7 @@ internal sealed class Files : Part
     private bool _aimed;                                     // our starting point is set, and the game has not used it yet
     private bool _borrowed;                                  // a replay runs or ran: until the title nothing is written
     private bool _unsure;                                    // a save state was loaded, and he has not gone on from it yet
-    private bool _gameSaves, _stateCame;
+    private bool _gameSaves, _stateCame, _justLoaded;
     private long _frame, _outAt = -10000;
     private int _outs;
     private Func<StoryProgress> _stepBefore;
@@ -124,6 +124,7 @@ internal sealed class Files : Part
     {
         _file = FileNumber;
         _borrowed = false;
+        _justLoaded = false;
         if (_page is NewFilePage)
         {
             Drop();
@@ -394,6 +395,11 @@ internal sealed class Files : Part
         {
             return;
         }
+        if (_justLoaded)
+        {
+            _justLoaded = false;   // (he only stands where the save state put him: the newer climb in the file stays until he goes on)
+            return;
+        }
         if (!Loading)
         {
             Note();
@@ -565,7 +571,7 @@ internal sealed class Files : Part
             }
             climb.Counter = Math.Max(climb.Counter, there?.Counter ?? 0);
             climb.Helped |= !autosave;
-            _unsure = !autosave;
+            _unsure = _justLoaded = !autosave;
             Resume(climb);
         }
     }
