@@ -88,7 +88,7 @@ internal sealed class HeroPage : Part
             return;
         }
         float t = Math.Min(1, ++_age / 9f);
-        Game.Graphics.DrawScreenInFront(_picture, 128 - Width / 2, 66 + (int)(170 * (1 - t) * (1 - t) * (1 - t)));
+        Game.Graphics.DrawScreenInFront(_picture, 128 - Width / 2 + Machine.CameraShift(), 66 + (int)(170 * (1 - t) * (1 - t) * (1 - t)));
     }
 
     private ModImage Page()

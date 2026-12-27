@@ -84,7 +84,7 @@ internal sealed partial class Garden
         }
         _list ??= GardenArt.List("WHICH FLOOR?", _lines, _at);
         int linkY = Game.Link.Y - Game.Camera.Y, below = linkY + 32;   // never over him and the display
-        Game.Graphics.DrawScreenInFront(_list, 128 - _list.Width / 2, below + _list.Height < 220 ? below : Math.Max(4, linkY - 40 - _list.Height));
+        Game.Graphics.DrawScreenInFront(_list, 128 - _list.Width / 2 + Machine.CameraShift(), below + _list.Height < 220 ? below : Math.Max(4, linkY - 40 - _list.Height));
         bool take = (Tower.Pressed & Buttons.A) != 0, back = (Tower.Pressed & Buttons.B) != 0;
         if (_age < 6 || !take && !back)
         {

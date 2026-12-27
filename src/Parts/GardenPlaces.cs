@@ -152,7 +152,7 @@ internal sealed partial class Garden
     public override void Frame(Floor floor)
     {
         _near = false;
-        if (IsBusy)
+        if (IsBusy || Tower.Part<Gifts>().IsOffering)
         {
             return;
         }
@@ -193,7 +193,7 @@ internal sealed partial class Garden
     {
         _near = true;
         var sign = GardenArt.Sign("A: " + hint, Numbers.White);
-        Game.Graphics.DrawWorldInFront(sign, 0, floor.ToWorldX(x - sign.Width / 2), floor.ToWorldY(y), 3);
+        Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(x - sign.Width / 2), sign.Width), floor.ToWorldY(y), 3);
         return (Tower.Pressed & Buttons.A) != 0;
     }
 
@@ -468,7 +468,7 @@ internal sealed partial class Garden
             return;
         }
         var sign = GardenArt.Sign(_bubble, Numbers.Gold);
-        Game.Graphics.DrawWorldInFront(sign, 0, floor.ToWorldX(Math.Max(s_keeper.X + 8 - sign.Width / 2, 118)), floor.ToWorldY(s_keeper.Y - 32), 3);
+        Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(Math.Max(s_keeper.X + 8 - sign.Width / 2, 118)), sign.Width), floor.ToWorldY(s_keeper.Y - 32), 3);
         if (++_bubbleAge > 170 || !Close(floor, s_keeper.X - 90, s_keeper.Y - 70, 190, 150))
         {
             _bubble = null;

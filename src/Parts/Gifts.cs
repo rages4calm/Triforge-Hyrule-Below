@@ -73,10 +73,10 @@ internal sealed partial class Gifts : Part
         _veil ??= Veil();
         if (_age > 4)
         {
-            Game.Graphics.DrawScreenInFront(_veil, -192, 0);
+            Game.Graphics.DrawScreenInFront(_veil, -192 + Machine.CameraShift(), 0);
         }
         var head = Numbers.Words("CHOOSE A GIFT", Numbers.Gold);
-        Game.Graphics.DrawScreenInFront(head, 128 - head.Width / 2, 44);
+        Game.Graphics.DrawScreenInFront(head, 128 - head.Width / 2 + Machine.CameraShift(), 44);
         for (int k = 0; k < _cards.Length; k++)
         {
             if (_chosen > 24 && k != _at)
@@ -94,7 +94,7 @@ internal sealed partial class Gifts : Part
             bool flash = _chosen is >= 0 and < 24 && _chosen / 4 % 2 == 0 && k == _at;
             if (y < 230)
             {
-                Game.Graphics.DrawScreenInFront(Picture(k, k == _at, _age / 2 % 60, flash), x, y);
+                Game.Graphics.DrawScreenInFront(Picture(k, k == _at, _age / 2 % 60, flash), x + Machine.CameraShift(), y);
             }
         }
         if (_chosen > 70)

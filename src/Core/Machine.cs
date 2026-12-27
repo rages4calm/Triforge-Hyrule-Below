@@ -74,7 +74,14 @@ internal static class Machine
         }
     }
 
-    /// How far the wide camera moves this frame's picture, as the engine works it out.
+    /// Where a sign so wide has to begin to stay in the picture (world pixels).
+    public static int KeepIn(int x, int width)
+    {
+        int sides = Game.Graphics.View.Current.Sides, left = Game.Camera.X + CameraShift() - sides + 4;
+        return Math.Clamp(x, left, Math.Max(left, left + 248 + 2 * sides - width));
+    }
+
+    /// How far the wide camera moves this frame's picture, as the engine works it out. (Add it to an x for DrawScreenInFront.)
     public static int CameraShift()
     {
         var view = Game.Graphics.View.Current;
