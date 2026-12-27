@@ -17,14 +17,14 @@ internal sealed class Shadow : Part
     private const int Most = 3600;
 
     private readonly Dictionary<int, List<Step>> _trails = new();
-    private readonly Dictionary<ModImage, uint[]> _dark = new();
+    private static readonly Dictionary<ModImage, uint[]> s_dark = new();
     private ActorPicture _look;
     private int _at;
 
     public override void Begin(bool resumed)
     {
         _trails.Clear();
-        _dark.Clear();
+        s_dark.Clear();
         _look = null;
     }
 
@@ -68,9 +68,9 @@ internal sealed class Shadow : Part
     }
 
     // Link's own picture as a shadow: nearly black, a thin violet light around it
-    private uint[] Dark(ModImage image)
+    public static uint[] Dark(ModImage image)
     {
-        if (_dark.TryGetValue(image, out var known))
+        if (s_dark.TryGetValue(image, out var known))
         {
             return known;
         }
@@ -95,10 +95,10 @@ internal sealed class Shadow : Part
                 }
             }
         }
-        if (_dark.Count > 400)
+        if (s_dark.Count > 400)
         {
-            _dark.Clear();
+            s_dark.Clear();
         }
-        return _dark[image] = dark;
+        return s_dark[image] = dark;
     }
 }

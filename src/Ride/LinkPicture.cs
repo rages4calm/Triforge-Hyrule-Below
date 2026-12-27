@@ -11,28 +11,35 @@ internal static class LinkPicture
     private static ActorPicture s_last;
 
     /// Keeps how the game draws him now. air: without the shadow under his feet.
-    public static void Take(bool air)
+    public static void Take(bool air) => s_last = Now(air) ?? s_last;
+
+    /// How the game draws him now; null: not at all. air: without the shadow under his feet.
+    public static ActorPicture Now(bool air) => air ? Without(shadow: true) : Game.Link.Picture();
+
+    /// Only the shadow under his feet; null: he has none now.
+    public static ActorPicture ShadowNow() => Without(shadow: false);
+
+    // the pieces that are not wanted are out only while the picture is put together
+    private static ActorPicture Without(bool shadow)
     {
         var m = Game.Memory;
         var hidden = new List<(int At, byte Y)>();
-        if (air)
+        for (int e = 0; e < 128; e++)
         {
-            // the shadow's two halves are out only while the picture is put together
-            for (int e = 0; e < 128; e++)
+            int o = 0x800 + e * 4;
+            bool isShadow = m.Byte(o + 2) is 0x6c or 0x28 && (m.Byte(o + 3) & 1) == 0 && (m.Byte(0xa20 + e) & 2) == 0;
+            if (isShadow == shadow && m.Byte(o + 1) < 0xf0)
             {
-                int o = 0x800 + e * 4;
-                if (m.Byte(o + 2) is 0x6c or 0x28 && (m.Byte(o + 3) & 1) == 0 && (m.Byte(0xa20 + e) & 2) == 0 && m.Byte(o + 1) < 0xf0)
-                {
-                    hidden.Add((o + 1, m.Byte(o + 1)));
-                    m.SetByte(o + 1, 0xf0);
-                }
+                hidden.Add((o + 1, m.Byte(o + 1)));
+                m.SetByte(o + 1, 0xf0);
             }
         }
-        s_last = Game.Link.Picture() ?? s_last;
+        var picture = Game.Link.Picture();
         foreach (var (at, y) in hidden)
         {
             m.SetByte(at, y);
         }
+        return picture;
     }
 
     /// In the air he turns over and over and kicks; standing: his own way again. Set Link.Pose to null in the end.

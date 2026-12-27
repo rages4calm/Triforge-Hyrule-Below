@@ -12,7 +12,7 @@ internal sealed class Tower
     private readonly Floor[] _floors = new Floor[Rooms.Count];
     private readonly List<IDisposable> _listening = new();
     private readonly Sprite[] _beaten = new Sprite[16];   // by slot: told to the parts already
-    private Journey _next;
+    private Trip _next;
     private (Floor Floor, int X, int Y)? _going;          // onto this floor without a ride, as soon as the game lets him
     private int _goingFor;
     private Way? _arriving;
@@ -42,6 +42,10 @@ internal sealed class Tower
 
     /// The way he is on; null: none.
     public Trip Trip { get; private set; }
+
+    /// A scene has the tower for itself (the opening): only the parts that say OnStage go on, and nothing of it counts for
+    /// the climb or is saved.
+    public bool Stage { get; internal set; }
 
     /// Frames since the climb began or was loaded, menus and rides too.
     public int Frame { get; private set; }
@@ -137,6 +141,11 @@ internal sealed class Tower
         Builder = new Builder(this);
         Listen();
         Parts.Each("Begin", part => part.Begin(resumed));
+        // a new climb begins with the opening
+        if (!resumed && climb.Floor == 0 && Part<Opening>().Play())
+        {
+            return true;
+        }
         var floor = this[climb.Floor];
         Go(climb.Floor, floor.Entry.X, floor.Entry.Y);
         if (loading)
@@ -186,7 +195,7 @@ internal sealed class Tower
         _going = null;
         _arriving = null;
         _done = null;
-        _left = _save = false;
+        _left = _save = Stage = false;
     }
 
     private void Listen()
@@ -219,13 +228,13 @@ internal sealed class Tower
 
     /// The long way to another floor with our own picture (a fall, the lift, the castle's door). It begins with the next
     /// frame. False: he is on a way already.
-    public bool Ride(Journey journey)
+    public bool Ride(Trip trip)
     {
         if (!Climbing || Riding || _going != null)
         {
             return false;
         }
-        _next = journey;
+        _next = trip;
         return true;
     }
 
@@ -312,6 +321,11 @@ internal sealed class Tower
         }
         Climb.Helped = true;
         int at = Rooms.FloorOf((int)(Game.World.Room ?? 0));
+        if (Stage)
+        {
+            Stage = false;   // (a state of the opening: he is not on the roof for that, he lies in the garden)
+            at = Math.Min(at, 0);
+        }
         if (at < 0 || !Game.World.IsIndoors)
         {
             End();
@@ -377,6 +391,10 @@ internal sealed class Tower
         }
         Scene.Render();
         Trip?.Paint(Scene);
+        if (Trip == null && Shown.Number == 0)
+        {
+            Yard.Cover(Scene, Shown);
+        }
         Scene.Draw();
         if (Trip == null)
         {
@@ -399,7 +417,7 @@ internal sealed class Tower
         {
             Leave(_next.Way);
             (Trip, _next) = (_next, null);
-            ((Journey)Trip).Start(Here ?? Shown);
+            Trip.Start(Here ?? Shown);
             Here = null;
         }
         else if (Trip == null && Here != null && (stairs || pit))
@@ -444,6 +462,11 @@ internal sealed class Tower
     private void Arrive(Way way)
     {
         var floor = Here;
+        if (Stage)
+        {
+            Parts.Each("Arrive", part => part.Arrive(floor, way));
+            return;
+        }
         Climb.Floor = floor.Number;
         Climb.Highest = Math.Max(Climb.Highest, floor.Number);
         floor.Record.Seen = true;

@@ -57,7 +57,7 @@ internal sealed class Journey : Trip
     /// Where Link is now, in pixels of the tower (for what flies around him).
     public (float X, float Y) LinkAt { get; private set; }
 
-    internal void Start(Floor from)
+    public override void Start(Floor from)
     {
         From = from;
         To = Tower[_number];

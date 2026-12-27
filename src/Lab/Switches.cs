@@ -6,6 +6,8 @@ namespace HyruleBelow.Lab;
 /// All switches that act during a climb. Frames are the climb's own (Tower.Frame), places are room pixels.
 internal sealed class Switches : Part
 {
+    public override bool OnStage => true;
+
     private readonly Stopwatch _watch = new();
     private readonly Dictionary<string, int> _kinds = new();
     private int _hits, _measured, _slow;

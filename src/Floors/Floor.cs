@@ -243,7 +243,7 @@ internal sealed class Floor
         for (int t = 0; t < 4096; t++)
         {
             free[t] = Number == 0
-                ? Yard.Kind(Storey, t) == TileBehavior.Floor
+                ? Yard.IsFree(t)
                 : Storey.M[t] == Storey.Floor && !Storey.Rim.Contains(t) && !(HasGarden && Storey.Solid.Contains(t)) && !Storey.Body.Contains(t) && _kinds[t] is 0 or 0x22 or 0x3a or 0x3b;
         }
         var stand = new bool[4096];

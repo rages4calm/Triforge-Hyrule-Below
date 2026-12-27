@@ -16,6 +16,9 @@ internal abstract class Trip
     /// How high the eye is.
     public float Height { get; protected set; }
 
+    /// It begins, on this floor (null: he was on none yet).
+    public virtual void Start(Floor from) => From = from;
+
     /// One frame further. False: he is there.
     public abstract bool Step();
 
