@@ -102,7 +102,7 @@ internal sealed class Floor
             }
             if (IsGarden)
             {
-                return (240, 456);
+                return (248, 392);
             }
             return (Storey.Down.X * 8 + 8, 120);
         }

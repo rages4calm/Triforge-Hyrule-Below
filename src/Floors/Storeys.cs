@@ -48,8 +48,8 @@ internal static class Storeys
         void Stamp(int sx, int sy, int w, int h, int x, int y, int sw = 0, int sh = 0) { s.Stamps.Add((sx, sy, w, h, x, y)); if (sw > 0) for (int j = (y + h - sh) / 8; j < (y + h) / 8; j++) for (int i = (x + (w - sw) / 2) / 8; i < (x + (w + sw) / 2 + 7) / 8; i++) s.Solid.Add(j * 64 + i); }
         void Both(int sx, int sy, int w, int h, int x, int y, int sw = 0, int sh = 0) { Stamp(sx, sy, w, h, x, y, sw, sh); Stamp(sx, sy, w, h, 512 - x - w, y, sw, sh); }
         for (int k = 0; k < 7; k++) Stamp(1992, 1872, 32, 32, 240, y0 + k * 32); Stamp(1872, 1840, 64, 80, 224, y0 + 64, 48, 48);                                    // the way, and the great tree where the boss fell
-        foreach (int y in new[] { 12, 148 }) Both(1960, 1936, 24, 48, 184, y0 + y, 24, 48); for (int k = 0; k < 6; k++) Both(1872, 1936, 16, 24, 120, y0 + 12 + k * 34, 16, 16);
-        foreach (int y in new[] { 92, 124 }) Both(2112, 1936, 32, 32, 152, y0 + y, 32, 32); foreach (var (x, y) in new[] { (150, 20), (194, 112), (150, 176), (212, 200), (176, 72) }) Both(1888, 1920, 24, 16, x, y0 + y);
+        Both(1960, 1936, 24, 48, 184, y0 + 12, 24, 48); Stamp(1960, 1936, 24, 48, 304, y0 + 148, 24, 48); for (int k = 0; k < 14; k++) Both(2112, 1936, 16, 16, 112, y0 + k * 16, 16, 16); for (int k = 1; k < 7; k++) Both(2112, 1936, 16, 16, 112 + k * 16, y0 + 208, 16, 16); Both(1872, 1936, 16, 24, 224, y0 + 200, 16, 16);   // a hedge all round, its gap in the south is the balcony (Parts/Garden)
+        foreach (int y in new[] { 92, 124 }) Both(2112, 1936, 32, 32, 152, y0 + y, 32, 32); foreach (var (x, y) in new[] { (136, 72), (194, 112), (208, 24) }) Both(1888, 1920, 24, 16, x, y0 + y); for (int j = y0 / 8 + 3; j < y0 / 8 + 7; j++) for (int i = 43; i < 47; i++) s.Solid.Add(j * 64 + i);   // (the bed)
         foreach (int y in new[] { Top + 19, Top + 47 }) foreach (int x in new[] { 13, 49 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((y + k / 2) * 64 + x + k % 2); } s.Ledge(); return s;
     }
 

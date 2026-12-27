@@ -2,8 +2,8 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The gardens: bed, shop, balcony, lift. STUB: only the petals that fly while a garden grows.
-internal sealed class Garden : Part
+/// The gardens: the petals that fly while one grows; what stands in it is in GardenPlaces.cs, the lift in GardenLift.cs.
+internal sealed partial class Garden : Part
 {
     private sealed class Petal { public float X, Y, Dx, Dy; public int Age, Kind; }
 
@@ -14,9 +14,18 @@ internal sealed class Garden : Part
     private readonly List<Petal> _petals = new();
     private readonly Random _dice = new();
 
-    public override void Leave(Floor floor, Way way) => _petals.Clear();
+    /// A handful of petals from where he lands.
+    public void Puff(Floor floor)
+    {
+        var (x, y) = floor.LinkAt;
+        for (int k = 0; k < 26; k++)
+        {
+            float way = _dice.NextSingle() * MathF.Tau;
+            _petals.Add(new Petal { X = x + 8 + 6 * MathF.Cos(way), Y = y + 20 + 3 * MathF.Sin(way), Dx = 1.4f * MathF.Cos(way), Dy = -.5f - .9f * _dice.NextSingle(), Kind = _dice.Next(3) });
+        }
+    }
 
-    public override void Always()
+    private void Petals()
     {
         if (Tower.Here is not { } floor)
         {
