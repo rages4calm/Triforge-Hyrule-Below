@@ -364,6 +364,23 @@ internal static class StoreyDraw
         }
     }
 
+    /// The burning torch of this look, 16 x 16: for lamps a boss has of his own.
+    public static uint[] Torch(Drawn drawn)
+    {
+        var px = new uint[256];
+        var tile = new uint[64];
+        for (int k = 0; k < 4; k++)
+        {
+            Array.Clear(tile);
+            Engine.Tile(drawn.Graphics, drawn.Colors, s_torch[k], tile);
+            for (int i = 0; i < 64; i++)
+            {
+                px[(k / 2 * 8 + i / 8) * 16 + k % 2 * 8 + i % 8] = tile[i];
+            }
+        }
+        return px;
+    }
+
     private static uint[] Paint(ushort[] tiles, Drawn drawn)
     {
         var px = new uint[512 * 512];

@@ -174,7 +174,7 @@ internal sealed class Platform
                 continue;
             }
             float shake = piece.Age < 10 ? piece.Age % 4 / 2 : 0;
-            view.Things.Add(new(piece.Px, Size, Size, piece.X + shake, piece.Y, Math.Max(.6f, deep), 1, Math.Min(200, (int)(deep * .12f)), 0xffb0a090));
+            view.Things.Add(new(piece.Px, Size, Size, piece.X + shake, piece.Y, Math.Max(.6f, deep), 1, Math.Max(view.Gloom.Much, Math.Min(200, (int)(deep * .12f))), view.Gloom.Much > 0 ? view.Gloom.Color : 0xffb0a090));
         }
         _loose.RemoveAll(piece => piece.Age > 170);
     }
@@ -201,7 +201,7 @@ internal sealed class Platform
             float t = square.Age / (float)frames;
             float deep = 150 * MathF.Pow(1 - t, 2.2f) - 3 * MathF.Sin(t * MathF.PI) * t;
             square.Px ??= Piece(_whole, square.X, square.Y);
-            view.Things.Add(new(square.Px, Size, Size, square.X, square.Y, Math.Max(.6f, deep), 1, (int)(150 * (1 - t)), 0xfffff0d8));
+            view.Things.Add(new(square.Px, Size, Size, square.X, square.Y, Math.Max(.6f, deep), 1, Math.Max(view.Gloom.Much, (int)(150 * (1 - t))), view.Gloom.Much > 0 ? view.Gloom.Color : 0xfffff0d8));
         }
     }
 

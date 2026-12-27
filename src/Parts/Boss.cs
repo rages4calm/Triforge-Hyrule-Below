@@ -8,8 +8,8 @@ namespace HyruleBelow;
 /// come back, and the garden grows from where he fell.
 internal sealed class Boss : Part
 {
-    // (a floor's own first; Moldorm stands in for the ones that are missing)
-    private static readonly BossFight[] s_fights = [new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight(), new ArrghusFight(), new KholdstareFight()];
+    // (one for every tenth floor; should one be missing, Moldorm stands in)
+    private static readonly BossFight[] s_fights = [new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight(), new ArrghusFight(), new BlindFight(), new KholdstareFight(), new VitreousFight()];
 
     private const int Rim = 32;                                               // one square
     private const int Left = 96, Top = 208, Columns = 10, Rows = 8;           // the platform of a roof, in squares
