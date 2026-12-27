@@ -76,7 +76,7 @@ internal sealed partial class Gifts : Part
             Game.Graphics.DrawScreenInFront(_veil, -192 + Machine.CameraShift(), 0);
         }
         var head = Numbers.Words("CHOOSE A GIFT", Numbers.Gold);
-        Game.Graphics.DrawScreenInFront(head, 128 - head.Width / 2 + Machine.CameraShift(), 44);
+        Game.Graphics.DrawScreenInFront(head, 128 - head.Width / 2 + Machine.CameraShift(), 62 + Height + 4);   // below the cards: above them are the rupees and other mods' clocks
         for (int k = 0; k < _cards.Length; k++)
         {
             if (_chosen > 24 && k != _at)
