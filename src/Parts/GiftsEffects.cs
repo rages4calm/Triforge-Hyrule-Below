@@ -25,6 +25,8 @@ internal sealed partial class Gifts
     private bool _dashed, _boots, _beamHurt;
     private int? _beamFrom;
     private float _restX, _restY;
+    private Ghost _copy;
+    private int _copyLeft;
     private readonly int[] _beams = new int[10], _beamSeen = new int[10];
 
     public bool Has(string id) => Tower.Climb?.Gifts.Contains(id) == true;
@@ -85,6 +87,7 @@ internal sealed partial class Gifts
         _struck.Clear();
         Array.Clear(_beams);
         _safe = default;
+        _copyLeft = 0;
         (_ring, _cuts, _falling, _hop, _swordWas, _whirl) = (-1, 0, 0, 0, 0, 0);
         if (_dashed)
         {
@@ -112,6 +115,7 @@ internal sealed partial class Gifts
         {
             Catch(floor);
         }
+        Copy();
         Shoves();
     }
 
@@ -404,6 +408,47 @@ internal sealed partial class Gifts
         }
     }
 
+    // ---- a copy of him stays where he was hurt, and they all go for that one
+
+    private void LeaveCopy()
+    {
+        if (_copyLeft > 0 || _now is not { } look)
+        {
+            return;
+        }
+        _copyLeft = 110 + 60 * Count("decoy");
+        _copy = new Ghost(Tinted(look.Image, 0xffe8a060, .45f), Game.Link.X + look.OffsetX, Game.Link.Y + look.OffsetY, Tower.Frame);
+        Burst(Game.Link.X + 8, Game.Link.Y + 10, 8, 1.4f);
+    }
+
+    private void Copy()
+    {
+        if (_copyLeft <= 0)
+        {
+            return;
+        }
+        _copyLeft--;
+        int x = _copy.X + _copy.Look.Width / 2 - 8, y = _copy.Y + _copy.Look.Height - 18;
+        foreach (var foe in Foes())
+        {
+            if (foe.Kind != ActorKind.Enemy)
+            {
+                continue;
+            }
+            foe.LoseLink(2);
+            // slowly around the copy, as long as nothing pushes them
+            int dx = x - foe.X, dy = y - foe.Y;
+            if (Tower.Frame % 2 == 0 && foe.RecoilTimer == 0 && dx * dx + dy * dy > 20 * 20 && dx * dx + dy * dy < 140 * 140)
+            {
+                foe.Push(Math.Abs(dx) > 3 ? Math.Sign(dx) : 0, Math.Abs(dy) > 3 ? Math.Sign(dy) : 0, false);
+            }
+        }
+        if (_copyLeft == 0)
+        {
+            Burst(x + 8, y + 8, 10, 1.6f);
+        }
+    }
+
     // ---- what is seen of it
 
     private static (int X, int Y) Way(Facing facing) => facing switch { Facing.Up => (0, -1), Facing.Down => (0, 1), Facing.Left => (-1, 0), _ => (1, 0) };
@@ -436,6 +481,10 @@ internal sealed partial class Gifts
             }
         }
         _ghosts.RemoveAll(ghost => Tower.Frame - ghost.At > 14);
+        if (_copyLeft > 0 && (_copyLeft > 40 || _copyLeft % 4 < 2))
+        {
+            g.DrawWorldStanding(_copy.Look, 0, _copy.X, _copy.Y, _copy.Y + _copy.Look.Height, 2);
+        }
         if (_ring >= 0)
         {
             var ring = Ring((int)RingReach(_ring), _ring);

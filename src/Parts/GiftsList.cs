@@ -15,6 +15,7 @@ internal sealed partial class Gifts
         new("push", "BIG PUSH", ["CUTS PUSH", "TWICE AS FAR"], "cut"),
         new("dash", "NO BRAKES", ["DASH RIGHT", "THROUGH FOES"], "dash"),
         new("catch", "NOT TODAY", ["ONE THROW", "PER FLOOR", "IS FORGIVEN"], "cut"),
+        new("decoy", "DECOY", ["WHEN HURT,", "FOES CHASE", "A COPY"], "cut"),
     ];
 
     private readonly List<string> _owned = new();
@@ -50,6 +51,10 @@ internal sealed partial class Gifts
         if (IsOffering)
         {
             return;
+        }
+        if (_wait > 0 || _now == null || Has("decoy") && Tower.Frame % 3 == 0 && Game.Link.Blinking == 0)
+        {
+            _now = Game.Link.Picture() ?? _now;   // (the first time it is asked for, there is none yet)
         }
         Record();
         Effects(floor);
@@ -99,6 +104,11 @@ internal sealed partial class Gifts
         if (_hop > 0 || _dashed && blow.Attacker != null)
         {
             blow.Cancel = true;
+            return;
+        }
+        if (Has("decoy") && !blow.Cancel && blow.Amount > 0 && blow.Amount < Game.Memory.link_health_current)
+        {
+            LeaveCopy();
         }
     }
 

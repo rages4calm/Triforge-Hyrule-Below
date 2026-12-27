@@ -103,6 +103,19 @@ internal sealed partial class Gifts
                 Dot(1, 10, blue);
                 Dot(12, 10, blue);
                 break;
+            case "decoy":
+                foreach (var (x0, y0, c) in new[] { (6, 1, blue), (2, 3, gold) })   // two of the same
+                {
+                    for (int i = 0; i < 49; i++)
+                    {
+                        int x = i % 7 - 3, y = i / 7;
+                        if (y < 3 ? Math.Abs(x) < 2 : Math.Abs(x) < 4 - (y == 3 ? 1 : 0))
+                        {
+                            Dot(x0 + x + 2, y0 + y + 1, c);
+                        }
+                    }
+                }
+                break;
             default:
                 Dot(6, 6, gold);
                 break;
@@ -155,6 +168,9 @@ internal sealed partial class Gifts
                 return true;
             case "catch":
                 SceneCatch(px, t);
+                return true;
+            case "decoy":
+                SceneDecoy(px, t);
                 return true;
             default:
                 return false;
@@ -280,6 +296,22 @@ internal sealed partial class Gifts
             }
         }
         Body(px, t is >= 8 and < 50 ? new[] { "Down", "Left", "Up", "Right" }[t / 4 % 4] : "Right", (int)x, (int)y, 0, null, 0, size);
+    }
+
+    private void SceneDecoy(uint[] px, int t)
+    {
+        const int copy = MidX + 4;
+        int away = Math.Clamp((t - 10) * 2, 0, 28), near = Math.Min(t, 10);
+        Foe(px, copy + 26 - near + t / 4 % 2, MidY - 8, 1);
+        if (t > 8)
+        {
+            Body(px, "Right", copy - 8, MidY - 14, 0, c => Numbers.Mix(c, 0xffe8a060, .45f));
+        }
+        Body(px, t is > 8 and < 26 ? "Left" : "Right", copy - 8 - away, MidY - 14, t is > 8 and < 26 ? t * 2 : 0);
+        if (t is > 8 and < 18)
+        {
+            Sparks(px, copy, MidY - 4, t - 8);
+        }
     }
 
     // ---- its pieces

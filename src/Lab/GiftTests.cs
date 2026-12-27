@@ -4,17 +4,18 @@ namespace HyruleBelow.Lab;
 
 /// HB_GIFTS=wide,push: he has these at once. HB_OFFER=frame: three gifts of this floor. HB_OPEN=frame: the floor's stairs
 /// are open (as if its captain were beaten). HB_THROW=frame:x:y: a blow throws him that way (pixels per frame x 16).
-/// HB_GTELL=1: every gift's work in the log.
+/// HB_RELOAD=frame: the climb is written, read and begun again. HB_GTELL=1: every gift's work in the log.
 internal sealed class GiftTests : Part
 {
     private readonly Dictionary<Sprite, (int X, int Y)> _from = new();
     private int _state = -1;
+    private bool _again;
 
     public override void Arrive(Floor floor, Way way)
     {
         foreach (string id in Lab.Text("GIFTS").Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (Tower.Frame < 30)
+            if (Tower.Frame < 30 && !_again)
             {
                 Tower.Part<Gifts>().Give(id);
             }
@@ -27,6 +28,14 @@ internal sealed class GiftTests : Part
         if (n == Lab.Number("OFFER", -1))
         {
             Tower.Part<Gifts>().OfferHere(floor);
+        }
+        if (n == Lab.Number("RELOAD", -1) && !_again)   // the climb as it is written, read and begun again
+        {
+            _again = true;
+            var copy = Climb.FromText(Tower.Climb.ToText());
+            Tower.Begin(copy, true);
+            Tower.Say($"again from its text: owned {string.Join(",", Tower.Part<Gifts>().Owned)}; boots {Game.Items.Functions.DashWithoutBoots}, beam {Game.Items.Functions.SwordBeamFrom}");
+            return;
         }
         if (n == Lab.Number("OPEN", -1))
         {
