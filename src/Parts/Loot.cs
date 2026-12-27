@@ -388,5 +388,9 @@ internal sealed class Loot : Part
         }
     }
 
-    public override void Leave(Floor floor, Way way) => floor.Record.Notes["loot.pots"] = 1;
+    public override void Leave(Floor floor, Way way)
+    {
+        floor.Record.Notes["loot.pots"] = 1;
+        _legs.Forget();
+    }
 }

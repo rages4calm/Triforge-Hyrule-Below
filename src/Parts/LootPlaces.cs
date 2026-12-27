@@ -26,6 +26,7 @@ internal static class LootPlaces
         if (drop.Low == number)
         {
             Island(s, drop);
+            s.Catch = (drop.X, drop.Y, drop.W, drop.H);
             s.Finds.Add((drop.X + drop.W / 2 - 1, drop.Y + 1, "drop"));
             s.Put(drop.X + drop.W / 2 - 1, drop.Y + 1, 2, 2);
         }

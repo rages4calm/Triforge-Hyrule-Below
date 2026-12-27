@@ -117,6 +117,30 @@ internal sealed class Floor
         return StandTile(x >> 3, y >> 3) && StandTile(x + 7 >> 3, y >> 3) && StandTile(x >> 3, y + 7 >> 3) && StandTile(x + 7 >> 3, y + 7 >> 3);
     }
 
+    /// Where he lands who falls from above to this place: right there, the nearest place to stand, or the drop chest's island
+    /// when he falls into its reach.
+    public (int X, int Y) Landing(int x, int y)
+    {
+        if (Storey.Catch is not { } c || x < (c.X - 4) * 8 || y < (c.Y - 4) * 8 || x > (c.X + c.W + 3) * 8 || y > (c.Y + c.H + 3) * 8)
+        {
+            return NearestStand(x, y);
+        }
+        (int X, int Y) best = NearestStand(x, y);
+        int least = int.MaxValue;   // (never on its very edge)
+        for (int ty = c.Y; ty <= c.Y + c.H - 3; ty++)
+        {
+            for (int tx = c.X + 1; tx <= c.X + c.W - 3; tx++)
+            {
+                int far = (tx * 8 - x) * (tx * 8 - x) + (ty * 8 - y) * (ty * 8 - y);
+                if (far < least && StandTile(tx, ty))
+                {
+                    (least, best) = (far, (tx * 8, ty * 8));
+                }
+            }
+        }
+        return best;
+    }
+
     /// The nearest place where he can stand.
     public (int X, int Y) NearestStand(int x, int y)
     {
