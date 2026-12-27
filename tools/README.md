@@ -32,6 +32,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_HIT=frame:every`, `HB_HARD=n` | blows on the boss (or the first foe) |
 | `HB_FIGHT=1` | the robot fights |
 | `HB_HEARTS=n` | keeps so many hearts |
+| `HB_SPARED=1` | no foe hurts him (for the robot, which does not fight) |
 | `HB_BREAK=frame:x:y,...`, `HB_RISE=...`, `HB_BLOOM=frame:x:y` | squares of a platform fall, come back; the garden grows |
 | `HB_LOOT=n`, `HB_LOOTGO=frame:what,...`, `HB_CHASE=frame` | says where the special chests of n towers are; jumps to `hole` (above the drop chest), `drop`, `great`, `legs`, `chest`, `pot` (`hole` to `legs`: not onto the floor he is on); from then on he runs after the chest on legs |
 | `HB_CARDS=frame`, `HB_MOVES=1` | three gifts to choose from; records Link's moves for their pictures (frames 60-372, before the cards) |
@@ -66,4 +67,5 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_GOAL=Foes` (Switch, Lamps, Key), `HB_RIDDLE=1` (2, 3) | this goal, this riddle (order below, block through the hole, echo) on every floor with rooms |
 | `HB_OPEN=1` | all stairs are open (always so with `HB_ROBOT`) |
 | `HB_PATIENCE=n`, `HB_PUT=frame:x:y,...` | the stairs open by themselves after n frames; Link stands there, the visit goes on |
+| `HB_ORB=frame,...`, `HB_ORBTELL=n` | the first orb is struck, wherever he is; every n frames who stands in a block that is up |
 | `HB_GOALS=1`, `HB_GOALALL=1` | what each floor wants, in the log; the goals of all hundred floors, checked |

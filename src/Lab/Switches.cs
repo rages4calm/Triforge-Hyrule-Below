@@ -224,6 +224,10 @@ internal sealed class Switches : Part
         {
             Game.Memory.link_health_current = (byte)Math.Min(Game.Memory.link_health_capacity, hearts * 8);
         }
+        if (Lab.Has("SPARED"))
+        {
+            Game.Memory.countdown_for_blink = 20;   // (nothing hurts him)
+        }
         Hits(n);
     }
 

@@ -255,6 +255,10 @@ internal sealed class Floor
             }
             return null;
         }
+        if (Storey.Blocked.Contains(tile))
+        {
+            return TileBehavior.Solid;
+        }
         if (Storey.M[tile] is Storey.Air or Storey.Pit || Storey.Rim.Contains(tile) || Storey.Foot.Contains(tile) && _kinds[tile] == 0)
         {
             return TileBehavior.Pit;
@@ -277,7 +281,7 @@ internal sealed class Floor
         {
             free[t] = Number == 0
                 ? Yard.IsFree(t)
-                : Storey.M[t] == Storey.Floor && !Storey.Rim.Contains(t) && !(HasGarden && Storey.Solid.Contains(t)) && !Storey.Body.Contains(t) && _kinds[t] is 0 or 0x22 or 0x3a or 0x3b;
+                : Storey.M[t] == Storey.Floor && !Storey.Rim.Contains(t) && !(HasGarden && Storey.Solid.Contains(t)) && !Storey.Body.Contains(t) && !Storey.Blocked.Contains(t) && _kinds[t] is 0 or 0x22 or 0x3a or 0x3b;
         }
         var stand = new bool[4096];
         for (int y = 0; y < 63; y++)

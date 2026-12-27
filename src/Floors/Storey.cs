@@ -124,7 +124,7 @@ internal sealed partial class Storey
     public bool Whole(out int reach)
     {
         var far = Explore(Down.X + 1, Down.Y + 6); var seen = Reached = new bool[N * N]; reach = 0; for (int i = 0; i < N * N; i++) if (far[i] >= 0) { seen[i] = true; reach++; } if (reach == 0) return false;
-        for (int k = 5; k < 8; k++) if (!seen[(Up.Y + k) * N + Up.X + 1] && !(k == 5)) return false; foreach (var (x, y) in Chests) if (!seen[(y + 2) * N + x]) return false; return true;
+        for (int k = 5; k < 8; k++) if (!seen[(Up.Y + k) * N + Up.X + 1] && !(k == 5)) return false; foreach (var (x, y) in Chests) if (!seen[(y + 2) * N + x]) return false; return Orbs.Count == 0 || Trap() == null;
     }
     /// Is there a way from stairs to stairs for a body three tiles wide? (Link is two wide: he should not have to squeeze.)
     public bool Roomy()

@@ -69,7 +69,28 @@ internal sealed class Walker : Part
             Robot.Keys = _away;
             return;
         }
+        if (storey.Trick == Trick.Blocks && !_toPit && (ly > (Storeys.Top + 7) * 8 || Math.Abs(lx - storey.Up.X * 8 - 8) > 12))
+        {
+            // (blocks go up and down: the way as it is now, and where there is none to the orb that opens it)
+            (int, int)[] stairs = [(storey.Up.X + 1, Storeys.Top + 5)];
+            Robot.Keys = WalkTo(floor, stairs, lx, ly) is not 0 and var keys ? keys : Guides.ToOrb(floor, stairs, places => WalkTo(floor, places, lx, ly)) ?? 0;
+            return;
+        }
         Robot.Keys = Next(floor, lx, ly);
+    }
+
+    private int WalkTo(Floor floor, IReadOnlyList<(int X, int Y)> places, int lx, int ly)
+    {
+        _way = Paths.To(floor, places);
+        for (int k = 0; k < 9; k++)   // (a step beside it counts, the other side of a row of blocks does not)
+        {
+            int x = (lx + 4) / 8 + k % 3 - 1, y = (ly + 4) / 8 + k / 3 - 1;
+            if (x is >= 0 and < 64 && y is >= 0 and < 64 && _way[y * 64 + x] >= 0)
+            {
+                return Next(floor, lx, ly);
+            }
+        }
+        return 0;
     }
 
     private void Aim(Floor floor, int lx, int ly)
@@ -156,7 +177,7 @@ internal sealed class Walker : Part
             }
             return (lx < x * 8 ? Right : lx > x * 8 ? Left : 0) | (ly < y * 8 ? Down : ly > y * 8 ? Up : 0);
         }
-        foreach (var (p, q, key) in new[] { (x, y - 1, Up), (x, y + 1, Down), (x - 1, y, Left), (x + 1, y, Right) })
+        foreach (var (p, q, key) in new[] { (x, y - 1, Up), (x, y + 1, Down), (x - 1, y, Left), (x + 1, y, Right) }.OrderBy(k => At(k.Item1, k.Item2)))   // (the best one, not along an edge)
         {
             if (At(p, q) is >= 0 and var next && next < far)
             {

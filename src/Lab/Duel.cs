@@ -423,7 +423,7 @@ internal sealed class Duel : Part
             for (int k = 0; k < 49; k++)
             {
                 int p = x + k % 7 - 3, q = y + k / 7 - 3;
-                if (At(p, q) >= 0)
+                if (At(p, q) >= 0 && (floor.Storey.Trick != Trick.Blocks || Math.Abs(p - x) < 2 && Math.Abs(q - y) < 2))
                 {
                     return (lx < p * 8 ? Right : lx > p * 8 ? Left : 0) | (ly < q * 8 ? Down : ly > q * 8 ? Up : 0);
                 }

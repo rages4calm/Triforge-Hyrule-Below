@@ -246,6 +246,7 @@ internal static class StoreyDraw
             TrickArt.Dress(s, map, px, x, y);
         }
         TrickArt.Stars(s, px);
+        TrickArt.BlocksAtFirst(s, px);
         return px;
     }
 

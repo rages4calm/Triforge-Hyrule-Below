@@ -64,9 +64,13 @@ internal static class Check
                 {
                     lost[storey.Name] = lost.GetValueOrDefault(storey.Name) + 1;
                 }
+                if (storey.Orbs.Count > 0)
+                {
+                    Blocks(storey, first + (ulong)t, f);
+                }
                 if (storey.Trick != Trick.None)
                 {
-                    bool there = storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count + storey.Winds.Count + storey.Bells.Count > 0;
+                    bool there = storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count + storey.Winds.Count + storey.Bells.Count + storey.Orbs.Count > 0;
                     string trick = storey.Trick + (!there ? " MISSING" : storey.IsRiddle ? " riddle" : "");
                     tricks[trick] = tricks.GetValueOrDefault(trick) + 1;
                     if (!there)
@@ -92,12 +96,90 @@ internal static class Check
         Tower.Say($"CHECK: floors with a place he cannot walk away from: {string.Join(", ", lost.Select(k => $"{k.Key} {k.Value}"))}");
         Tower.Say($"CHECK: only a tight way between the stairs: {string.Join(", ", tight.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value} of {kinds[k.Key]}"))}");
         Tower.Say($"CHECK: tricks: {string.Join(", ", tricks.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"))}");
+        if (s_fields.Count > 0)
+        {
+            Tower.Say($"BLOCKS: {s_strikes.Values.Sum()} floors, {s_traps} with a trap; strikes to the stairs: {string.Join(", ", s_strikes.Select(k => $"{k.Key}: {k.Value}"))}; orbs: {string.Join(", ", s_orbs.Select(k => $"{k.Key}: {k.Value}"))}; pieces of rows: {string.Join(", ", s_fields.Select(k => $"{k.Key}: {k.Value}"))}; tries: {string.Join(", ", s_tries.Select(k => $"{k.Key}: {k.Value}"))}");
+        }
         Robot.Finished = true;
+    }
+
+    private static readonly SortedDictionary<int, int> s_strikes = new(), s_orbs = new(), s_fields = new(), s_tries = new();
+    private static int s_traps;
+
+    // The coloured blocks, counted once more in a way of its own: from every place, whichever colour is up, to the stairs up,
+    // the stairs down and every chest? And how many strikes does the way up need at least?
+    private static void Blocks(Storey s, ulong seed, int floor)
+    {
+        const int n = 4096;
+        // (backwards from each goal: the last step first)
+        int[] Back(int x, int y)
+        {
+            var strikes = new int[2 * n];
+            Array.Fill(strikes, 99);
+            var next = new LinkedList<int>();
+            void Come(int i, int j, int state, int count, bool first)
+            {
+                if (i is >= 0 and < 63 && j is >= 0 and < 63 && s.StandIn(i, j, state) && count < strikes[state * n + j * 64 + i])
+                {
+                    strikes[state * n + j * 64 + i] = count;
+                    if (first)
+                    {
+                        next.AddFirst(state * n + j * 64 + i);
+                    }
+                    else
+                    {
+                        next.AddLast(state * n + j * 64 + i);
+                    }
+                }
+            }
+            Come(x, y, 0, 0, true);
+            Come(x, y, 1, 0, true);
+            while (next.First is { } head)
+            {
+                next.RemoveFirst();
+                int at = head.Value % n, state = head.Value / n, i = at % 64, j = at / 64, count = strikes[head.Value];
+                Come(i - 1, j, state, count, true);
+                Come(i + 1, j, state, count, true);
+                Come(i, j - 1, state, count, true);
+                Come(i, j + 1, state, count, true);
+                if (s.BesideOrb(i, j))
+                {
+                    Come(i, j, 1 - state, count + 1, false);
+                }
+            }
+            return strikes;
+        }
+        var goals = new List<(string What, int X, int Y)> { ("stairs up", s.Up.X + 1, s.Up.Y + 6), ("stairs down", s.Down.X + 1, s.Down.Y + 6) };
+        goals.AddRange(s.Chests.Select(c => ("chest", c.X, c.Y + 2)));
+        bool trap = false;
+        foreach (var (what, x, y) in goals)
+        {
+            var strikes = Back(x, y);
+            for (int k = 0; k < 2 * n && !trap; k++)
+            {
+                int i = k % n % 64, j = k % n / 64;
+                bool island = s.Catch is { } c && i >= c.X - 1 && i <= c.X + c.W && j >= c.Y - 1 && j <= c.Y + c.H;
+                if (strikes[k] == 99 && !island && s.StandIn(i, j, k / n))
+                {
+                    trap = true;
+                    Tower.Say($"TRAP tower {seed} floor {floor} ({s.Name}): from {i},{j} in state {k / n} no way to the {what}");
+                }
+            }
+            if (what == "stairs up")
+            {
+                int up = strikes[(s.Down.Y + 6) * 64 + s.Down.X + 1];
+                s_strikes[up] = s_strikes.GetValueOrDefault(up) + 1;
+            }
+        }
+        s_traps += trap ? 1 : 0;
+        s_orbs[s.Orbs.Count] = s_orbs.GetValueOrDefault(s.Orbs.Count) + 1;
+        s_fields[s.Fields.Count] = s_fields.GetValueOrDefault(s.Fields.Count) + 1;
+        s_tries[s.Tries] = s_tries.GetValueOrDefault(s.Tries) + 1;
     }
 }
 
 /// HB_MAP=floor: the storey's plan as text in the log. . air, # wall, _ hole, blank floor, o body (pot, lamp, stairs), + solid,
-/// - too narrow to stand, 1 2 3 the squares of a trick, * a star, @ a cloud's dock, F a foe.
+/// - too narrow to stand, 1 2 3 the squares of a trick, 5 6 blocks (orange, blue), O an orb, * a star, @ a cloud's dock, F a foe.
 internal static class MapText
 {
     public static void Say(Floor floor)
@@ -109,7 +191,7 @@ internal static class MapText
             Tower.Say($"{y,2} " + string.Concat(Enumerable.Range(4, 56).Select(x =>
             {
                 int t = y * 64 + x;
-                return s.Ferries.Any(f => f.From == (x, y) || f.To == (x, y)) ? '@' : s.Stars.Any(k => x >= k.X && x < k.X + 2 && y >= k.Y && y < k.Y + 2) ? '*'
+                return s.Ferries.Any(f => f.From == (x, y) || f.To == (x, y)) ? '@' : s.Orbs.Any(k => x >= k.X && x < k.X + 2 && y >= k.Y && y < k.Y + 2) ? 'O' : s.Stars.Any(k => x >= k.X && x < k.X + 2 && y >= k.Y && y < k.Y + 2) ? '*'
                     : s.Foes.Contains((x, y)) ? 'F' : s.Kind[t] != 0 ? (char)('0' + s.Kind[t]) : s.Body.Contains(t) ? 'o' : s.Solid.Contains(t) ? '+' : s.Rim.Contains(t) ? '-' : ".*#_"[s.M[t]] is var c && c == '*' ? ' ' : c;
             })));
         }
