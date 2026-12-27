@@ -110,7 +110,13 @@ internal sealed class Tower
     public static void Say(string text) => Now.Context?.Log(text);
 
     /// The lift's voice says a line: short, friendly, once per tower, never in the middle of a fight.
-    public void Announce(string text) => Part<Voice>()?.Announce(text);
+    public void Announce(string text)
+    {
+        if (Options.Announcements)
+        {
+            Part<Voice>()?.Announce(text);
+        }
+    }
 
     // ---- a climb begins and ends
 

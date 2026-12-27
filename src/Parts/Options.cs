@@ -1,0 +1,23 @@
+using Triforge.Api;
+
+namespace HyruleBelow;
+
+/// What the player may switch (Options > Mods > Hyrule Below), kept between plays.
+internal static class Options
+{
+    /// The number of every blow and the foes' life bars.
+    public static bool Numbers { get; private set; } = true;
+
+    /// The lift's friendly voice.
+    public static bool Announcements { get; private set; } = true;
+
+    public static void Load(ModContext context)
+    {
+        Numbers = context.Settings.Get("numbers", true);
+        Announcements = context.Settings.Get("announcements", true);
+        context.AddMenu("Hyrule Below", () => new ModMenu("Hyrule Below", "The tower's small comforts")
+            .Toggle("Numbers", () => Numbers, on => context.Settings.Set("numbers", Numbers = on), "How much every blow does, and the foes' life bars.")
+            .Toggle("Announcements", () => Announcements, on => context.Settings.Set("announcements", Announcements = on), "The tower's polite voice. It means well.")
+            .Text("Hold Select in the tower to see your hero's page."));
+    }
+}

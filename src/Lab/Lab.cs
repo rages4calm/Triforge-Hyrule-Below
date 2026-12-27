@@ -25,6 +25,7 @@ internal static class Lab
         Parts.All.Add(new Fighter());
         Parts.All.Add(new Duel());
         Parts.All.Add(new YardTests());
+        Parts.All.Add(new Heroics());
         if (Has("CHECK"))
         {
             Check.Run();

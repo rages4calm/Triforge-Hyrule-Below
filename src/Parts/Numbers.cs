@@ -37,6 +37,10 @@ internal sealed class Numbers : Part
     /// A small text that rises from a place of the world and goes; x is its middle.
     public void Show(string text, uint color, int x, int y)
     {
+        if (!Options.Numbers)
+        {
+            return;
+        }
         var picture = Words(text, color);
         _numbers.Add(new Number { Text = picture, X = x - picture.Width / 2, Y = y });
     }
@@ -50,7 +54,7 @@ internal sealed class Numbers : Part
         }
         foreach (var foe in Game.Actors.Sprites)
         {
-            if (foe.Exists && foe.IsAlive && foe.Kind == ActorKind.Enemy && Blows.HasLife(foe) && Blows.Left(foe) is > 0 and < 1 and var left)
+            if (Options.Numbers && foe.Exists && foe.IsAlive && foe.Kind == ActorKind.Enemy && Blows.HasLife(foe) && Blows.Left(foe) is > 0 and < 1 and var left)
             {
                 Game.Graphics.DrawWorldInFront(Bar(18, Math.Max(1, (int)(left * 16)), Red, 4), 0, foe.X - 1, foe.Y - 7, 3);
             }
