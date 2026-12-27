@@ -415,6 +415,10 @@ internal sealed class Goals : Part
             }
             return;
         }
+        if (!setup.Below && (tx, ty) == setup.Target)
+        {
+            return;   // (it has sunk into its plate: nobody pushes it too far)
+        }
         var (lx, ly) = floor.LinkAt;
         float dx = _bx - lx, dy = _by - ly - 8;
         var held = Tower.Held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right);
@@ -431,7 +435,7 @@ internal sealed class Goals : Part
             _push = 0;
             _way = way;
             // forgotten in a corner: it goes home while nobody is near
-            _idle = (tx, ty) != home && !_open && !setup.Plates.Contains((tx, ty)) && Math.Abs(dx) + Math.Abs(dy) > 44 ? _idle + 1 : 0;
+            _idle = (tx, ty) != home && !_open && Math.Abs(dx) + Math.Abs(dy) > 44 ? _idle + 1 : 0;
             if (_idle > 480)
             {
                 Solid(floor, tx, ty, false);
