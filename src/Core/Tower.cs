@@ -239,8 +239,10 @@ internal sealed class Tower
     {
         var on = Game.Events;
         _listening.Add(on.Input.Read.Subscribe(ReadButtons));
+        _listening.Add(on.Frame.Starting.Subscribe(_ => RoomNumbers.Restore()));   // (first: see there)
         _listening.Add(on.Frame.Starting.Subscribe(_ => StairTrip.FrameStarts()));
         _listening.Add(on.Frame.Ended.Subscribe(_ => EachFrame()));
+        _listening.Add(on.Frame.Ended.Subscribe(_ => RoomNumbers.Keep()));
         _listening.Add(on.World.RoomDrawn.Subscribe(e => RoomDrawn((int)e.Room.Id)));
         _listening.Add(on.World.RoomReady.Subscribe(e => RoomReady((int)e.Room.Id)));
         _listening.Add(on.Sprites.Damaging.Subscribe(Hit));

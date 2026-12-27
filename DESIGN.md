@@ -31,7 +31,7 @@ Marks from here on: **GAME** = seen working in the real game (hidden window). **
 | A boss about every 5 levels | Captain on 5, 15 ... 85, big boss on 10, 20 ... 90, the Shadow on 100 | captains on 5 and 15 and Moldorm run |
 | No black outside, the real world below, further away the higher you climb | Section 5 | runs |
 | Rooms random every time | Section 2 | runs: 40,000 floors calculated, none without a way |
-| No conflict with other mods | Section 9 | 6 of 12 tried together, 6 still to try |
+| No conflict with other mods | Section 9 | 7 of 12 tried, 5 still to try |
 | The original game stays as it is | Section 8 | runs: the normal adventure is the same, frame by frame, with and without the mod |
 | Living World outside, never in the rooms | Section 5 | runs |
 | Beautiful, one scene, no jigsaw | One closed building per floor, Nintendo's own wall joints | runs |
@@ -146,7 +146,7 @@ From floor to floor it gets harder by one more foe, one more kind or one tighter
 | Enhanced Inventory 1.2.2 | the ring works; the hero page becomes one of its pages | ring GAME, page to build |
 | Item & Map Checklist 1.1.0 | opens; does not count tower finds | opens GAME |
 | Keybind Manager 0.4.2 | loads; the tower has no key of its own | GAME |
-| Open Dungeons | the biggest risk: it also shows the floor below. Try it before the demo is finished | not tried yet |
+| Open Dungeons 2.0.17 | it changed the number of the room behind stairs and pits, so the first staircase led out of the tower; `RoomNumbers` puts it back. Its light works in here | stairs, pits and the great fall in the lab, two floors in the GAME |
 | Randomizer | the tower needs a normal file (answer No to its question) | not tried yet |
 | Link Sprite Swap, Keep The Shovel, Regeneration, Vertonung | probably fine | not tried yet |
 
