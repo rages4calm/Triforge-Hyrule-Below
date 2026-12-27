@@ -283,6 +283,10 @@ internal sealed class Goals : Part
             case Goal.Key:
                 done = Key(floor, setup);
                 break;
+            case Goal.Trick:
+                (_count, _done) = (Math.Max(1, floor.Plan.Count), floor.Plan.Done);
+                done = _done >= _count;
+                break;
         }
         if (done)
         {

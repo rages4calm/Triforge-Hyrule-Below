@@ -3,8 +3,8 @@ using Triforge.Api;
 
 namespace HyruleBelow.Lab;
 
-/// HB_SHEET=n: writes the pictures of floors 1 to n from above into the shots' folder, 512 x 512, 4 bytes a pixel
-/// (tools/sheet.py puts them together). HB_TUNES=1: every change of the music in the log. HB_CLOCK=1: every hour of the
+/// HB_SHEET=n (or from:to): writes the pictures of floors 1 to n from above into the shots' folder, 512 x 512, 4 bytes a
+/// pixel (tools/sheet.py puts them together). HB_MAP=from:to: their plans as text in the log (MapText). HB_TUNES=1: every change of the music in the log. HB_CLOCK=1: every hour of the
 /// world and its weather in the log. HB_DAYSPEED=n: the day goes n times faster.
 internal sealed class Sheet : Part
 {
@@ -21,10 +21,18 @@ internal sealed class Sheet : Part
 
     public override void Always()
     {
-        if (Tower.Frame == 20 && Lab.Number("SHEET", 0) is > 0 and var n)
+        if (Tower.Frame == 20 && Lab.List("MAP") is [var map, ..])
+        {
+            for (int f = map[0]; f <= map[^1]; f++)
+            {
+                MapText.Say(Tower[f]);
+            }
+        }
+        if (Tower.Frame == 20 && Lab.List("SHEET") is [var range, ..])
         {
             string folder = Game.Launch.Get("OUT");
-            for (int f = 1; f <= n; f++)
+            int n = range[^1];
+            for (int f = range.Length > 1 ? range[0] : 1; f <= n; f++)
             {
                 File.WriteAllBytes(Path.Combine(folder, $"{f:000}_{Tower[f].Storey.Name}.raw"), MemoryMarshal.AsBytes<uint>(Tower[f].Level.Px).ToArray());
             }

@@ -19,7 +19,8 @@ internal sealed class Builder
     }
 
     // what the thread hands back
-    private sealed record Made(TowerView.Level Level, StoreyDraw.Drawn Drawn, uint[] Stone, uint[] Garden);
+    // (Stone: the bare floor; Whole: the floor with all the squares it can have; Garden: with what grows there)
+    private sealed record Made(TowerView.Level Level, StoreyDraw.Drawn Drawn, uint[] Stone, uint[] Garden, uint[] Whole);
 
     private readonly Tower _tower;
     private readonly uint[] _world;
@@ -162,9 +163,10 @@ internal sealed class Builder
     {
         if (floor.Number == 0)
         {
-            return new Job { Floor = floor, Room = Yard.Room(), Picture = Task.FromResult(new Made(Scene.Air, null, null, null)) };
+            return new Job { Floor = floor, Room = Yard.Room(), Picture = Task.FromResult(new Made(Scene.Air, null, null, null, null)) };
         }
         var storey = floor.Storey;
+        storey.AsAtFirst();   // (squares that fell on an earlier visit are back)
         var room = StoreyDraw.Define(storey);
         int number = floor.Number;
         if (storey.HasUp && number < 100)
@@ -192,11 +194,24 @@ internal sealed class Builder
         var level = TowerView.Make(px, storey.M, Enumerable.Range(0, 4096).Where(i => StoreyDraw.Own(storey, i)));
         if (!platform)
         {
-            return new Made(level, drawn, null, null);
+            return new Made(level, drawn, null, null, null);
+        }
+        if (storey.Loose.Count > 0)
+        {
+            // a room whose squares come and go: nothing grows here
+            var all = (byte[])storey.M.Clone();
+            foreach (var (x, y) in storey.Gaps)
+            {
+                foreach (int t in storey.TilesOf(x, y))
+                {
+                    all[t] = Storey.Floor;
+                }
+            }
+            return new Made(level, drawn, px, px, storey.Gaps.Count == 0 ? (uint[])px.Clone() : StoreyDraw.Picture(storey, drawn, _world, false, all));
         }
         var stone = garden ? StoreyDraw.Picture(storey, drawn, _world, false) : (uint[])px.Clone();
         var grown = garden ? (uint[])px.Clone() : StoreyDraw.Picture(storey, drawn, _world, true);
-        return new Made(level, drawn, stone, grown);
+        return new Made(level, drawn, stone, grown, stone);
     }
 
     private void Take(Job job)
@@ -207,7 +222,7 @@ internal sealed class Builder
         floor.Built(made.Level, made.Drawn?.Kinds ?? new byte[4096]);
         if (made.Stone != null)
         {
-            floor.Platform = new Platform(floor, made.Drawn, made.Stone, made.Garden, _world);
+            floor.Platform = new Platform(floor, made.Drawn, made.Stone, made.Garden, made.Whole, _world);
         }
         floor.Restand();
         Count++;

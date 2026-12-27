@@ -54,7 +54,7 @@ internal static class FoePlan
         }
         var chance = new Rng(seed, floor, Rng.Purpose("foes"));
         var ground = new Ground(storey);
-        var wanted = Choose(floor, seed, chance);
+        var wanted = Choose(storey, floor, seed, chance);
         // the ones that need the most room first
         foreach (var (kind, elite) in wanted.OrderByDescending(w => w.Kind.Room).ThenByDescending(w => w.Kind.Danger))
         {
@@ -67,7 +67,7 @@ internal static class FoePlan
     }
 
     /// The kinds of a floor, one entry for each foe.
-    public static List<(FoeKind Kind, bool Elite)> Choose(int floor, ulong seed, Rng chance)
+    public static List<(FoeKind Kind, bool Elite)> Choose(Storey storey, int floor, ulong seed, Rng chance)
     {
         int block = Block(floor), step = Step(floor), number = Number(floor);
         int kinds = Between(s_kinds[block], s_variety[step - 1]);
@@ -145,7 +145,8 @@ internal static class FoePlan
 
         // a trap or two
         var traps = pool.Where(k => k.Role == FoeRole.Trap).ToList();
-        if (traps.Count > 0 && step is not (1 or 7) && chance.Chance(step >= 8 ? 80 : 45))
+        bool run = storey.Trick == Trick.Crumble && step == 8;   // (nothing gets in his way where he must not stop)
+        if (traps.Count > 0 && step is not (1 or 7) && !run && chance.Chance(step >= 8 ? 80 : 45))
         {
             var trap = traps[(step + chance.Below(2)) % traps.Count];
             int pieces = trap.Room >= 5 || step < 8 ? 1 : 2;
@@ -182,23 +183,25 @@ internal static class FoePlan
             {
                 _stand[i] = storey.Stand(i % N, i / N);
             }
-            // on a star's floor these squares come and go: nobody starts on one
-            foreach (var (x, y) in storey.Squares.Concat(storey.Gaps))
+            // on a star's floor squares come and go: nobody starts on one (on brittle stones they may)
+            for (int t = 0; t < N * N; t++)
             {
-                for (int j = y / 8 - 1; j < y / 8 + 4; j++)
+                if (storey.Kind[t] is not (1 or 2))
                 {
-                    for (int i = x / 8 - 1; i < x / 8 + 4; i++)
+                    continue;
+                }
+                for (int k = 0; k < 4; k++)
+                {
+                    int i = (t & 63) - (k & 1), j = (t >> 6) - (k >> 1);
+                    if ((uint)i < N && (uint)j < N)
                     {
-                        if ((uint)i < N && (uint)j < N)
-                        {
-                            _stand[j * N + i] = false;
-                        }
+                        _stand[j * N + i] = false;
                     }
                 }
             }
             _startX = storey.Down.X + 1;
             _startY = storey.Down.Y + 7;
-            _way = Steps(_startX, _startY);
+            _way = Steps(storey, _startX, _startY);
             Holes();
         }
 
@@ -348,35 +351,21 @@ internal static class FoePlan
             return most;
         }
 
-        // steps on foot from a place, for a body of two by two tiles
-        private int[] Steps(int fromX, int fromY)
+        // steps from a place by all means the floor has, for a body of two by two tiles
+        private static int[] Steps(Storey storey, int fromX, int fromY)
         {
-            var way = new int[N * N];
-            Array.Fill(way, -1);
-            var next = new Queue<(int X, int Y)>();
             for (int k = 0; k < 9; k++)
             {
                 // (the stairs' own foot may be a little beside it)
-                int x = fromX + k % 3 - 1, y = fromY + k / 3 - 1;
-                if (Clear(x, y, 0) && way[y * N + x] < 0)
+                int x = fromX + (k + 1) % 3 - 1, y = fromY + (k / 3 + 1) % 3 - 1;
+                if (storey.Stand(x, y))
                 {
-                    way[y * N + x] = 0;
-                    next.Enqueue((x, y));
+                    return storey.Explore(x, y);
                 }
             }
-            while (next.TryDequeue(out var at))
-            {
-                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                {
-                    int x = at.X + dx, y = at.Y + dy;
-                    if (Clear(x, y, 0) && way[y * N + x] < 0)
-                    {
-                        way[y * N + x] = way[at.Y * N + at.X] + 1;
-                        next.Enqueue((x, y));
-                    }
-                }
-            }
-            return way;
+            var none = new int[N * N];
+            Array.Fill(none, -1);
+            return none;
         }
 
         private void Holes()

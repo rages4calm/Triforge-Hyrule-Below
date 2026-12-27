@@ -49,6 +49,11 @@ internal sealed class GoalSetup
         var r = floor.Random("goals");
         var m = new GoalSetup();
         var far = Walk(s, (s.Down.X + 1, s.Down.Y + 6));
+        if (s.IsRiddle)
+        {
+            goal = Goal.Trick;   // (the floor's own trick is the riddle)
+            return m;
+        }
         if (floor.Step == 6 || riddle > 0)
         {
             int first = riddle > 0 ? riddle - 1 : r.Below(3);
@@ -95,33 +100,11 @@ internal sealed class GoalSetup
         return m;
     }
 
-    // ---- where he can walk
+    // ---- where he can get to, by all means the floor has
 
     private static int[] Walk(Storey s, (int X, int Y) from)
     {
-        var far = new int[4096];
-        Array.Fill(far, -1);
-        if (!s.Stand(from.X, from.Y))
-        {
-            return far;
-        }
-        var q = new Queue<int>();
-        far[from.Y * 64 + from.X] = 0;
-        q.Enqueue(from.Y * 64 + from.X);
-        while (q.Count > 0)
-        {
-            int i = q.Dequeue();
-            foreach (int d in (int[])[-1, 1, -64, 64])
-            {
-                int j = i + d;
-                if (j is >= 0 and < 4096 && far[j] < 0 && s.Stand(j & 63, j >> 6))
-                {
-                    far[j] = far[i] + 1;
-                    q.Enqueue(j);
-                }
-            }
-        }
-        return far;
+        return s.Explore(from.X, from.Y);
     }
 
     private static bool NearStairs(Storey s, int x, int y) => y < Storeys.Top + 9 && (Math.Abs(x - s.Up.X - 1) < 6 || Math.Abs(x - s.Down.X - 1) < 6);
@@ -131,7 +114,7 @@ internal sealed class GoalSetup
     {
         for (; ; least -= 4)
         {
-            var all = Enumerable.Range(0, 4096).Where(i => far[i] >= least && !NearStairs(s, i & 63, i >> 6) && Roomy(s, i & 63, i >> 6) || least < -8 && far[i] >= 0).ToList();
+            var all = Enumerable.Range(0, 4096).Where(i => far[i] >= least && !NearStairs(s, i & 63, i >> 6) && Roomy(s, i & 63, i >> 6) || least < -8 && far[i] >= 0 && s.IsFirm(i & 63, i >> 6)).ToList();
             if (all.Count > 0)
             {
                 int i = r.Of(all);
@@ -144,7 +127,8 @@ internal sealed class GoalSetup
         }
     }
 
-    private static bool Roomy(Storey s, int x, int y) => s.Stand(x - 1, y - 1) && s.Stand(x + 1, y - 1) && s.Stand(x - 1, y + 1) && s.Stand(x + 1, y + 1);
+    // (and nothing stands where a stone may fall or a star's square may go)
+    private static bool Roomy(Storey s, int x, int y) => s.IsFirm(x, y) && s.Stand(x - 1, y - 1) && s.Stand(x + 1, y - 1) && s.Stand(x - 1, y + 1) && s.Stand(x + 1, y + 1);
 
     // ---- lamps: the storey's own torches, so far as he can reach them, and more where there are too few
 
@@ -296,7 +280,7 @@ internal sealed class GoalSetup
                         for (int k = 1; ok && k <= n + 1; k++)
                         {
                             int i = (y - k * dy) * 64 + x - k * dx;
-                            ok = i is >= 0 and < 4096 && far[i] >= 0;
+                            ok = i is >= 0 and < 4096 && far[i] >= 0 && s.IsFirm(i & 63, i >> 6);
                         }
                         if (ok && s.Stand(hx, hy) && Roomy(s, hx, hy))
                         {

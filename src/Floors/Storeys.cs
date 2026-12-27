@@ -26,25 +26,26 @@ internal static partial class Storeys
     public static Storey Make(ulong seed, int floor, string[] looks)
     {
         int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
-        if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) return Arena(p, false, floor == 5 ? 0 : (int)((seed + (ulong)section) % 3));   // (the first captain has the plain one)
-        int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, t < 20 ? card : t % 6); if (s != null && s.Whole(out _) && (t > 14 || s.Roomy()) && s.Pockets() == 0 && s.Foes.RemoveAll(k => !s.Reached[k.Y * 64 + k.X]) >= 0 && s.Foes.Count >= 3) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
+        if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) { var a = Arena(p, false, floor == 5 ? 0 : (int)((seed + (ulong)section) % 3)); a.Trick = TrickPlan.Of(seed, floor); TrickPlan.Arena(a, seed, floor); return a; }   // (the first captain has the plain one)
+        if (TrickPlan.Own(seed, floor, (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }) is { } own) { own.AsAtFirst(); return own; }
+        int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, t < 30 ? card : t % 6); if (s != null && s.Whole(out _) && (t > 14 || s.Roomy()) && s.Pockets() == 0 && s.Foes.RemoveAll(k => !s.Reached[k.Y * 64 + k.X]) >= 0 && s.Foes.Count >= 3 && (t > 56 || TrickPlan.Fit(s, seed, floor))) { s.Tries = t + 1; return s; } if (t > 64) throw new Exception($"no storey {seed}/{floor} {p}"); }
     }
 
     // floors 10, 20 ...: a walled garden with a balcony; down at this section's stairwell, up at the next section's
     static Storey Rest(int up, int down, Section p)
     {
-        var s = new Storey { Look = p.Look, Name = "garden" }; int cut = Math.Min(10, Math.Min(Math.Min(up, down) - 8, 52 - Math.Max(up, down))); s.Hall(8, Top + 4, 48, 32, cut).Way(26, Top + 36, 12, 4).Open(20, Top + 40, 24, 8).Walls().Grass(0, 0, 64, Top + 36); s.StairsUp(up, Top); s.StairsDown(down, Top); const int dy = 32;
+        var s = new Storey { Look = p.Look, Name = "garden" }; int cut = Math.Min(10, Math.Min(Math.Min(up, down) - 8, 52 - Math.Max(up, down))); s.Hall(8, Top + 4, 48, 32, cut).Way(26, Top + 36, 12, 8).Open(18, Top + 44, 28, 8).Walls().Grass(0, 0, 64, Top + 36); s.StairsUp(up, Top); s.StairsDown(down, Top); const int dy = 32;
         void Stamp(int sx, int sy, int w, int h, int x, int y) => s.Stamps.Add((sx, sy, w, h, x, y)); void Solid(int x, int y, int w, int h) { for (int j = y / 8; j < (y + h) / 8; j++) for (int i = x / 8; i < (x + w) / 8; i++) s.Solid.Add(j * 64 + i); }
         Stamp(432, 1872, 176, 184, 168, 96 + dy); Stamp(432, 1904, 16, 40, 240, 280 + dy); Stamp(592, 1904, 16, 40, 256, 280 + dy);
         foreach (int x in new[] { 84, 364 }) { Stamp(1872, 1840, 64, 80, x, 100 + dy); Solid(x + 4, 104 + dy, 56, 72); } foreach (int x in new[] { 120, 368 }) Stamp(1960, 1840, 24, 80, x, 188 + dy);
         foreach (int x in new[] { 88, 408 }) foreach (int y in new[] { 204, 236 }) { Stamp(1872, 1936, 16, 24, x, y + dy); Solid(x, y + dy + 4, 16, 16); } foreach (int x in new[] { 184, 304 }) Stamp(1888, 1920, 32, 64, x, 280 + dy);
-        Solid(232, 160 + dy, 48, 48); foreach (int y in new[] { Top + 41, Top + 45 }) foreach (int x in new[] { 21, 41 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
+        Solid(232, 160 + dy, 48, 48); foreach (int y in new[] { Top + 45, Top + 49 }) foreach (int x in new[] { 19, 43 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
     }
 
     // floor 10, 20 ... with a boss: the open platform he falls on; when he is beaten the same place becomes the garden (Lawn and Stamps)
     static Storey Roof(Section p, Section next)
     {
-        var s = new Storey { Look = p.Look, Name = "roof" }; s.Hall(8, Top + 4, 48, 10).Way(28, Top + 14, 8, 4).Open(12, Top + 18, 40, 32).Walls().Grass(14, Top + 20, 36, 28); s.StairsUp(next.A, Top); s.StairsDown(p.B, Top); const int y0 = (Top + 20) * 8;
+        var s = new Storey { Look = p.Look, Name = "roof" }; s.Hall(8, Top + 4, 48, 6).Way(28, Top + 10, 8, 8).Open(12, Top + 18, 40, 32).Walls().Grass(14, Top + 20, 36, 28); s.StairsUp(next.A, Top); s.StairsDown(p.B, Top); const int y0 = (Top + 20) * 8;
         void Stamp(int sx, int sy, int w, int h, int x, int y, int sw = 0, int sh = 0) { s.Stamps.Add((sx, sy, w, h, x, y)); if (sw > 0) for (int j = (y + h - sh) / 8; j < (y + h) / 8; j++) for (int i = (x + (w - sw) / 2) / 8; i < (x + (w + sw) / 2 + 7) / 8; i++) s.Solid.Add(j * 64 + i); }
         void Both(int sx, int sy, int w, int h, int x, int y, int sw = 0, int sh = 0) { Stamp(sx, sy, w, h, x, y, sw, sh); Stamp(sx, sy, w, h, 512 - x - w, y, sw, sh); }
         for (int k = 0; k < 7; k++) Stamp(1992, 1872, 32, 32, 240, y0 + k * 32); Stamp(1872, 1840, 64, 80, 224, y0 + 64, 48, 48);                                    // the way, and the great tree where the boss fell
@@ -56,16 +57,16 @@ internal static partial class Storeys
     // floors 5, 15 ...: a gatehouse with the two stairs, and before it a platform under the open sky: the place of a boss
     static Storey Arena(Section p, bool roof = false, int form = 0)   // (floor 100 is the roof: no stairs up)
     {
-        var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 10).Way(28, Top + 14, 8, 4); int lx = 16, ly = 20; if (form == 1) { s.Open(20, Top + 18, 24, 30).Open(14, Top + 24, 36, 18); lx = 22; } else if (form == 2) { s.Open(22, Top + 18, 20, 30).Open(16, Top + 21, 32, 24).Open(11, Top + 25, 42, 16); lx = 19; ly = 23; } else s.Open(14, Top + 18, 36, 30); s.Walls(); if (roof) { s.StairsDown(p.B, Top); s.Up = s.Down; } else { s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); } foreach (int y in new[] { Top + ly, Top + 64 - ly }) foreach (int x in new[] { lx, 62 - lx }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
+        var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 6).Way(28, Top + 10, 8, 8); int lx = 16, ly = 20; if (form == 1) { s.Open(20, Top + 18, 24, 30).Open(14, Top + 24, 36, 18); lx = 22; } else if (form == 2) { s.Open(22, Top + 18, 20, 30).Open(16, Top + 21, 32, 24).Open(11, Top + 25, 42, 16); lx = 19; ly = 23; } else s.Open(14, Top + 18, 36, 30); s.Walls(); if (roof) { s.StairsDown(p.B, Top); s.Up = s.Down; } else { s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); } foreach (int y in new[] { Top + ly, Top + 64 - ly }) foreach (int x in new[] { lx, 62 - lx }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
     }
 
     public static readonly Dictionary<int, string> Fixed = new();
     // a platform whose squares change places at the star: # always there, a there at first, b after the star, * the star, c where a chest is
     public static readonly string[] StarPlan = ["...#####...", "ccc..a..ccc", "ccc..a..ccc", ".b...a...b.", ".b..***..b.", ".bbb***bbb.", "....***....", ".....a.....", "...aaaaa..."];
-    public static readonly (int X, int Y) Star = (256, (Top + 14) * 8 + 22 * 8);   // the star tile's middle, in pixels
+    public static readonly (int X, int Y) Star = (256, (Top + 18) * 8 + 22 * 8);   // the star tile's middle, in pixels
     static Storey StarFloor(Section p)
     {
-        var s = new Storey { Look = p.Look, Name = "star" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 6).Way(28, Top + 10, 8, 4); const int x0 = 10, y0 = Top + 14; for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) if (StarPlan[j][i] != '.') s.Open(x0 + i * 4, y0 + j * 4, 4, 4); s.Walls(); for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) if (StarPlan[j][i] != '.') s.Grass(x0 + i * 4, y0 + j * 4, 4, 4);
+        var s = new Storey { Look = p.Look, Name = "star" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 6).Way(28, Top + 10, 8, 8); const int x0 = 10, y0 = Top + 18; for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) if (StarPlan[j][i] != '.') s.Open(x0 + i * 4, y0 + j * 4, 4, 4); s.Walls(); for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) if (StarPlan[j][i] != '.') s.Grass(x0 + i * 4, y0 + j * 4, 4, 4);
         s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); for (int k = 0; k < 4; k++) s.Lawn.Remove((y0 + 21 + k / 2) * 64 + 31 + k % 2); s.Piece(2, 0x1f, 31, y0 + 21); foreach (int x in new[] { 15, 47 }) { s.Chests.Add((x, y0 + 7)); s.Put(x, y0 + 7, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((y0 + 7 + k / 2) * 64 + x + k % 2); } s.Ledge();
         for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) { char c = StarPlan[j][i]; if (c is 'a' or 'b') s.Squares.Add(((x0 + i * 4) * 8, (y0 + j * 4) * 8)); if (c == 'b') s.Gaps.Add(((x0 + i * 4) * 8, (y0 + j * 4) * 8)); }
         return s;
@@ -74,13 +75,13 @@ internal static partial class Storeys
     public const int CloudY = 392;
     static Storey Clouds(Section p)
     {
-        var s = new Storey { Look = p.Look, Name = "cloud" }; s.Hall(8, Top + 4, 48, 14, 8).Way(13, Top + 18, 6, 4).Way(45, Top + 18, 6, 4); foreach (int x in new[] { 8, 40 }) s.Open(x, Top + 22, 16, 26); s.Walls(); foreach (int x in new[] { 8, 40 }) s.Grass(x, Top + 22, 16, 26); s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); s.Hole(28, Top + 4, 8, 14, true);
+        var s = new Storey { Look = p.Look, Name = "cloud" }; s.Hall(8, Top + 4, 48, 10).Way(14, Top + 14, 6, 8).Way(44, Top + 14, 6, 8); foreach (int x in new[] { 4, 40 }) s.Open(x, Top + 22, 20, 26); s.Walls(); foreach (int x in new[] { 4, 40 }) s.Grass(x, Top + 22, 20, 26); s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); s.Hole(28, Top + 4, 8, 10, true);
         foreach (int y in new[] { Top + 24, Top + 44 }) foreach (int x in new[] { 10, 52 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((y + k / 2) * 64 + x + k % 2); } s.Chests.Add((47, Top + 44)); s.Put(47, Top + 44, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((Top + 44 + k / 2) * 64 + 47 + k % 2); s.Ledge(); return s;
     }
 
     static Storey Try(ulong seed, int floor, Section p, int t, int card)
     {
-        var r = new Rng(seed, floor, 2 + t); var s = new Storey { Look = p.Look }; int y0 = Top + 4, y1 = y0 + p.H, x0 = p.X, w = 64 - 2 * p.X, x1 = x0 + w; bool odd = (floor & 1) != 0; int up = odd ? p.B : p.A, down = odd ? p.A : p.B;
+        var r = new Rng(seed, floor, 2 + t); var s = new Storey { Look = p.Look, Trick = TrickPlan.Of(seed, floor) }; int y0 = Top + 4, y1 = y0 + p.H, x0 = p.X, w = 64 - 2 * p.X, x1 = x0 + w; bool odd = (floor & 1) != 0; int up = odd ? p.B : p.A, down = odd ? p.A : p.B;
         void Mirror(Action<Func<int, int, int>> put) { put((x, n) => x); put((x, n) => 64 - x - n); }
         void Pair(int x, int y, int n, Action<int, int> put) => Mirror(m => put(m(x, n), y));
         var holes = new List<(int X, int Y, int W, int H)>(); var land = new List<(int X, int Y, int W, int H)>(); void Hole(int x, int y, int a, int b) => holes.Add((x, y, a, b)); void Land(int x, int y, int a, int b) => land.Add((x, y, a, b));
@@ -157,8 +158,20 @@ internal static partial class Storeys
         void Take(int x, int y, int a, int b) { for (int j = y; j < y + b; j++) for (int i = x; i < x + a; i++) s.Taken.Add(j * 64 + i); }
         foreach (var (cx, cy) in chest) foreach (int k in Enumerable.Range(0, 49).OrderBy(k => Math.Abs(k % 7 - 3) + Math.Abs(k / 7 - 3))) if ((cx + k % 7 - 3, cy + k / 7 - 3) is var (x, y) && Free(x, y, 2, 2, 0) && !Edge(x, y, 2, 2) && s.Stand(x, y + 2)) { s.Chests.Add((x, y)); s.Put(x, y, 2, 2); Take(x, y, 2, 2); Take(x - 1, y + 2, 4, 2); break; }
         for (int i = 0; i + 1 < column.Count; i += 2) if (Free(column[i].Item1, column[i].Item2, 2, 4, 1) && Free(column[i + 1].Item1, column[i + 1].Item2, 2, 4, 1)) for (int k = 0; k < (column[i] == column[i + 1] ? 1 : 2); k++) { s.Piece(1, 0x39, column[i + k].Item1, column[i + k].Item2); s.Put(column[i + k].Item1, column[i + k].Item2, 2, 4); Take(column[i + k].Item1 - 1, column[i + k].Item2, 4, 4); }
-        int torches = 2 * r.Range(1, 2), pots = 2 * r.Range(0, 3); for (int k = 0; k < 60 && s.Torches.Count < torches; k++) { int x = r.Range(9, 29), y = y0 + r.Even(2, y1 - y0 - 4); if (Free(x, y, 2, 2, 1) && Free(62 - x, y, 2, 2, 1) && s.NearWall(x, y, 3)) { Pair(x, y, 2, (a, b) => { s.Torches.Add((a, b)); s.Put(a, b, 2, 2); Take(a - 1, b - 1, 4, 4); }); } }
-        for (int k = 0; k < 60 && s.Pots.Count < pots; k++) { int x = r.Range(8, 29), y = y0 + r.Even(0, y1 - y0 - 2); if (Free(x, y, 2, 2, 0) && Free(62 - x, y, 2, 2, 0) && !Edge(x, y, 2, 2) && !Edge(62 - x, y, 2, 2) && s.NearWall(x, y, 1)) { Pair(x, y, 2, (a, b) => { s.Pots.Add((a, b)); s.Put(a, b, 2, 2); Take(a, b, 2, 2); }); } }
+        // (a pair of lamps or pots leaves every way at least three tiles wide)
+        int rooms = s.Rooms();
+        bool Space(int x, int y)
+        {
+            var own = Enumerable.Range(0, 8).Select(k => (y + k / 4) * 64 + (k % 4 < 2 ? x : 60 - x) + k % 4).ToArray();
+            s.Body.UnionWith(own);
+            int now = s.Rooms();
+            s.Body.ExceptWith(own);
+            if (now > rooms) return false;
+            rooms = now;
+            return true;
+        }
+        int torches = 2 * r.Range(1, 2), pots = 2 * r.Range(0, 3); for (int k = 0; k < 60 && s.Torches.Count < torches; k++) { int x = r.Range(9, 29), y = y0 + r.Even(2, y1 - y0 - 4); if (Free(x, y, 2, 2, 1) && Free(62 - x, y, 2, 2, 1) && s.NearWall(x, y, 3) && Space(x, y)) { Pair(x, y, 2, (a, b) => { s.Torches.Add((a, b)); s.Put(a, b, 2, 2); Take(a - 1, b - 1, 4, 4); }); } }
+        for (int k = 0; k < 60 && s.Pots.Count < pots; k++) { int x = r.Range(8, 29), y = y0 + r.Even(0, y1 - y0 - 2); if (Free(x, y, 2, 2, 0) && Free(62 - x, y, 2, 2, 0) && !Edge(x, y, 2, 2) && !Edge(62 - x, y, 2, 2) && s.NearWall(x, y, 1) && Space(x, y)) { Pair(x, y, 2, (a, b) => { s.Pots.Add((a, b)); s.Put(a, b, 2, 2); Take(a, b, 2, 2); }); } }
         for (int k = 0; k < 200 && s.Foes.Count < 6; k++) { int x = r.Range(8, 54), y = y0 + r.Range(8, y1 - y0 - 3); if (Free(x, y, 2, 2, 1)) { s.Foes.Add((x, y)); Take(x - 2, y - 2, 6, 6); } }
         return s.Foes.Count < 3 ? null : s;
     }

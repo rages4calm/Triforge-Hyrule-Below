@@ -61,7 +61,7 @@ internal static partial class Storeys
         // a gatehouse with two gates, its middle broken: the way from one stair to the other leads outside
         void Gates(int height = 8)
         {
-            s.Hall(8, y0, 48, height).Way(14, y0 + height, 8, 4).Way(42, y0 + height, 8, 4);
+            s.Hall(8, y0, 48, height).Way(14, y0 + height, 8, 8).Way(42, y0 + height, 8, 8);   // (the platforms begin at row 28)
             d.Hole(28, y0, 8, height);
         }
         switch (kind)
@@ -101,14 +101,12 @@ internal static partial class Storeys
             case More.Islands:   // far out over the land, joined by narrow ways
             {
                 Gates();
-                int m = r.Even(26, 30);
-                Open2(10, 24, 14, 10);
-                s.Open(25, m + 4, 14, 10);
-                Open2(8, 42, 14, 12);
-                Open2(13, 34, 4, 8);
-                s.Open(F(22, 3), m + 6, 3, 4).Open(F(20, 5), m + 6, 5, 4).Open(22, 46, 20, 4);
-                if (m > 26) s.Open(F(20, 4), 32, 4, 8);
-                d.Chests.Add((31, m + 8));
+                s.Open(4, 28, 56, 8);
+                Open2(12, 36, 4, 8);
+                Open2(6, 44, 16, 12);
+                s.Open(26, 36, 12, 9).Open(F(16, 10), 39, 10, 4).Open(22, 50, 20, 4);
+                d.Hole(26, 28, 12, 8);
+                d.Chests.Add((31, 38));
                 break;
             }
             case More.Pillars:   // pillars and holes take turns
@@ -128,18 +126,18 @@ internal static partial class Storeys
                 break;
             case More.Balcony:   // two halls; from one to the other only outside, along the wall
             {
-                int h = r.Even(18, 22), g = r.Even(12, 18);
-                s.Hall(8, y0, 48, h).Way(g, y0 + h, 8, 4).Way(56 - g, y0 + h, 8, 4).Open(6, y0 + h + 4, 52, 12);
+                int h = r.Even(16, 20), g = r.Even(12, 18);
+                s.Hall(8, y0, 48, h).Way(g, y0 + h, 8, 8).Way(56 - g, y0 + h, 8, 8).Open(4, y0 + h + 8, 56, 14);
                 d.Hole(27, y0, 10, h);
-                d.Chests.Add((31, y0 + h + 6));
+                d.Chests.Add((31, y0 + h + 10));
                 break;
             }
             case More.Plus:   // a great cross under the open sky
                 Gates();
-                Open2(12, 24, 12, 10);
-                s.Open(8, 34, 48, 10).Open(25, 28, 14, 26);
-                d.Hole(30, 36, 4, 6);
-                d.Chests.Add((31, 49));
+                s.Open(8, 28, 48, 8).Open(4, 36, 56, 10).Open(26, 46, 12, 10);
+                d.Hole(26, 28, 12, 5);
+                d.Hole(30, 38, 4, 6);
+                d.Chests.Add((31, 51));
                 break;
             case More.Keep:   // a room within the building
             {
@@ -153,12 +151,10 @@ internal static partial class Storeys
             }
             case More.Zigzag:   // to and fro along the edge
                 Gates();
-                Open2(8, 24, 20, 6);
-                Open2(22, 30, 6, 4);
-                Open2(8, 34, 20, 6);
-                Open2(8, 40, 6, 4);
-                s.Open(8, 44, 48, 9);
-                d.Chests.Add((31, 47));
+                s.Open(4, 28, 56, 6).Open(22, 34, 20, 4).Open(4, 38, 56, 19);
+                d.Hole(28, 28, 8, 16);
+                d.Hole(12, 44, 40, 4);
+                d.Chests.Add((31, 51));
                 break;
             case More.Chess:   // a board of holes
             {
@@ -193,13 +189,13 @@ internal static partial class Storeys
                 break;
             case More.Terrace:   // a gallery without walls, a lookout in its middle
                 Gates();
-                s.Open(8, 24, 48, 30);
-                d.Hole(18, 31, 28, 16);
-                d.Hole(27, 24, 10, 7);
-                d.Land(27, 34, 10, 9);
-                d.Land(30, 43, 4, 4);
-                if (r.Chance(50)) d.Land(F(18, 9), 37, 9, 4);
-                d.Chests.Add((31, 37));
+                s.Open(4, 28, 56, 29);
+                d.Hole(18, 35, 28, 15);
+                d.Hole(27, 28, 10, 7);
+                d.Land(27, 37, 10, 9);
+                d.Land(30, 46, 4, 4);
+                if (r.Chance(50)) d.Land(F(18, 9), 40, 9, 4);
+                d.Chests.Add((31, 40));
                 break;
             case More.Window:   // four great panes of sky
             {
@@ -213,11 +209,11 @@ internal static partial class Storeys
             }
             case More.Horseshoe:   // two piers and a round place at their end
                 Gates();
-                Open2(13, 24, 10, 16);
-                Open2(16, 38, 10, 8);
-                s.Open(22, 38, 20, 16).Open(19, 42, 26, 9);
-                d.Hole(30, 44, 4, 4);
-                d.Chests.Add((31, 50));
+                s.Open(8, 28, 48, 6).Open(12, 34, 40, 8).Open(16, 42, 32, 7).Open(20, 49, 24, 5).Open(24, 54, 16, 3);
+                d.Hole(26, 28, 12, 6);
+                d.Hole(23, 34, 18, 7);
+                d.Hole(30, 47, 4, 4);
+                d.Chests.Add((31, 53));
                 break;
             default:   // two solid blocks, holes between them
                 s.Hall(8, y0, 48, 42, 6).Block(16, 24, 10, 12).Block(38, 24, 10, 12);

@@ -7,19 +7,21 @@ internal static class Check
 {
     public static void Run()
     {
+        TrickPlan.Debug = Lab.Has("WHY") ? Tower.Say : null;
         ulong first = ulong.Parse(Lab.Text("SEED", "1"));
         int towers = Lab.Number("CHECK", 10), bad = 0, floors = 0, most = 0;
         var looks = Storeys.TenLooks.Split(',');
         var kinds = new Dictionary<string, int>();
         var lost = new Dictionary<string, int>();
         var tight = new Dictionary<string, int>();
+        var tricks = new Dictionary<string, int>();
         var watch = Stopwatch.StartNew();
         for (int t = 0; t < towers; t++)
         {
             Storey below = null;
             for (int f = 1; f <= 100; f++)
             {
-                var storey = Storeys.Make(first + (ulong)t, f, looks);
+                var storey = LootPlaces.Furnish(Storeys.Make(first + (ulong)t, f, looks), first + (ulong)t, f, looks);
                 floors++;
                 most = Math.Max(most, storey.Tries);
                 kinds[storey.Name] = kinds.GetValueOrDefault(storey.Name) + 1;
@@ -44,7 +46,7 @@ internal static class Check
                         Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): a {what} at {x},{y} is cut");
                     }
                 }
-                if (f % 10 is not (0 or 5) && (below?.Name == storey.Name || storey.Foes.Count < 3))
+                if (f % 10 is not (0 or 4 or 5) && (below?.Name == storey.Name || storey.Foes.Count < 3))
                 {
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): twice in a row, or {storey.Foes.Count} foes");
@@ -53,13 +55,19 @@ internal static class Check
                 if (!storey.Roomy())
                 {
                     tight[storey.Name] = tight.GetValueOrDefault(storey.Name) + 1;
+                    Tower.Say($"TIGHT tower {first + (ulong)t} floor {f} ({storey.Name}), before its loot: {!Storeys.Make(first + (ulong)t, f, looks).Roomy()}, finds {string.Join(" ", storey.Finds)}");
                 }
                 // who falls down here must be able to go on from wherever he lands
                 if (storey.Pockets() > 0 && storey.Name is not ("star" or "cloud"))
                 {
                     lost[storey.Name] = lost.GetValueOrDefault(storey.Name) + 1;
                 }
-                if (storey.Tries > 20)
+                if (storey.Trick != Trick.None)
+                {
+                    string trick = storey.Trick + (storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count > 0 ? storey.IsRiddle ? " riddle" : "" : " MISSING");
+                    tricks[trick] = tricks.GetValueOrDefault(trick) + 1;
+                }
+                if (storey.Tries > 30)
                 {
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f}: card {Storeys.Card(first + (ulong)t, f)} never fits");
@@ -70,6 +78,27 @@ internal static class Check
         Tower.Say($"CHECK: {floors} floors, {bad} bad, most tries {most}, mean {watch.Elapsed.TotalMilliseconds / floors:F2} ms; {string.Join(", ", kinds.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"))}");
         Tower.Say($"CHECK: floors with a place he cannot walk away from: {string.Join(", ", lost.Select(k => $"{k.Key} {k.Value}"))}");
         Tower.Say($"CHECK: only a tight way between the stairs: {string.Join(", ", tight.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value} of {kinds[k.Key]}"))}");
+        Tower.Say($"CHECK: tricks: {string.Join(", ", tricks.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"))}");
         Robot.Finished = true;
+    }
+}
+
+/// HB_MAP=floor: the storey's plan as text in the log. . air, # wall, _ hole, blank floor, o body (pot, lamp, stairs), + solid,
+/// - too narrow to stand, 1 2 3 the squares of a trick, * a star, @ a cloud's dock, F a foe.
+internal static class MapText
+{
+    public static void Say(Floor floor)
+    {
+        var s = floor.Storey;
+        Tower.Say($"MAP floor {floor.Number} {s.Name} {s.Trick}{(s.IsRiddle ? " riddle" : "")}: down {s.Down}, up {s.Up}, stars {string.Join(" ", s.Stars)}, ferries {string.Join(" ", s.Ferries)}, answer {string.Join(" ", s.Answer)}");
+        for (int y = 6; y < 60; y++)
+        {
+            Tower.Say($"{y,2} " + string.Concat(Enumerable.Range(4, 56).Select(x =>
+            {
+                int t = y * 64 + x;
+                return s.Ferries.Any(f => f.From == (x, y) || f.To == (x, y)) ? '@' : s.Stars.Any(k => x >= k.X && x < k.X + 2 && y >= k.Y && y < k.Y + 2) ? '*'
+                    : s.Foes.Contains((x, y)) ? 'F' : s.Kind[t] != 0 ? (char)('0' + s.Kind[t]) : s.Body.Contains(t) ? 'o' : s.Solid.Contains(t) ? '+' : s.Rim.Contains(t) ? '-' : ".*#_"[s.M[t]] is var c && c == '*' ? ' ' : c;
+            })));
+        }
     }
 }

@@ -71,7 +71,7 @@ internal static class LootPlaces
                     for (int x = 10; x < 50; x++)
                     {
                         var drop = new Drop(low, x, y, w, h, x + (w - hw) / 2, y + 1, hw, hh);
-                        if (Free(under, x - 2, y - 2, w + 4, h + 4) && Free(over, drop.HoleX, drop.HoleY, hw, hh))
+                        if (Free(under, x - 3, y - 3, w + 6, h + 6) && Free(over, drop.HoleX, drop.HoleY, hw, hh))
                         {
                             places.Add(drop);
                         }
@@ -96,9 +96,11 @@ internal static class LootPlaces
     private static bool Works(Storey under, Storey over, Drop drop)
     {
         var (m1, m2) = ((byte[])under.M.Clone(), (byte[])over.M.Clone());
+        var (rooms1, rooms2) = (under.Rooms(), over.Rooms());
         Island(under, drop);
         Shaft(over, drop);
-        bool good = under.Whole(out _) && over.Whole(out _);
+        bool good = under.Whole(out _) && over.Whole(out _) && under.Roomy() && over.Roomy()
+            && under.Rooms() <= rooms1 + 1 && over.Rooms() <= rooms2;   // (the island is a room of its own; no way gets narrow)
         if (good)
         {
             var above = Reach(over);
@@ -136,13 +138,44 @@ internal static class LootPlaces
                 s.M[y * N + x] = land ? Storey.Floor : Storey.Pit;
             }
         }
+        Trim(s, d.X - 3, d.Y - 3, d.W + 6, d.H + 6);
         NoFoes(s, d.X - 3, d.Y - 3, d.W + 6, d.H + 6);
     }
 
     private static void Shaft(Storey s, Drop d)
     {
         s.Hole(d.HoleX, d.HoleY, d.HoleW, d.HoleH);
+        Trim(s, d.HoleX - 1, d.HoleY - 1, d.HoleW + 2, d.HoleH + 2);
         NoFoes(s, d.HoleX - 1, d.HoleY - 1, d.HoleW + 2, d.HoleH + 2);
+    }
+
+    // what a new hole leaves of the floor beside it and nobody could stand on (narrower than two tiles) falls too
+    private static void Trim(Storey s, int x0, int y0, int w, int h)
+    {
+        bool Floor(int x, int y) => s.At(x, y) == Storey.Floor;
+        for (int again = 0; again < 3; again++)
+        {
+            for (int y = y0; y < y0 + h; y++)
+            {
+                for (int x = x0; x < x0 + w; x++)
+                {
+                    if (!Floor(x, y) || s.Rim.Contains(y * N + x))
+                    {
+                        continue;
+                    }
+                    bool block = false;
+                    for (int k = 0; k < 4 && !block; k++)
+                    {
+                        int i = x - (k & 1), j = y - (k >> 1);
+                        block = Floor(i, j) && Floor(i + 1, j) && Floor(i, j + 1) && Floor(i + 1, j + 1);
+                    }
+                    if (!block)
+                    {
+                        s.M[y * N + x] = Storey.Pit;
+                    }
+                }
+            }
+        }
     }
 
     private static void NoFoes(Storey s, int x, int y, int w, int h)
@@ -158,7 +191,7 @@ internal static class LootPlaces
             for (int i = x - 1; i <= x + w; i++)
             {
                 int t = j * N + i;
-                if (i < 1 || j < 1 || i > 62 || j > 62 || s.M[t] is Storey.Wall or Storey.Air || s.Rim.Contains(t) || s.Body.Contains(t) || s.Solid.Contains(t))
+                if (i < 1 || j < 1 || i > 62 || j > 62 || s.M[t] is Storey.Wall or Storey.Air || s.Rim.Contains(t) || s.Body.Contains(t) || s.Solid.Contains(t) || s.Loose.Contains(t))
                 {
                     return false;
                 }
@@ -186,19 +219,20 @@ internal static class LootPlaces
         // as near to the middle as it goes
         places.Sort((a, b) => Far(a).CompareTo(Far(b)));
         int Far((int X, int Y) p) => Math.Abs(p.X - 30) * 3 + Math.Abs(p.Y - 28);
-        foreach (var (x, y) in places)
+        // (and nobody has to squeeze past it, if there is such a place)
+        foreach (var (x, y, wide) in places.Select(p => (p.X, p.Y, true)).Concat(places.Select(p => (p.X, p.Y, false))))
         {
             s.Put(x, y, 4, 3);
-            if (s.Whole(out _) && Reach(s)[(y + 3) * N + x + 1])
+            if (s.Whole(out _) && Reach(s)[(y + 3) * N + x + 1] && (!wide || s.Roomy()))
             {
                 s.Finds.Add((x, y, "great"));
                 foreach (int side in new[] { x - 4, x + 6 })
                 {
-                    if (s.Chests.Count < 3 && Bare(s, side, y + 1, 2, 4))
+                    if (s.Chests.Count < 3 && Bare(s, side - 1, y, 4, 5))
                     {
                         s.Chests.Add((side, y + 1));
                         s.Put(side, y + 1, 2, 2);
-                        if (!s.Whole(out _))
+                        if (!s.Whole(out _) || wide && !s.Roomy())
                         {
                             s.Chests.RemoveAt(s.Chests.Count - 1);
                             Unput(s, side, y + 1, 2, 2);
@@ -238,30 +272,9 @@ internal static class LootPlaces
         return true;
     }
 
-    /// Every place he can walk to from the stairs down.
+    /// Every place he can get to from the stairs down, by all means the floor has.
     public static bool[] Reach(Storey s)
     {
-        var seen = new bool[N * N];
-        var next = new Queue<int>();
-        int start = (s.Down.Y + 6) * N + s.Down.X + 1;
-        if (s.Stand(start % N, start / N))
-        {
-            seen[start] = true;
-            next.Enqueue(start);
-        }
-        while (next.Count > 0)
-        {
-            int i = next.Dequeue();
-            foreach (int d in new[] { -1, 1, -N, N })
-            {
-                int j = i + d;
-                if (j is >= 0 and < N * N && !seen[j] && s.Stand(j % N, j / N))
-                {
-                    seen[j] = true;
-                    next.Enqueue(j);
-                }
-            }
-        }
-        return seen;
+        return Array.ConvertAll(s.Explore(s.Down.X + 1, s.Down.Y + 6), steps => steps >= 0);
     }
 }

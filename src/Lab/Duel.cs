@@ -188,6 +188,8 @@ internal sealed class Duel : Part
             }
             case Goal.Switch when set.Plates.Count > 0:
                 return Walk(floor, [set.Plates[^1]], false);
+            case Goal.Trick:
+                return Guides.Riddle(floor, places => Walk(floor, places, false));
             default:
                 return null;
         }
@@ -271,7 +273,9 @@ internal sealed class Duel : Part
         {
             return 0;
         }
-        if (far < 31 && Math.Abs(off) < 13)
+        // (on stones that will not hold he does not stop to strike)
+        bool loose = Brittle(floor, (lx - 4) / 8, (ly - 4) / 8);
+        if (far < 31 && Math.Abs(off) < 13 && !loose)
         {
             if (_rest == 0)
             {
@@ -287,7 +291,7 @@ internal sealed class Duel : Part
             for (int k = 0; k < 4; k++)
             {
                 int x = (gx - 8) / 8 + (k & 1), y = (gy - 8) / 8 + (k >> 1);
-                if (floor.StandTile(x, y) && !Paths.IsEdge(floor.Storey, x, y))
+                if (floor.StandTile(x, y) && !Paths.IsEdge(floor.Storey, x, y) && !Brittle(floor, x, y))
                 {
                     goals.Add((x, y));
                 }
@@ -300,6 +304,8 @@ internal sealed class Duel : Part
         return Walk(floor, goals, false);
     }
 
+    private static bool Brittle(Floor floor, int x, int y) => floor.Storey.Trick == Trick.Crumble && !floor.Storey.IsRiddle && !floor.Storey.IsFirm(x, y);
+
     private static (int, int) NearestSafe(Floor floor, int fx, int fy)
     {
         int least = int.MaxValue;
@@ -309,7 +315,7 @@ internal sealed class Duel : Part
             for (int x = 0; x < 63; x++)
             {
                 int far = (x * 8 + 8 - fx) * (x * 8 + 8 - fx) + (y * 8 + 8 - fy) * (y * 8 + 8 - fy);
-                if (far < least && floor.StandTile(x, y) && !Paths.IsEdge(floor.Storey, x, y))
+                if (far < least && floor.StandTile(x, y) && !Paths.IsEdge(floor.Storey, x, y) && !Brittle(floor, x, y))
                 {
                     least = far;
                     best = (x, y);
@@ -344,8 +350,31 @@ internal sealed class Duel : Part
         return best;
     }
 
-    private static int Walk(Floor floor, IEnumerable<(int X, int Y)> goals, bool stairs)
+    // (HB_TELL: says where there is no way, once a second)
+    private static int Walk(Floor floor, IReadOnlyList<(int X, int Y)> goals, bool stairs)
     {
+        int keys = OnFoot(floor, goals, stairs, out bool never);
+        if (never && Lab.Has("TELL") && Tower.Frame % 60 == 0)
+        {
+            Tower.Say($"NO WAY from {floor.LinkAt} to {string.Join(" ", goals.Take(4))}");
+        }
+        return never && !s_asking && floor.Storey.Trick != Trick.None ? Asked(floor, goals) ?? keys : keys;
+    }
+
+    // no way on foot: the trick's guide knows what to do (and asks for a walk to some other place, but not again for a guide)
+    private static bool s_asking;
+
+    private static int? Asked(Floor floor, IReadOnlyList<(int X, int Y)> goals)
+    {
+        s_asking = true;
+        int? keys = Guides.Stuck(floor, goals, places => Walk(floor, places, false));
+        s_asking = false;
+        return keys;
+    }
+
+    private static int OnFoot(Floor floor, IReadOnlyList<(int X, int Y)> goals, bool stairs, out bool never)
+    {
+        never = false;
         var (lx, ly) = floor.LinkAt;
         ly += 8;
         int goal = (floor.Storey.Up.X + 1) * 8;
@@ -370,6 +399,7 @@ internal sealed class Duel : Part
                     return (lx < p * 8 ? Right : lx > p * 8 ? Left : 0) | (ly < q * 8 ? Down : ly > q * 8 ? Up : 0);
                 }
             }
+            never = true;
             return 0;
         }
         foreach (var (p, q, key) in new[] { (x, y - 1, Up), (x, y + 1, Down), (x - 1, y, Left), (x + 1, y, Right) })

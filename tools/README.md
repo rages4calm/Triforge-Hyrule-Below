@@ -48,7 +48,8 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_REPORT=frame` | times, counts, failures (also every 5000 frames) |
 | `HB_END=frame` | ends the climb and compares the game with before it |
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole, does nothing stand on an edge, no plan twice in a row? |
-| `HB_SHEET=n` | the pictures of floors 1 to n from above; then `python tools/sheet.py runs/NAME/shots OUT.png` |
+| `HB_MAP=11:19` | the plans of these floors as text in the log |
+| `HB_SHEET=n` (or `21:30`) | the pictures of floors 1 to n (21 to 30) from above; then `python tools/sheet.py runs/NAME/shots OUT.png` |
 | `HB_TUNES=1` | every change of the music in the log |
 | `HB_CLOCK=1`, `HB_DAYSPEED=n` | every hour of the world and its weather in the log; the day goes n times faster |
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole? |

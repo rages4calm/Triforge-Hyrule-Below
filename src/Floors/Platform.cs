@@ -2,20 +2,22 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// An open platform (a boss's, a star's, a cloud's): squares of 32 x 32 pixels fall out of it and come up again, and a
-/// garden can grow over it. Its floor's picture and what its tiles do for Link always change together.
+/// A floor whose squares fall and come up again: an open platform (a boss's, a star's, a cloud's: squares of 32 x 32 pixels,
+/// and a garden can grow over it) or a room with a trick (Storey.Squares, of Storey.Grain pixels each).
+/// Its floor's picture and what its tiles do for Link always change together.
 internal sealed class Platform
 {
-    public const int Size = 32;
     private const uint Grass = 0xff4a9c4a, Front = 0xffb8f0a0;
 
     private sealed class Loose { public uint[] Px; public float X, Y; public int Age; }
-    private sealed class Rising { public int X, Y, Age; }
+    private sealed class Rising { public uint[] Px; public int X, Y, Age; }
 
     private readonly Floor _floor;
     private readonly StoreyDraw.Drawn _drawn;
     private readonly uint[] _world;
     private readonly uint[] _whole;    // the bare stone with all its squares
+    private readonly bool _room;       // a room with a trick: only its squares and what is beside them ever changes
+    private readonly HashSet<int> _changed = new();   // tiles to draw again
     private readonly uint[] _garden;
     private readonly HashSet<int> _grown = new();
     private readonly List<Loose> _loose = new();
@@ -24,25 +26,31 @@ internal sealed class Platform
     private int _growing = -1;
     private int _fromX, _fromY;
 
-    public Platform(Floor floor, StoreyDraw.Drawn drawn, uint[] stone, uint[] garden, uint[] world)
+    public Platform(Floor floor, StoreyDraw.Drawn drawn, uint[] stone, uint[] garden, uint[] whole, uint[] world)
     {
         _floor = floor;
         _drawn = drawn;
         _world = world;
         _stone = stone;
-        _whole = (uint[])stone.Clone();
+        _room = floor.Storey.Loose.Count > 0;
+        _whole = _room || whole != stone ? whole : (uint[])stone.Clone();
         _garden = garden;
-        Grown = floor.Record.Open;
+        Grown = _room || floor.Record.Open;
+        Size = floor.Storey.Grain;
         // a floor whose second set of squares is not there at first
         foreach (var (x, y) in floor.Storey.Gaps)
         {
             Missing.Add((x, y));
             Square(x, y, Storey.Pit);
         }
-        _dirty = floor.Storey.Gaps.Count > 0;
+        _dirty = !_room && floor.Storey.Gaps.Count > 0;   // (a room's picture was drawn without them)
+        _changed.Clear();
     }
 
-    public static bool IsOne(Storey storey) => storey.Name is "roof" or "star" or "cloud";
+    public static bool IsOne(Storey storey) => storey.Name is "roof" or "star" or "cloud" || storey.Loose.Count > 0;
+
+    /// The side of a square, in pixels.
+    public int Size { get; }
 
     /// The garden stands: its trees and hedges are walls now.
     public bool Grown { get; private set; }
@@ -65,15 +73,51 @@ internal sealed class Platform
         {
             return;
         }
-        var piece = new uint[Size * Size];
-        for (int j = 0; j < Size; j++)
-        {
-            Array.Copy(_floor.Level.Px, (y + j) * 512 + x, piece, j * Size, Size);
-        }
-        _loose.Add(new Loose { Px = piece, X = x, Y = y });
+        _loose.Add(new Loose { Px = Piece(_floor.Level.Px, x, y), X = x, Y = y });
         Missing.Add((x, y));
         Square(x, y, Storey.Pit);
         Redraw();
+    }
+
+    /// All squares as they are when he comes here, at once and unseen.
+    public void Restore()
+    {
+        _loose.Clear();
+        _rising.Clear();
+        var gaps = _floor.Storey.Gaps;
+        foreach (var (x, y) in Missing.Where(m => !gaps.Contains(m)).ToArray())
+        {
+            Missing.Remove((x, y));
+            Square(x, y, Storey.Floor);
+        }
+        foreach (var (x, y) in gaps.Where(g => !Missing.Contains(g)))
+        {
+            Missing.Add((x, y));
+            Square(x, y, Storey.Pit);
+        }
+        if (_changed.Count > 0 || !_room)
+        {
+            Redraw();
+        }
+    }
+
+    // what falls or comes up: of a room's square only the tiles that belong to it and not the foot it leaves at a wall
+    private uint[] Piece(uint[] from, int x, int y)
+    {
+        var piece = new uint[Size * Size];
+        var storey = _floor.Storey;
+        for (int j = 0; j < Size; j++)
+        {
+            for (int i = 0; i < Size; i++)
+            {
+                int tile = (y + j >> 3) * 64 + (x + i >> 3);
+                if (!_room || storey.Kind[tile] != 0 && !storey.Ledges.Contains(tile))
+                {
+                    piece[j * Size + i] = from[(y + j) * 512 + x + i];
+                }
+            }
+        }
+        return piece;
     }
 
     /// This square comes up again, after some frames. Floor.Rise.
@@ -120,7 +164,7 @@ internal sealed class Platform
         {
             piece.Age++;
             float deep = piece.Age < 10 ? 0 : .055f * (piece.Age - 10) * (piece.Age - 10);
-            if (deep > view.Step - 4 && view.Levels.Count > 1 && view.Levels[1].Foot[Math.Clamp((int)piece.Y + 16, 0, 511) * 512 + Math.Clamp((int)piece.X + 16, 0, 511)] == 1)
+            if (deep > view.Step - 4 && view.Levels.Count > 1 && view.Levels[1].Foot[Math.Clamp((int)piece.Y + Size / 2, 0, 511) * 512 + Math.Clamp((int)piece.X + Size / 2, 0, 511)] == 1)
             {
                 piece.Age = 999;   // (it lies on the floor below: gone)
                 continue;
@@ -152,18 +196,37 @@ internal sealed class Platform
             }
             float t = square.Age / (float)frames;
             float deep = 150 * MathF.Pow(1 - t, 2.2f) - 3 * MathF.Sin(t * MathF.PI) * t;
-            var piece = new uint[Size * Size];
-            for (int j = 0; j < Size; j++)
-            {
-                Array.Copy(_whole, (square.Y + j) * 512 + square.X, piece, j * Size, Size);
-            }
-            view.Things.Add(new(piece, Size, Size, square.X, square.Y, Math.Max(.6f, deep), 1, (int)(150 * (1 - t)), 0xfffff0d8));
+            square.Px ??= Piece(_whole, square.X, square.Y);
+            view.Things.Add(new(square.Px, Size, Size, square.X, square.Y, Math.Max(.6f, deep), 1, (int)(150 * (1 - t)), 0xfffff0d8));
         }
     }
 
     // what this square is, in the plan and for Link
     private void Square(int x, int y, byte cell)
     {
+        if (_room)
+        {
+            var storey = _floor.Storey;
+            foreach (int t in storey.TilesOf(x, y))
+            {
+                storey.Lay(t, cell);
+                for (int k = 0; k < 9; k++)
+                {
+                    int n = t + (k / 3 - 1) * 64 + k % 3 - 1;
+                    if (storey.Loose.Contains(n))
+                    {
+                        _changed.Add(n);
+                    }
+                    else if (storey.At(n & 63, n >> 6) == Storey.Wall)
+                    {
+                        _floor.Tile(n, null);   // (the wall's foot)
+                    }
+                }
+                _floor.Tile(t, cell == Storey.Floor ? TileBehavior.Floor : TileBehavior.Pit);
+            }
+            _floor.Restand();
+            return;
+        }
         for (int j = y / 8; j < (y + Size) / 8; j++)
         {
             for (int i = x / 8; i < (x + Size) / 8; i++)
@@ -179,6 +242,17 @@ internal sealed class Platform
     private void Redraw()
     {
         _dirty = false;
+        if (_room)
+        {
+            var level = _floor.Level;
+            StoreyDraw.Patch(_floor.Storey, _drawn, level.Px, _changed);
+            foreach (int tile in _changed)
+            {
+                TowerView.Mend(level, tile, TowerView.Beyond(_floor.Storey.M, tile));
+            }
+            _changed.Clear();
+            return;
+        }
         _stone = StoreyDraw.Picture(_floor.Storey, _drawn, _world, false);
         foreach (int tile in _floor.Storey.Lawn)
         {

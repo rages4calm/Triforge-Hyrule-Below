@@ -135,14 +135,29 @@ bash tools/lab.sh NAME 600 --HB_SEED=2 --HB_FLOOR=7 "--SHOT=100;300"     # runs/
 
 The lab is the game without window and sound; it starts a climb by itself. All switches are in `tools/README.md`; add your own in `src/Lab/` (a file of your own with its own `Part`, added in `Lab.Load`), never in a part. `HB_REPORT=n` says times, failures and counts at frame n; `HB_END=n` ends the climb there and compares the game's rules with before; `HB_ROBOT=1 HB_TOP=100` climbs the tower. A frame of more than 30 ms leaves a line `SLOW` in the log.
 
-## What stands, what is a stub
+## Tricks (the block's own mechanic)
 
-Whole: the hundred floors, stairs, pits, journeys, view, weather and hour outside (`Outside`), the cheats' lock (`CheatsLock`), the shadow's walk (`Shadow`), falling and rising squares and the garden's growth (`Platform`), a boss's end (`Boss`), numbers and life bars (`Numbers`), experience and levels (`Levels`), the HUD (`Hud`), the hero's page on held Select (`HeroPage`).
+`Storey.Trick` says which trick a floor has; `TrickPlan.Of(seed, floor)` decides: 11-19 `Crumble`, 21-29 `Star`, 31-39 `Cloud`, 41-49 `Edge`, later blocks mix them; never on the 4th (treasure) and the 10th floor (boss). A trick is five files:
 
-Begun: `Losing` (the fall; not yet the purse on the floor), `Tour` (star floor and cloud bridge; not yet the tour), `Tunes` (a tune for each block), `Foes` (puts in `Plan.Foes`, who fell down waits below; nobody fills the plan yet), `Gifts` (three cards to choose from; no gift does anything), `Files` (one copy of the climb), `Opening` (only the castle's door to floor 1), `Voice` (keeps the last line).
+| File | What |
+|---|---|
+| `Floors/TrickPlan.X.cs` | pure logic. `XFit(storey, seed, floor)` puts the trick into an ordinary plan that is already whole (false: it does not fit, another plan is tried); `XOwn(...)` gives a storey of the trick's own (the riddle of the 6th floor), null for all other floors; `XArena(...)` the captain's platform on the 5th |
+| `Floors/TrickArt.X.cs` | how its squares and signs look, drawn over the block's own floor at run time |
+| `Parts/X.cs` | runs it: hooks of `Part`, only on floors with this trick |
+| `Lab/Guides.X.cs` | what the playing robot has to know: how the riddle is done, what to do when there is no way on foot |
 
-Empty: `Goals` (all stairs are open, only floor 1's stairs down are shut), `Loot`, `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.
-Empty: `Goals` (all stairs are open), `Loot`, `Captain`, `Garden` (only petals). `Yard.cs`, the courtyard, is a bare field.
-`Loot` is whole for the demo: a chest's content is in `Plan.Loot` as `chest.WHAT` (same order as `Storey.Chests`, then `Storey.Finds`: the great chest and the drop chest; `Whole()` does not ask for those), `Loot.Left(floor)` counts what he has not opened, `Floor.Landing` is where a fall ends (the drop chest's island catches him).
+What a trick puts into a storey (all in `Trick.cs`): `Square(x, y, tiles, kind)` = tiles that come and go together, kind 1 there at first, 2 missing at first (a star swaps 1 and 2), 3 brittle; `Stars`, `Ferries`, `Answer` (the riddle's solution), `IsRiddle` (the stairs open by `Goal.Trick`: count in `floor.Plan.Done`, whole at `floor.Plan.Count`). `Explore` = steps to every place by all means (foot, star, ferry): what stands on a floor must be reachable this way. `IsFirm` = nothing under his feet comes or goes: every plate, lamp, key and chest needs that. In the game `floor.Break(x, y)`, `floor.Rise(x, y, after)` let squares fall and come back; `floor.Platform.Restore()` puts all back as at first.
 
-Empty: `Goals` (all stairs are open), `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.
+The steps of a block: 1 meet the trick, 2 use it, 3 trick and foes, 4 treasure (no trick), 5 captain, 6 riddle, 7 the trick against the foes, 8 the brave floor, 9 everything at once, 10 the boss and the garden.
+
+## How a floor has to look
+
+- Every wall is closed. A platform (`Open`) before a hall begins eight rows under the hall's last inside row: four for the hall's wall, four for its front, which is as wide as the platform. A gap in the platform's first rows is a `Hole`, so the front goes on over it. `Walls()` does the rest; ends in the open get the wall's outer line.
+- Brittle and swapping squares lie in straight strips or whole rectangles, never ragged.
+- No leftover of floor that is narrower than two tiles, no way narrower than three (`Rooms()` must not grow by what is put in).
+
+Look at every plan from above (`HB_SHEET`, `tools/sheet.py`) before it counts as done.
+
+## What stands
+
+Floors 1-20 whole, with captains on 5 and 15 and Moldorm on 10 (he also stands in on 20 and 30). The rest of the hundred floors has rooms, foes, goals, loot, captains by table, gardens; blocks from 61 on reuse the four tricks above. Missing: bosses from 40 on, the endings, the tour, floor 95's garden, the Shadow on 100.

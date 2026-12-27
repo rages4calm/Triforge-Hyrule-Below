@@ -131,50 +131,98 @@ internal static class StoreyDraw
         return [Word(0), Word(2), Word(1), Word(3)];
     }
 
-    /// Tiles the view draws instead of the game: the slanted walls' two edges, a garden.
-    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Lawn.Contains(tile);
+    /// Tiles the view draws instead of the game: the slanted walls' two edges, the ends of a wall's front, a garden, squares that come and go.
+    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Ends.ContainsKey(tile) || s.Lawn.Contains(tile) || s.Loose.Contains(tile);
 
     /// The tiles the game drew, finished: the pits' rims, and nothing where there is open air.
     public static void Tiles(Storey s, Func<int, ushort> get, Action<int, ushort> set, bool cut = true)
+    {
+        var rim = Rims(get);
+        for (int i = 0; i < 4096; i++)
+        {
+            if (cut && Own(s, i))
+            {
+                set(i, Machine.NoTile);
+            }
+            else if (Changed(s, s.M, i, rim) is { } tile)
+            {
+                set(i, tile);
+            }
+        }
+    }
+
+    // the pits' rims, which the room has in its first tiles
+    private static ushort[] Rims(Func<int, ushort> get)
     {
         var rim = new ushort[18];
         for (int i = 0; i < 18; i++)
         {
             rim[i] = get(i);
         }
-        bool Open(int x, int y) => s.At(x, y) is Storey.Pit or Storey.Air;
-        for (int y = 0; y < 64; y++)
+        return rim;
+    }
+
+    // what is drawn there and not the game's own tile: nothing where there is no floor, a rim where the floor ends
+    private static ushort? Changed(Storey s, byte[] m, int i, ushort[] rim)
+    {
+        byte cell = m[i];
+        if (cell is Storey.Air or Storey.Pit)
         {
-            for (int x = 0; x < 64; x++)
+            return Machine.NoTile;
+        }
+        if (cell != Storey.Floor)
+        {
+            return null;
+        }
+        int x = i & 63, y = i >> 6;
+        bool Open(int px, int py) => (uint)px > 63 || (uint)py > 63 || m[py * 64 + px] is Storey.Pit or Storey.Air;
+        bool n = Open(x, y - 1), u = Open(x, y + 1), w = Open(x - 1, y), e = Open(x + 1, y);
+        int r = n && w ? 8 : n && e ? 10 : u && w ? 12 : u && e ? 14 : u ? 1 : n ? 5 : e ? 16 : w ? 17
+            : Open(x + 1, y + 1) ? 0 : Open(x - 1, y + 1) ? 2 : Open(x + 1, y - 1) ? 4 : Open(x - 1, y - 1) ? 6 : -1;
+        return r >= 0 ? rim[r] : null;
+    }
+
+    /// Some tiles of the storey's picture again, as its map is now (a square fell, a square came back). Only tiles without
+    /// slanted walls, torches or trees: the ones of Storey.Loose. A square is always drawn whole: tiles gets what it needs.
+    public static void Patch(Storey s, Drawn drawn, uint[] px, HashSet<int> tiles)
+    {
+        var squares = s.Squares.Where(q => s.TilesOf(q.X, q.Y).Any(tiles.Contains)).ToArray();
+        foreach (var (x, y) in squares)
+        {
+            tiles.UnionWith(s.TilesOf(x, y));
+        }
+        var rim = Rims(i => drawn.Tiles[i]);
+        var tile = new uint[64];
+        foreach (int t in tiles)
+        {
+            Array.Clear(tile);
+            ushort word = Changed(s, s.M, t, rim) ?? drawn.Tiles[t];
+            if ((word & 0x3ff) != Machine.NoTile)
             {
-                int i = y * 64 + x;
-                byte cell = s.M[i];
-                if (cell is Storey.Air or Storey.Pit || cut && Own(s, i))
-                {
-                    set(i, Machine.NoTile);
-                    continue;
-                }
-                if (cell != Storey.Floor)
-                {
-                    continue;
-                }
-                bool n = Open(x, y - 1), u = Open(x, y + 1), w = Open(x - 1, y), e = Open(x + 1, y);
-                int r = n && w ? 8 : n && e ? 10 : u && w ? 12 : u && e ? 14 : u ? 1 : n ? 5 : e ? 16 : w ? 17
-                    : Open(x + 1, y + 1) ? 0 : Open(x - 1, y + 1) ? 2 : Open(x + 1, y - 1) ? 4 : Open(x - 1, y - 1) ? 6 : -1;
-                if (r >= 0)
-                {
-                    set(i, rim[r]);
-                }
+                Engine.Tile(drawn.Graphics, drawn.Colors, word, tile);
             }
+            for (int y = 0; y < 8; y++)
+            {
+                Array.Copy(tile, y * 8, px, (t / 64 * 8 + y) * 512 + t % 64 * 8, 8);
+            }
+        }
+        foreach (var (x, y) in squares)
+        {
+            TrickArt.Dress(s, s.M, px, x, y);
         }
     }
 
-    /// The storey's picture: 512 x 512 pixels, see-through where there is nothing. world: the land's picture (4096 wide),
+    /// The storey's picture: 512 x 512 pixels, see-through where there is nothing. map: another state of its plan. world: the land's picture (4096 wide),
     /// a garden's trees and hedges are cut from it. garden: with what grows here, else the bare stone.
-    public static uint[] Picture(Storey s, Drawn drawn, uint[] world, bool garden)
+    public static uint[] Picture(Storey s, Drawn drawn, uint[] world, bool garden, byte[] map = null)
     {
+        map ??= s.M;
         var tiles = (ushort[])drawn.Tiles.Clone();
-        Tiles(s, i => tiles[i], (i, t) => tiles[i] = t, false);
+        var rim = Rims(i => drawn.Tiles[i]);
+        for (int i = 0; i < 4096; i++)
+        {
+            tiles[i] = Changed(s, map, i, rim) ?? tiles[i];
+        }
         var px = Paint(tiles, drawn);
         var floor = s_floorPictures.GetOrAdd(drawn.Look, _ => Paint(drawn.Floor, drawn));
         bool grown = garden && s.Lawn.Count > 0;
@@ -190,8 +238,48 @@ internal static class StoreyDraw
         {
             Corner(tile, (x, y) => way switch { 0 => x + y > 8, 1 => x < y - 1, 2 => x > y + 1, _ => x + y < 6 }, i => px[i] = grown ? Grass : floor[i]);
         }
+        Ends(s, px);
         Torches(s, drawn, px);
+        foreach (var (x, y) in s.Squares)
+        {
+            TrickArt.Dress(s, map, px, x, y);
+        }
         return px;
+    }
+
+    // where a wall ends in the open it gets the outer line of the hall's other walls (their outermost pixels), mitred with
+    // the one it comes from: the building's outline goes on in one piece
+    private static void Ends(Storey s, uint[] px)
+    {
+        const int Line = 4;
+        foreach (var (tile, way) in s.Ends)
+        {
+            int id = way switch { 0 => 0x61, 1 => 0x62, 2 => 0x01, _ => 0x02 };
+            int side = s.Pieces.FindIndex(p => p.Family == 1 && p.Id == id);
+            if (side < 0)
+            {
+                continue;
+            }
+            // the wall's ridge: at the end of this row of tiles where nothing of it goes on
+            var wall = s.Pieces[side];
+            int x0 = tile % Storey.N, y0 = tile / Storey.N, along = way < 2 ? Storey.N : 1;
+            bool first = !s.Ends.ContainsKey(tile - along) && Outside(tile - along), last = !s.Ends.ContainsKey(tile + along) && Outside(tile + along);
+            for (int n = 0; n < 8; n++)
+            {
+                for (int k = 0; k < Line; k++)
+                {
+                    if (first && n < k || last && 7 - n < k)
+                    {
+                        continue;
+                    }
+                    int deep = way is 0 or 2 ? k : 31 - k, at = way is 0 or 2 ? k : 7 - k;
+                    int from = way < 2 ? (wall.Y * 8 + n) * 512 + wall.X * 8 + deep : (wall.Y * 8 + deep) * 512 + wall.X * 8 + n;
+                    int to = way < 2 ? (y0 * 8 + n) * 512 + x0 * 8 + at : (y0 * 8 + at) * 512 + x0 * 8 + n;
+                    px[to] = px[from];
+                }
+            }
+        }
+        bool Outside(int t) => t is < 0 or >= Storey.N * Storey.N || s.M[t] is Storey.Air or Storey.Wall;
     }
 
     private static void Corner(int tile, Func<int, int, bool> inside, Action<int> set)

@@ -7,7 +7,7 @@ namespace HyruleBelow;
 internal sealed class Foes : Part
 {
     /// One that stands here: its number in the plan, or the note of one who fell down here.
-    private sealed class Living { public Sprite Body; public int Index = -1; public WaitingFoe Fallen; public bool Elite; public int Over; }
+    private sealed class Living { public Sprite Body; public int Index = -1; public WaitingFoe Fallen; public bool Elite; public int Over, Rest; }
 
     /// One that has not come yet: more than MostAtOnce would crowd the engine's sixteen places.
     private sealed class Coming { public int Kind, X, Y, Index = -1; public WaitingFoe Fallen; public bool Elite; }
@@ -150,6 +150,7 @@ internal sealed class Foes : Part
                 continue;
             }
             OverAHole(floor, foe);
+            Restless(floor, foe);
         }
         if (_coming.Count > 0 && _living.Count < MostAtOnce - 2)
         {
@@ -189,6 +190,31 @@ internal sealed class Foes : Part
         {
             Drop(body);
         }
+    }
+
+    // A bat rests in the air until he comes near. Over a hole no sword would ever reach it, and the stairs would stay shut:
+    // after three seconds there it gets up again, towards him.
+    private static void Restless(Floor floor, Living foe)
+    {
+        var body = foe.Body;
+        if (body.GameType != SpriteId.Keese || body.State != SpriteState.Active || body.AiState != 0
+            || !IsOpen(floor, body.X - floor.ToWorldX(0) + 8, body.Y - floor.ToWorldY(0) + 10))
+        {
+            foe.Rest = 0;
+            return;
+        }
+        if (++foe.Rest < 180)
+        {
+            return;
+        }
+        foe.Rest = 0;
+        var m = Game.Memory;
+        // (the game's own sixteen ways, from up round to the right)
+        double way = Math.Atan2(Game.Link.X - body.X, body.Y - Game.Link.Y - 8);
+        m.Set_sprite_A(body.Slot, (byte)((int)Math.Round(way * 8 / Math.PI) & 15));
+        m.Set_sprite_B(body.Slot, 64);
+        m.Set_sprite_ai_state(body.Slot, 1);
+        m.Set_sprite_delay_main(body.Slot, 64);
     }
 
     /// Lets a foe go down where it is: the engine's own state for it (Tower tells everybody).

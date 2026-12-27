@@ -130,6 +130,8 @@ internal static class GoalsArt
         [Goal.Key] = ["  ####    ", " #yyyo#   ", " #y##o#   ", " #y##o####", " #yooyyyyy", "  ######y#", "     #oo# ", "      ##  ", "          ", "          "],
         [Goal.Captain] = ["  ##  ##  ", " #yy##yy# ", "#ywyyyyoo#", "#yyyyyyoo#", " #dddddd# ", " #dr##rd# ", " #dddddd# ", "  #d##d#  ", "   ####   ", "          "],
         [Goal.Boss] = ["#   ##   #", "#o #yy# o#", "#yo#yy#oy#", "#yyyyyyyo#", "#yryyyyro#", "#yyyyyyoo#", " ######## ", "#ww#ww#ww#", " #  ##  # ", "          "],
+        // (a cracked stone and two feet: the crumbling field. The other tricks have their own, see TrickIcon)
+        [Goal.Trick] = ["  ##  ##  ", " #ww##ww# ", " #ww##ww# ", "  ##  ##  ", " ######## ", "#lllkllmm#", "#llkllmmd#", "#lklmkmmd#", "#mmddkddd#", " ######## "],
     };
     private static readonly string[] s_blockIcon = ["          ", " ######## ", " #wwwwwm# ", " #wllldm# ", " #wldddm# ", " #mmmmmd# ", " ######## ", "    ww    ", "  wwwwww  ", "   wwww   "];
     private static readonly string[] s_echoIcon = ["  ####    ", " #vvvv#ww ", " #v##v#ww#", " #vvvv#www", "  #vv##ww ", " #vvvv#ww ", "  ####    ", " ######## ", " #yyyyyo# ", " ######## "];
