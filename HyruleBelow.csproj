@@ -30,4 +30,9 @@
   <PropertyGroup Condition="'$(Lab)' == 'true'">
     <OutputPath>$(MSBuildProjectDirectory)\.triforge\LabMods\HyruleBelow\</OutputPath>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- the lift's bell -->
+    <None Include="Content\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
