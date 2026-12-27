@@ -1,0 +1,11 @@
+{
+  "license": "MIT",
+  "tags": [
+    "tower",
+    "roguelike",
+    "rpg",
+    "new game mode",
+    "bosses"
+  ],
+  "changes": "0.9.0 (beta)\n\n- The first version: all 100 floors, ten bosses, captains, gardens, riddles and both endings.\n- It is a beta. Only a test robot has played the high floors so far: how hard and how fair they feel needs you. Please say what was too hard, too easy or wrong."
+}
