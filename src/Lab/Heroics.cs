@@ -2,9 +2,14 @@ using Triforge.Api;
 
 namespace HyruleBelow.Lab;
 
-/// HB_XP=frame:amount,... HB_FOEBAR=frame:now:most,...
+/// HB_XP=frame:amount,... HB_FOEBAR=frame:now:most,... HB_OWNED=wide,beam
 internal sealed class Heroics : Part
 {
+    public override void Begin(bool resumed)
+    {
+        Tower.Climb.Gifts.AddRange(Lab.Text("OWNED").Split(',', StringSplitOptions.RemoveEmptyEntries));
+    }
+
     public override void Frame(Floor floor)
     {
         foreach (int[] at in Lab.List("XP").Where(at => at[0] == Tower.Frame))

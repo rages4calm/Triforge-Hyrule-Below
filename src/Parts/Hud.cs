@@ -2,15 +2,6 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// A gift as the HUD and the hero's page show it.
-internal readonly record struct GiftSign(string Title, ModImage Icon);
-
-/// For the part that has the gifts: whoever carries this name is shown by the HUD and the hero's page.
-internal interface IGiftShelf
-{
-    IReadOnlyList<GiftSign> Shelf { get; }
-}
-
 /// The HUD of a climb: the lift's display with the floor, level and experience, a captain's or boss's life at the bottom.
 internal sealed class Hud : Part
 {
@@ -28,9 +19,6 @@ internal sealed class Hud : Part
     private int _now, _most, _bossMost, _foeAge;
     private float _trail;
     private bool _byHand;
-
-    /// The gifts he has, for the row of icons; null: nobody shows any yet.
-    public static IGiftShelf Shelf => Parts.All.OfType<IGiftShelf>().FirstOrDefault();
 
     public override void Load()
     {
@@ -129,14 +117,14 @@ internal sealed class Hud : Part
         var climb = Tower.Climb;
         Game.Graphics.DrawHud(FloorPlate(), 0, Left, Top);
         Game.Graphics.DrawHud(LevelPlate(climb.Level, climb.Xp * (LevelWidth - 8) / Levels.Need(climb.Level), Tower.Part<Levels>().IsRising), 0, Left + FloorWidth, Top);
-        if (Shelf?.Shelf is { Count: > 0 } gifts)
+        // the gifts under it, six in a row
+        int k = 0;
+        foreach (var gift in GiftShelf.Of(climb))
         {
-            for (int k = 0; k < gifts.Count && k < 18; k++)
+            if (gift.Icon is { } icon && k < 18)
             {
-                if (gifts[k].Icon is { } icon)
-                {
-                    Game.Graphics.DrawHud(icon, 0, Left + k * (icon.Width + 1), Top + Height + 1);
-                }
+                Game.Graphics.DrawHud(icon, 0, Left + 2 + k % 6 * 15, Top + Height + 1 + k / 6 * 15);
+                k++;
             }
         }
         FoeBar();

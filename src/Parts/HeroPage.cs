@@ -111,25 +111,25 @@ internal sealed class HeroPage : Part
         Line(1, 3, "TO NEXT", (Levels.Need(climb.Level) - climb.Xp).ToString());
         Rule(80);
         Text("GIFTS", 10, 85, Numbers.Gold);
-        var gifts = Hud.Shelf?.Shelf ?? climb.Gifts.Select(gift => new GiftSign(gift, null)).ToList();
+        var gifts = GiftShelf.Of(climb);
         if (gifts.Count == 0)
         {
             Text("NONE YET", 10, 100, Numbers.White);
             Text("THE CAPTAINS HAVE THEM", 10, 112, Numbers.White);
         }
-        // names while they fit, else each with how often he has it
-        var kinds = gifts.GroupBy(gift => gift.Title).ToList();
-        bool two = kinds.Count > 4;
-        for (int k = 0; k < kinds.Count && k < 8; k++)
+        // three in a column, two columns when they need it
+        bool two = gifts.Count > 3;
+        for (int k = 0; k < gifts.Count && k < 6; k++)
         {
-            int x = 10 + (two && k > 3 ? 98 : 0), y = 98 + k % 4 * 13, room = two ? 11 : 23;
-            if (kinds[k].First().Icon is { } icon)
+            int x = 10 + (two && k > 2 ? 98 : 0), y = 97 + k % 3 * 16, room = two ? 11 : 23;
+            var gift = gifts[k];
+            if (gift.Icon is { } icon)
             {
                 Pixels.Lay(px, Width, icon, x, y + 5 - icon.Height / 2);
                 x += icon.Width + 3;
                 room -= (icon.Width + 10) / 8;
             }
-            string title = kinds[k].Key.ToUpperInvariant() + (kinds[k].Count() > 1 ? " " + kinds[k].Count() : "");
+            string title = gift.Title + (gift.Count > 1 ? " " + gift.Count : "");
             Text(title.Length > room ? title[..room] : title, x, y, Numbers.White);
         }
         return new ModImage(Width, Height, px);

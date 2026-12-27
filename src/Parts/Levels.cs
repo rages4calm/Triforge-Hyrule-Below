@@ -15,10 +15,10 @@ internal sealed class Levels : Part
     private int _burst = -1;
     private ModImage _word, _attack;
 
-    /// How much a normal blow does now: 10 at first, a tenth more with each level.
-    public int Attack => AttackAt(Tower.Climb.Level);
+    /// How much a normal blow does now: 10 at first, a tenth more with each level, a quarter with each better sword.
+    public int Attack => AttackAt(Tower.Climb.Level, Game.Memory.link_sword_type);
 
-    public static int AttackAt(int level) => (int)MathF.Round(10 * MathF.Pow(1.1f, level - 1));
+    public static int AttackAt(int level, int sword) => (int)MathF.Round(10 * MathF.Pow(1.1f, level - 1) * MathF.Pow(1.25f, Math.Clamp(sword, 1, 4) - 1));
 
     /// How much experience the next level needs: level 5 at about floor 11, level 25 near the roof.
     public static int Need(int level) => 10 * (level < 5 ? 4 * level + 1 : 17 + (level - 4) * 17 / 10);
