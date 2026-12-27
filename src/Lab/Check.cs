@@ -31,6 +31,16 @@ internal static class Check
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f}: stairs {storey.Down.X} over {below.Up.X}");
                 }
+                foreach (var (x, y) in storey.Torches)
+                {
+                    // (a floor tile beside a hole is an edge: no place for a torch)
+                    int cut = Enumerable.Range(0, 16).Count(k => storey.At(x - 1 + k % 4, y - 1 + k / 4) is Storey.Air or Storey.Pit);
+                    if (cut > 0)
+                    {
+                        bad++;
+                        Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): a torch at {x},{y} is cut");
+                    }
+                }
                 below = storey;
             }
         }

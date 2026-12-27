@@ -238,7 +238,8 @@ internal sealed class Switches : Part
         var foe = Game.Actors.Sprites.Where(s => s.Exists && s.IsAlive && s.Kind is ActorKind.Boss or ActorKind.Enemy).OrderBy(s => s.Kind == ActorKind.Boss ? 0 : 1).FirstOrDefault();
         if (foe != null)
         {
-            foe.Damage(Lab.Number("HARD", 8));
+            foe.PendingDamage = Lab.Number("HARD", 4);   // (as a sword's blow: it goes through all hooks)
+            foe.HitFlash = 25;
             _hits++;
         }
     }

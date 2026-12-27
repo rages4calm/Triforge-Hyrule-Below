@@ -10,7 +10,7 @@ internal sealed class Hud : Part
 
     public override void Always()
     {
-        if (!IsShown || Tower.Here == null)
+        if (!IsShown || Tower.Here == null || Tower.Part<Gifts>().IsOffering)
         {
             return;
         }

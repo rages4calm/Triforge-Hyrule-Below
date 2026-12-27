@@ -1,6 +1,131 @@
-# How Hyrule Below is built
+# How the mod is built
+
+For everybody who writes a part of it. What the game shall be is in `DESIGN.md`; this file is the contract of the code.
+
+```
+src/HyruleBelowMod.cs   the entry: nothing but Load
+src/Core/               Tower (the one shared object), Part, Parts (the list), Climb (what is saved), Rng, Engine, Machine
+src/Floors/             Floor, FloorPlan, Builder; Storey(s) = the random building; StoreyDraw = its room and picture; Platform; Yard
+src/Ride/               Trip: StairTrip (the game's stairs and pits), Journey (our own long ways)
+src/View/               Scene (one eye for every height), TowerView, LandView: pure drawing, no game in it
+src/Parts/              one file for each part of the game: this is where you work
+src/Lab/                switches, robot, checks: only in the lab build
+```
+
+`Engine.cs` is the only file that reaches past the game's public API. If Triforge changes there, the mod says so in plain words and no climb starts. Everything else uses `Triforge.Api` only (`Game.…`).
+
+## A part
+
+A part is a class in `src/Parts/` that overrides hooks of `Part`. All parts are in the list already (`Core/Parts.cs`): fill your file, make more files beside it if you like, do not touch other parts' files or the list. A part that throws is named once in the log (`PART FAILED: Foes.Ready: …`) and the climb goes on; the lab's report counts it.
+
+Parts are called in the order of the list: CheatsLock, Files, Opening, Tour, Goals, Foes, Loot, Levels, Gifts, Captain, Boss, Garden, Losing, Shadow, Outside, Numbers, Hud, HeroPage, Tunes, Voice. `End` goes backwards.
+
+| Hook | When | What it may do |
+|---|---|---|
+| `Load()` | once, as the mod loads, long before any climb | Listen to events, add a menu line, a hidden HUD part or page. **Nothing that changes the normal game.** Never here: `Story.*`, `Title/FileSelect/GameOver.Replace`, `Hud.SetPart`, `Items.Functions`, limits |
+| `Refuse(climb)` → text | a climb wants to start | Null = fine; else the reason in words for the player |
+| `Begin(resumed)` | the climb starts | Switch on the rules you need, **remember the old value** |
+| `Plan(floor)` | the floor's plan is asked for the first time (also for floors far below) | **Pure:** no `Game.…`, no `Tower.Here`. Chance only from `floor.Random("my part")`. Fill `floor.Plan` |
+| `Define(floor, room)` | before the room is given to the game, also for its picture from above | The `RoomDefinition`: sprites of the room, chests, doors, sprite graphics. At most 16 pots + blocks + torches, 16 sprites, 4 stairs |
+| `Drawn(floor)` | the game has drawn the room; nobody sees it yet | Tiles (`Game.Memory.Set_dung_bg2`), your own state for this visit |
+| `Ready(floor)` | the room is ready | Put sprites in: `Game.Enemies[id].Spawn(floor.ToWorldX(x), floor.ToWorldY(y))` |
+| `Arrive(floor, way)` | the first frame in which he can act there | The climb already knows the floor; it is saved right after |
+| `Frame(floor)` | every frame in which he can act on a floor | Your game logic. Not in menus, texts, rides |
+| `Always()` | every frame of the climb | Drawing, clocks. `Tower.Here` is null on a ride |
+| `Hit(target, blow)` | Link's blow, before it counts | Change `blow.Amount`, or `blow.Cancel = true` |
+| `Hurt(blow)` | a blow on Link, before it counts (never on a ride) | the same |
+| `Beaten(foe, floor, pushed)` | a foe is gone: by blows, or `pushed` over an edge | once for each foe |
+| `Leave(floor, way)` | the first frame in which he cannot act any more | Whatever belongs to this visit |
+| `Save(climb)` | just before the climb is written | Put in what you keep |
+| `End()` | the climb is over by **any** way: title, reset, a loaded state, walked out | Put back **everything** you switched in `Begin` |
+
+`Way`: Stairs, Hole (he stepped in), Thrown (a blow pushed him in), Lift, Loss (out of hearts), Dive (the great fall), Door (the castle's door), Load (a loaded file, a save state, the tests).
+
+The order on one staircase: `Leave` → `Drawn` → `Ready` → `Arrive` → `Frame`, `Frame` … With each frame: `Frame` of all parts, then `Always` of all parts, then the picture is drawn. So what you put into `Tower.View.Things` in `Frame` or `Always` is seen in the same frame.
 
 ## Shared calls every part may use
 
-- `Tower.Announce(string text)`: the lift's voice says this line; it goes to `Parts/Voice.cs`, which queues the lines, types them in a box of our own at the bottom, never shows two at once and waits while a text of the game is open. Lines are short and friendly, come once per tower and never in the middle of a fight.
-- `Tower.FloorShown` (int): the floor the eye is at now, in falls and rides too, for the lift's display (0 is the courtyard).
+`Tower` in a part is the one tower (`Tower.Now` elsewhere).
+
+- `Climb` (null: no climb), `Climbing`, `Here` (the floor he is on; null on a ride), `Playing` (he stands there and the player has him), `Riding`, `Trip`, `Frame` (frames since the climb began or was loaded).
+- `Height`: how high the eye is, 11.5 between two floors. `Tower.FloorShown` is the same as a whole number: the floor the eye is at now, falls and rides too, for the lift's display.
+- `Tower[12]`: any floor, 0 to 100. Its plan is there at once; `Level` (its picture) is made when it is missing (15 to 30 ms: not in a ride, ask the Builder before).
+- `Part<Levels>()`: another part. Only its public members.
+- `Held`, `Pressed`: the player's buttons. On a ride the game does not get them, you do.
+- `Ride(journey)`, `Go(floor, x, y)` (at once, without a ride), `Begin(climb, resumed)`, `End()`, `SaveSoon()` (writes at the next moment he can act; every arrival does it already), `Say(text)` (the log).
+- `Tower.Announce(string text)`: the lift's voice says a line (it goes to `Voice`). Lines are short, friendly, come once per tower and never in the middle of a fight.
+- `View.Things.Add(new(pixels, width, height, x, y, depth, 1, dark, color))`: a picture on or under the floor, in the tower's pixels, each frame anew. Depth in pixels: `View.Step` is one floor down, negative is above him.
+- `Builder.WantAll()` / `Progress` / `WantNear()`: all hundred pictures for the great fall, about 2 seconds before it.
+
+### Floor
+
+`Number` (0 = the courtyard), `Block` (0-9), `Step` (1-10), `Kind` (Rooms, Treasure 4th, Captain 5th, Boss 10th, Garden 95, Star, Cloud, Courtyard, Roof 100), `Storey` (the building as tiles: `M`, `Up`, `Down`, `Chests`, `Pots`, `Torches`), `Room`, `Plan`, `Record`, `IsGarden`, `Entry` (where he comes in), `LinkAt`.
+
+- `Plan` (`FloorPlan`): `Goal` (Open, Foes, Captain, Boss, Switch, Lamps, Key), `Places` (good places for foes), `Foes` (kind, place, elite), `Loot` (what, place). The parts fill it in `Plan(floor)`.
+- `Record` (`FloorRecord`, saved): `Seen`, `Open`, `Beaten` and `Taken` (one bit for each entry of the plan's lists, same order), `Wounds`, `Waiting` (foes that fell down here), `Notes`.
+- `Stand(x, y)`, `NearestStand(x, y)`, `StandTile(tx, ty)`: can Link stand there?
+- `Tile(tile, behavior)`: what a tile does, now and at every later visit; null puts back the room's own. `OpenStairs(up, open)`: shuts a staircase like a wall. What is *seen* of both is yours.
+- `Break(x, y)`, `Rise(x, y, after)`, `Grow(x, y)`: only on platforms: a square of 32 x 32 falls out, comes back, the garden grows (and `Record.Open` is set).
+- `Random("my part")`: this floor's own random numbers for you. The same tower always gives the same, whatever other parts take.
+
+### Climb
+
+Saved as JSON in the game file: `Version`, `Rules`, `Name`, `Seed`, `Floor`, `Highest`, `Garden`, `Level`, `Xp`, `Gifts`, `Floors`, `Purse`, `Frames`, `Falls`, `Losses`, `Foes`, `Helped`, `Link`, `Counter` and `Notes`. Keep your own numbers in `Climb.Notes["mypart.what"]` or `floor.Record.Notes["mypart.what"]`: no new property needed.
+
+### Journey
+
+```csharp
+Tower.Ride(new Journey(30, Way.Lift)
+{
+    Place = (240, 300),        // where he stands at the end; null: the floor's Entry
+    Frames = 180,              // 0: by the distance
+    Heights = [(0, 12), (40, 12), (180, 30)],   // or null: slowly off, fast, softly there
+    Beside = false,            // true: over the edge and along the outer wall (balcony, great fall)
+    Tumble = false,            // true: Link is seen in the air
+    AllFloors = false,         // true: every floor deep down (Builder.WantAll before)
+    Each = j => { },           // every frame: j.Frame, j.Part, j.Height, j.LinkAt
+    Done = () => { },          // once, when he stands there
+});
+```
+
+Everybody stands still, nothing hurts him, no menu opens. The room is entered unseen 46 frames before the end. False when he is on a way already.
+
+## Places
+
+- **Tile**: 0-4095 = `y * 64 + x`, 8 x 8 pixels. The storey's map `M`, `Tile(...)`.
+- **Room pixel**: 0-511 from the room's left upper corner. Everything in `Floor`, `FloorPlan`, `FloorRecord`, `Journey.Place`. For Link it is his body's left upper corner (`Game.Link.X/Y`); his feet's box begins 8 pixels lower.
+- **World pixel**: what the game uses. `floor.ToWorldX(x)`, `floor.ToWorldY(y)`.
+- **Tower pixel**: a room pixel plus `floor.OffX`, `floor.OffY`. All floors lie over each other (0, 0); only the courtyard's room is somewhere else (0, 190). `View.CamX/CamY`, `View.Things`, `Journey.LinkAt`.
+- **Screen**: `Game.Graphics.DrawHud`, `DrawScreenInFront`: the game's 256 x 224, x from about -85 to 341 in the wide picture.
+
+Colours of pictures are `0xAABBGGRR`.
+
+## Rules of the house
+
+- What is outside (hour, weather, season) is only in the view, never in a room.
+- No picture, sound or text of the game in the repository, not even changed: make it at run time from the player's own game (`Game.Sprites[..].Pictures`, `Game.Link.Picture()`, tiles).
+- What you allocate each frame costs: keep `ModImage`s you draw again.
+- Texts for players are short and plain.
+- Do not call `Rooms.Enter` yourself: `Go` or `Ride`.
+- The game's own dungeons, bosses' rewards and story stay out: `Boss` shows how a boss ends without them.
+
+## Build and test
+
+In a worktree of your own (the game's files are taken from the main folder by themselves):
+
+```
+git worktree add ../tower/w_NAME -b part-NAME build     # from the main folder, once
+bash tools/build.sh                                      # the mod
+bash tools/build.sh lab                                  # with switches and robot, into .triforge/LabMods
+bash tools/lab.sh NAME 600 --HB_SEED=2 --HB_FLOOR=7 "--SHOT=100;300"     # runs/NAME/shots/f100.png ...
+```
+
+The lab is the game without window and sound; it starts a climb by itself. All switches are in `tools/README.md`; add your own in `src/Lab/` (a file of your own with its own `Part`, added in `Lab.Load`), never in a part. `HB_REPORT=n` says times, failures and counts at frame n; `HB_END=n` ends the climb there and compares the game's rules with before; `HB_ROBOT=1 HB_TOP=100` climbs the tower.
+
+## What stands, what is a stub
+
+Whole: the hundred floors, stairs, pits, journeys, view, weather and hour outside (`Outside`), the cheats' lock (`CheatsLock`), the shadow's walk (`Shadow`), falling and rising squares and the garden's growth (`Platform`), a boss's end (`Boss`), numbers and life bars (`Numbers`), experience and level burst (`Levels`).
+
+Begun: `Losing` (the fall; not yet the purse on the floor), `Tour` (star floor and cloud bridge; not yet the tour), `Tunes` (a tune for each block), `Hud` (level and bar), `Foes` (puts in `Plan.Foes`, who fell down waits below; nobody fills the plan yet), `Gifts` (three cards to choose from; no gift does anything), `Files` (one copy of the climb), `Opening` (only the castle's door to floor 1), `Voice` (keeps the last line).
+
+Empty: `Goals` (all stairs are open), `Loot`, `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.

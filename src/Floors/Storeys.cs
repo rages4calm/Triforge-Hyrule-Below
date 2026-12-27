@@ -25,7 +25,7 @@ internal static class Storeys
 
     public static Storey Make(ulong seed, int floor, string[] looks)
     {
-        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) return kind == "star" ? StarFloor(p) : Clouds(p); if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
+        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
         if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) return Arena(p);
         for (int t = 0; ; t++) { var s = Try(seed, floor, p, t); if (s != null && s.Whole(out _)) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
     }
@@ -50,7 +50,7 @@ internal static class Storeys
         for (int k = 0; k < 7; k++) Stamp(1992, 1872, 32, 32, 240, y0 + k * 32); Stamp(1872, 1840, 64, 80, 224, y0 + 64, 48, 48);                                    // the way, and the great tree where the boss fell
         foreach (int y in new[] { 12, 148 }) Both(1960, 1936, 24, 48, 184, y0 + y, 24, 48); for (int k = 0; k < 6; k++) Both(1872, 1936, 16, 24, 120, y0 + 12 + k * 34, 16, 16);
         foreach (int y in new[] { 92, 124 }) Both(2112, 1936, 32, 32, 152, y0 + y, 32, 32); foreach (var (x, y) in new[] { (150, 20), (194, 112), (150, 176), (212, 200), (176, 72) }) Both(1888, 1920, 24, 16, x, y0 + y);
-        foreach (int y in new[] { Top + 18, Top + 48 }) foreach (int x in new[] { 12, 50 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
+        foreach (int y in new[] { Top + 19, Top + 47 }) foreach (int x in new[] { 13, 49 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((y + k / 2) * 64 + x + k % 2); } s.Ledge(); return s;
     }
 
     // floors 5, 15 ...: a gatehouse with the two stairs, and before it a platform under the open sky: the place of a boss

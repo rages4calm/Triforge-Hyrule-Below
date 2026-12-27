@@ -1,33 +1,41 @@
 # Test tools
 
-The tower is developed with a small "lab": the game's own code, run without a window, a sound or a graphics card. A climb of 100 floors takes about 20 seconds in it.
+The tower is developed with a small "lab": the game's own code, run without a window, a sound or a graphics card, about four times as fast as the game.
 
 ```
-dotnet build HyruleBelow.csproj -c Release
-dotnet build tools/lab/Lab.csproj -c Release
-bash tools/lab.sh fall 760 --TP_RUN=Rise --TP_SEED=2 --TP_DIVE=120 --TP_DIVEFOR=600 "--SHOT=300;500;700"
-bash tools/climb.sh day 2 "--TP_SKY=0:14:0:0:1"
+bash tools/build.sh lab
+dotnet build tools/lab/Lab.csproj -c Release        (once: the runner)
+bash tools/lab.sh fall 760 --HB_SEED=2 --HB_FLOOR=37 --HB_LOSE=100 "--SHOT=130;200;300"
+bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 ```
 
-(The first build asks where Triforge is, or takes `-p:TriforgeGame=FOLDER`. In the scripts `/` paths are for Git Bash.)
+(The first build asks where Triforge is, or takes `ARGS="-p:TriforgeGame=FOLDER"`. The scripts are for Git Bash.) A climb starts by itself. Pictures are in `runs/NAME/shots`, the log in `runs/NAME/Mods/mods.log`. These switches are only in the lab build; frames are the climb's own, places are room pixels.
 
-The same arguments work in the real game.
-
-| Argument | What it does |
+| Switch | What it does |
 |---|---|
-| `TP_RUN=Rise` | starts the climb (`Check`: calculates many floors and looks for a way; `Gallery`: pictures of floors) |
-| `TP_SEED=n` | which tower |
-| `TP_FLOOR=n` | the floor to start on |
-| `TP_ROBOT=1`, `TP_FALLS=n` | a robot walks to every staircase, and jumps into a hole every n floors |
-| `TP_JUMP=frame:floor:x:y,...` | puts Link on a floor (16-pixel steps; x = -1: the best view point) |
-| `TP_SKY=frame:hour:weather:snow:season,...` | weather 0 clear, 1 cloudy, 2 rain, 3 storm, 4 snow, 5 fog, 6 blizzard; season 0 spring to 3 winter. Without it the world's own clock and weather are used |
-| `TP_PLAN=frame:floor:night:dusk:dark,...` | the light by hand; dark 1 = the Dark World |
-| `TP_DIVE=frame`, `TP_DIVEFOR=frames` | the great fall past all floors |
-| `TP_FIX=floor:star` or `floor:cloud` | makes that floor a star floor or a cloud floor |
-| `TP_CLOUD=frame:frames` | rings the bell of a cloud floor |
-| `TP_ROOF=1`, `TP_BOSS=id:x:y`, `TP_HIT=frame:every`, `TP_BREAK=frame:x:y,...` | an open platform, a boss on it, blows by the script, squares that break away |
-| `TP_FOES=id`, `TP_FIGHT=frame:id:x:y,...`, `TP_RPG=1` | enemies; numbers, life bars, experience and levels |
-| `TP_LAST=1` | out of hearts: the fall to the last garden |
-| `TP_GHOST=1` | somebody one floor below does what you did there |
-| `TP_HOLD=from:to:buttons,...` | holds buttons (Up 16, Down 32, Left 64, Right 128, B 1, A 256) |
-| `TP_THREADS=n` | how many threads draw the view |
+| `HB_SEED=n`, `HB_FLOOR=n`, `HB_GARDEN=n`, `HB_LEVEL=n` | which tower, and where the climb begins |
+| `HB_BEGIN=0` | no climb by itself |
+| `HB_ROBOT=1`, `HB_FALLS=n`, `HB_TOP=n` | a robot walks to every staircase, jumps into a hole once on every n-th floor, is finished on floor n |
+| `HB_JUMP=frame:floor[:x:y],...` | onto a floor at once; x = -1: the place with the best view |
+| `HB_RIDE=frame:floor:frames:how,...` | a journey: how 0 straight through the floors, 1 along the outer wall, 2 unseen like the lift |
+| `HB_WANTALL=frame` | makes all hundred pictures (before a great fall) |
+| `HB_LOSE=frame` | out of hearts |
+| `HB_HOLD=from:to:buttons,...` | holds buttons (B 1, Y 2, Select 4, Start 8, Up 16, Down 32, Left 64, Right 128, A 256, X 512, L 1024, R 2048) |
+| `HB_SKY=frame:hour:weather:snow:season,...` | the world's clock and weather: 0 clear, 1 cloudy, 2 rain, 3 storm, 4 snow, 5 fog, 6 blizzard; snow 0-100; season 0 spring to 3 winter |
+| `HB_LIGHT=frame:night:dusk:dark,...` | the light by hand, 0-100 each; dark 100 = the Dark World. Clouds are the same in every run |
+| `HB_FOES=4B,24` | these kinds on every place for foes |
+| `HB_SPAWN=frame:kind:x:y,...` | a foe |
+| `HB_BOSS=09:16:20`, `HB_BOSSROOM=n` | a boss in the room of the 5th and 10th floors (16-pixel steps), with the sprite graphics of that room of the game |
+| `HB_HIT=frame:every`, `HB_HARD=n` | blows on the boss (or the first foe) |
+| `HB_FIGHT=1` | the robot fights |
+| `HB_HEARTS=n` | keeps so many hearts |
+| `HB_BREAK=frame:x:y,...`, `HB_RISE=...`, `HB_BLOOM=frame:x:y` | squares of a platform fall, come back; the garden grows |
+| `HB_FIX=53:star,54:cloud` | makes these floors a star's or a cloud's |
+| `HB_STAR=frame`, `HB_CLOUD=frame:frames` | the star is stepped on; the cloud's bell |
+| `HB_CARDS=frame`, `HB_MOVES=1` | three gifts to choose from; records Link's moves for their pictures (frames 60-372, before the cards) |
+| `HB_SHADOW=n`, `HB_BEHIND=n` | from which floor on he is seen, how many frames behind |
+| `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |
+| `HB_TELL=1` (or 2) | every arrival (every step of the game) in the log |
+| `HB_REPORT=frame` | times, counts, failures (also every 5000 frames) |
+| `HB_END=frame` | ends the climb and compares the game with before it |
+| `HB_CHECK=n` | n towers as pure logic: is every floor whole? |

@@ -7,7 +7,7 @@ namespace HyruleBelow;
 internal sealed class Climb
 {
     /// The name of its place in the mod's data of a game file.
-    public const string Key = "climb";
+    public const string Key = "tower";
 
     /// The rules the towers are made by now. Raised when the same name would give another tower than before.
     public const int NewestRules = 1;
