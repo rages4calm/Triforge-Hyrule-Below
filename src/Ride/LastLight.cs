@@ -26,11 +26,19 @@ internal sealed class LastLight : Trip
     private float _camX, _camY;
     private int _lx, _ly, _t, _held;
     private bool _skips;
+    private readonly bool _again;   // he has won already: only the light, and nobody is there
 
     /// x, y: where he is, room pixels; look: what he shows (Link's own picture, flip: mirrored).
     public LastLight(float x, float y, ActorPicture look, bool flip)
     {
         (_x, _y, _last, _flip) = (x, y, look, flip);
+        Way = Way.Door;
+    }
+
+    /// He comes back to a roof that is his.
+    public LastLight()
+    {
+        (_again, _t) = (true, White - 60);
         Way = Way.Door;
     }
 
@@ -68,6 +76,10 @@ internal sealed class LastLight : Trip
             }
             _t = Over - 30;
             _bits.Clear();
+        }
+        if (_again && _t > White + 112 && _t < Over - 30)
+        {
+            _t = Over - 30;
         }
         if (_t >= Over - 3 && !_looks.IsReady)
         {
@@ -133,7 +145,7 @@ internal sealed class LastLight : Trip
         Tower.Part<Outside>().Instead = (.06f * (1 - day), .8f - .35f * Scene.Smooth((_t - White) / 200f), 0);
 
         var cast = new List<(float Y, Action Draw)> { (_ly, () => Link(view)) };
-        if (_t < Breaks)
+        if (_t < Breaks && !_again)
         {
             cast.Add((_y, () => He(view)));
         }
@@ -152,7 +164,7 @@ internal sealed class LastLight : Trip
     {
         // he looks at the other one, and in the end over the land
         float dx = _x - _lx, dy = _y - _ly;
-        var way = _t > Alone ? Facing.Down : Math.Abs(dx) > Math.Abs(dy) ? dx < 0 ? Facing.Left : Facing.Right : dy < 0 ? Facing.Up : Facing.Down;
+        var way = _t > Alone || _again ? Facing.Down : Math.Abs(dx) > Math.Abs(dy) ? dx < 0 ? Facing.Left : Facing.Right : dy < 0 ? Facing.Up : Facing.Down;
         var look = _t > 24 && _looks.IsReady ? _looks[BodyPose.Walking, 0, way] : _first;
         if (look == null)
         {

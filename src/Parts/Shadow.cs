@@ -54,7 +54,7 @@ internal sealed class Shadow : Part
             trail.Add(new Step(x, y, _look));
         }
         _at++;
-        if (floor.Number < From || !_trails.TryGetValue(floor.Number - 1, out var below) || below.Count < 30)
+        if (floor.Number < From || floor.Number > 90 || !_trails.TryGetValue(floor.Number - 1, out var below) || below.Count < 30)
         {
             return;
         }

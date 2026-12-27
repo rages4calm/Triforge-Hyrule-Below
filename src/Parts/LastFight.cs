@@ -119,7 +119,7 @@ internal sealed partial class LastFight : Part
     public override void Arrive(Floor floor, Way way)
     {
         Forget();
-        if (floor.Number != 100 || floor.Record.Open || floor.Platform == null)
+        if (floor.Number != 100 || floor.Record.Open || floor.Record.Wounds >= All || floor.Platform == null || Tower.Stage)
         {
             return;
         }

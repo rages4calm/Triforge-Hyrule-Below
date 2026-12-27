@@ -66,6 +66,10 @@ internal sealed class LastMorning : Part
             Tower.Builder.WantAll();
             Opening.OpenAir(floor);
         }
+        else if (!Tower.Stage && floor.Number == 100 && (floor.Record.Open || floor.Record.Wounds >= LastFight.All))
+        {
+            Tower.Ride(new LastLight());   // (won already: the same morning again)
+        }
         else if (IsOn && way == Way.Dive)
         {
             Tower.Builder.WantNear();
