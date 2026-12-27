@@ -176,7 +176,7 @@ internal sealed class FirstEnding : Part
                     {
                         break;
                     }
-                    Tower.Part<Tunes>().Instead = MusicTrack.DarkWorld;       // (the old one fades out while the ground shakes)
+                    Tower.Part<Tunes>().Instead = MusicTrack.DarkWorldDungeon;       // (the old one fades out while the ground shakes)
                     Game.Sound.PlayEffect(SoundEffect.AgahnimSpell);
                 }
                 break;

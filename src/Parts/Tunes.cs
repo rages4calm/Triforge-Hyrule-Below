@@ -9,11 +9,15 @@ internal sealed class Tunes : Part
     private const int Fade = 40;   // frames from the fade's command to the next tune
     private const int Once = 300;
 
+    // The game keeps one set of songs in its sound chip at a time, and in a room that is the set for rooms: 0x10 to 0x1f.
+    // Any other song is not there. Its player then follows an empty address, and can go on for ever: the whole game stands.
     private static readonly MusicTrack[] s_blocks =
     [
-        MusicTrack.HyruleCastle, MusicTrack.LightWorldDungeon, MusicTrack.DeathMountain, MusicTrack.LostWoods, MusicTrack.Cave,
-        MusicTrack.DarkWorld, MusicTrack.SecretWay, MusicTrack.CrystalMaiden, MusicTrack.DarkWorldDungeon, MusicTrack.Pyramid,
+        MusicTrack.HyruleCastle, MusicTrack.LightWorldDungeon, MusicTrack.FortuneTeller, MusicTrack.Sanctuary, MusicTrack.Cave,
+        MusicTrack.DarkWorldDungeon, MusicTrack.CrystalMaiden, MusicTrack.LightWorldDungeon, MusicTrack.Pyramid, MusicTrack.HyruleCastle,
     ];
+
+    private static bool IsForRooms(MusicTrack track) => (int)track is >= 0x10 and <= 0x1f;
 
     private MusicTrack _before, _playing, _next;
     private int _wait, _once;
@@ -97,12 +101,13 @@ internal sealed class Tunes : Part
 
     public override void End()
     {
+        Engine.SongsForRooms(onlyAfterTheEnd: true);
         if (Game.Memory.queued_music_control == 0)
         {
             Game.Memory.queued_music_control = _queued;
         }
         // where he goes the game mostly asks for a tune itself; if it does not, the one from before comes back
-        if (_before != MusicTrack.None && _playing != MusicTrack.None && Game.Sound.LastMusic == _playing && _before != _playing)
+        if (_before != MusicTrack.None && IsForRooms(_before) && _playing != MusicTrack.None && Game.Sound.LastMusic == _playing && _before != _playing)
         {
             Game.Sound.PlayMusic(_before);
         }
@@ -120,8 +125,14 @@ internal sealed class Tunes : Part
         _playing = _next == MusicTrack.None ? Want() : _next;
         _next = _playing;
         _wait = 0;
+        if (_playing != MusicTrack.None && !IsForRooms(_playing))
+        {
+            Tower.Say($"no such song in a room: {_playing}");
+            _playing = _next = MusicTrack.HyruleCastle;
+        }
         if (_playing != MusicTrack.None)
         {
+            Engine.SongsForRooms();
             Game.Sound.PlayMusic(_playing);
         }
     }
@@ -131,7 +142,7 @@ internal sealed class Tunes : Part
     {
         if (Tower.Trip is Journey { Way: Way.Dive })
         {
-            return MusicTrack.Prologue;
+            return MusicTrack.HyruleCastle;
         }
         if ((Tower.Here ?? Tower.Trip?.To) is not { } floor)
         {
@@ -143,7 +154,7 @@ internal sealed class Tunes : Part
         }
         if (floor.Number == 0)
         {
-            return MusicTrack.LightWorld;
+            return MusicTrack.HyruleCastle;
         }
         if (floor.Kind == FloorKind.Roof && Tower.Here == null)
         {
@@ -155,7 +166,7 @@ internal sealed class Tunes : Part
         }
         if (floor.Kind is FloorKind.Captain or FloorKind.Boss or FloorKind.Roof && !floor.Record.Open)
         {
-            return floor.Kind switch { FloorKind.Captain => MusicTrack.Soldiers, FloorKind.Roof => MusicTrack.GanonFight, _ => MusicTrack.Boss };
+            return floor.Kind switch { FloorKind.Captain => MusicTrack.ZeldaRescue, FloorKind.Roof => MusicTrack.GanonFight, _ => MusicTrack.Boss };
         }
         return s_blocks[floor.Block];
     }

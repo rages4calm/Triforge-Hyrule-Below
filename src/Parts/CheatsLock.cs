@@ -9,7 +9,7 @@ namespace HyruleBelow;
 /// on the first frame of a climb.
 internal sealed class CheatsLock : Part
 {
-    private const string Update = "Please update the Cheats mod, or take it out: cheats do not work in the tower.";
+    private const string Update = "Please turn the Cheats mod off first: cheats do not work in the tower.";
 
     private bool? _old;
 

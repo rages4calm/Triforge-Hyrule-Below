@@ -55,6 +55,17 @@ internal static class Engine
         return method.CreateDelegate<T>(target);
     }
 
+    private static bool s_songsOfTheEnd;
+
+    /// The songs for rooms are loaded, as the game itself does it when he comes in from outside.
+    public static void SongsForRooms(bool onlyAfterTheEnd = false)
+    {
+        if ((s_songsOfTheEnd || !onlyAfterTheEnd && Game.Memory.flag_which_music_type == 0) && SongsOfTheEnd(false))
+        {
+            Game.Memory.flag_which_music_type = 1;
+        }
+    }
+
     /// The songs of the end instead of those for rooms (only one of the game's sets sounds at a time), or the rooms' again.
     /// False: this Triforge has no such call.
     public static bool SongsOfTheEnd(bool on)
@@ -63,6 +74,7 @@ internal static class Engine
         {
             var load = Type.GetType("Triforge.ZeldaGame.Misc, Triforge.Game")?.GetMethod(on ? "LoadCreditsSongs" : "LoadDungeonSongs", Any);
             load?.Invoke(null, null);
+            s_songsOfTheEnd = on && load != null;
             return load != null;
         }
         catch (Exception e)
