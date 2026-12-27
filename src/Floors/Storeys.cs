@@ -26,7 +26,7 @@ internal static partial class Storeys
     public static Storey Make(ulong seed, int floor, string[] looks)
     {
         int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
-        if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) return Arena(p);
+        if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) return Arena(p, false, floor == 5 ? 0 : (int)((seed + (ulong)section) % 3));   // (the first captain has the plain one)
         int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, t < 20 ? card : t % 6); if (s != null && s.Whole(out _) && s.Pockets() == 0 && s.Foes.RemoveAll(k => !s.Reached[k.Y * 64 + k.X]) >= 0 && s.Foes.Count >= 3) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
     }
 
@@ -54,9 +54,9 @@ internal static partial class Storeys
     }
 
     // floors 5, 15 ...: a gatehouse with the two stairs, and before it a platform under the open sky: the place of a boss
-    static Storey Arena(Section p, bool roof = false)   // (floor 100 is the roof: no stairs up)
+    static Storey Arena(Section p, bool roof = false, int form = 0)   // (floor 100 is the roof: no stairs up)
     {
-        var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 10).Way(28, Top + 14, 8, 4).Open(14, Top + 18, 36, 30).Walls(); if (roof) { s.StairsDown(p.B, Top); s.Up = s.Down; } else { s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); } foreach (int y in new[] { Top + 20, Top + 44 }) foreach (int x in new[] { 16, 46 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
+        var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 10).Way(28, Top + 14, 8, 4); int lx = 16, ly = 20; if (form == 1) { s.Open(20, Top + 18, 24, 30).Open(14, Top + 24, 36, 18); lx = 22; } else if (form == 2) { s.Open(22, Top + 18, 20, 30).Open(16, Top + 21, 32, 24).Open(11, Top + 25, 42, 16); lx = 19; ly = 23; } else s.Open(14, Top + 18, 36, 30); s.Walls(); if (roof) { s.StairsDown(p.B, Top); s.Up = s.Down; } else { s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); } foreach (int y in new[] { Top + ly, Top + 64 - ly }) foreach (int x in new[] { lx, 62 - lx }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
     }
 
     public static readonly Dictionary<int, string> Fixed = new();
