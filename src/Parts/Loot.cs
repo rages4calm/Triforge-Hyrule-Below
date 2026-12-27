@@ -20,6 +20,7 @@ internal sealed class Loot : Part
     private LegChest _legs;
     private string _say;
     private int _sayAt;
+    private Floor _opened;   // its picture from above still shows a closed chest
 
     /// How many chests of this floor he has not opened yet (the drop chest counts).
     public int Left(Floor floor) => Enumerable.Range(0, floor.Plan.Loot.Count).Count(i => floor.Plan.Loot[i].What.StartsWith(Mark) && (floor.Record.Taken >> i & 1) == 0);
@@ -39,6 +40,7 @@ internal sealed class Loot : Part
     {
         _extra.Clear();
         _say = null;
+        _opened = null;
     }
 
     public override void End() => _say = null;
@@ -128,6 +130,28 @@ internal sealed class Loot : Part
         }
     }
 
+    /// The same for the picture from above: opened chests are open there too, the great one is great.
+    public void Seen(Floor floor, ushort[] tiles)
+    {
+        int first = First(floor);
+        var storey = floor.Storey;
+        for (int i = 0; i < storey.Chests.Count + storey.Finds.Count; i++)
+        {
+            var (x, y, what) = i < storey.Chests.Count ? (storey.Chests[i].X, storey.Chests[i].Y, "") : storey.Finds[i - storey.Chests.Count];
+            bool open = (floor.Record.Taken >> first + i & 1) != 0, great = what == "great";
+            if (!open && !great)
+            {
+                continue;
+            }
+            var table = Game.Data.Assets.Get("kPredefinedTileData");
+            int w = great ? 4 : 2, h = great ? 3 : 2, from = !great ? 0x14a4 : open ? 0x14c4 : 0x14ac;
+            for (int k = 0; k < w * h; k++)
+            {
+                tiles[(y + k % h) * 64 + x + k / h] = BitConverter.ToUInt16(table, from + k * 2);
+            }
+        }
+    }
+
     // tiles of the game's own table, column by column; now: also onto the screen while he stands there
     private static void Paint(int x, int y, int w, int h, int from, byte kind, bool now = false)
     {
@@ -175,6 +199,7 @@ internal sealed class Loot : Part
             return;   // (somebody else's chest)
         }
         floor.Record.Taken |= 1ul << i;
+        _opened = floor;
         if (own >= 0 && own < storey.Finds.Count && storey.Finds[own].What == "great")
         {
             Paint(storey.Finds[own].X, storey.Finds[own].Y, 4, 3, 0x14c4, 0x27, true);
@@ -385,6 +410,18 @@ internal sealed class Loot : Part
                 Tower.Climb.Notes["loot.hint" + floor.Block] = 1;
                 Tower.Announce("A chest right below this hole. There is no other way to it. Just saying.");
             }
+        }
+    }
+
+    public override void Arrive(Floor floor, Way way)
+    {
+        if (_opened != null && _opened != floor)
+        {
+            if (_opened.Platform == null)
+            {
+                _opened.ForgetPicture();   // the builder makes a new one
+            }
+            _opened = null;
         }
     }
 

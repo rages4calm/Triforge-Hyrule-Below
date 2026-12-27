@@ -128,4 +128,6 @@ Whole: the hundred floors, stairs, pits, journeys, view, weather and hour outsid
 
 Begun: `Losing` (the fall; not yet the purse on the floor), `Tour` (star floor and cloud bridge; not yet the tour), `Tunes` (a tune for each block), `Hud` (level and bar), `Foes` (puts in `Plan.Foes`, who fell down waits below; nobody fills the plan yet), `Gifts` (three cards to choose from; no gift does anything), `Files` (one copy of the climb), `Opening` (only the castle's door to floor 1), `Voice` (keeps the last line).
 
-Empty: `Goals` (all stairs are open), `Loot`, `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.
+`Loot` is whole for the demo: a chest's content is in `Plan.Loot` as `chest.WHAT` (same order as `Storey.Chests`, then `Storey.Finds`: the great chest and the drop chest; `Whole()` does not ask for those), `Loot.Left(floor)` counts what he has not opened, `Floor.Landing` is where a fall ends (the drop chest's island catches him).
+
+Empty: `Goals` (all stairs are open), `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.

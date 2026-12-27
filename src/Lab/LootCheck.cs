@@ -3,7 +3,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// HB_LOOT=n: says where the special chests of this tower are, and checks n towers: has every block its drop chest, every
-/// treasure floor its great chest? HB_OWN=frame:floor puts him under the drop's hole edge; HB_LOOTGO=frame:what jumps there.
+/// treasure floor its great chest? HB_LOOTGO=frame:what jumps to it.
 internal sealed class LootCheck : Part
 {
     public override void Begin(bool resumed)
