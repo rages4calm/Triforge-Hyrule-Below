@@ -53,6 +53,8 @@ internal sealed class Wind : Part
 
     /// For the robot: the ball's cell while it lies still, and the plates that are done.
     public (int X, int Y)? BallCell => _floor?.Storey.IsRiddle == true && _ball == Ball.Rests && _gust == 0 && _pause == 0 ? _cell : null;
+    /// The riddle: where the weathercock points, and for how many frames the gust it called has blown (0: none).
+    public ((int X, int Y) Way, int Age) Called => (_way, _gust);
     public bool IsDone(int plate) => plate < _pressed.Length && _pressed[plate];
 
     private static bool Is(Floor floor) => floor.Storey.Winds.Count > 0;

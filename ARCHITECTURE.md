@@ -164,7 +164,7 @@ The steps of a block: 1 meet the trick, 2 use it, 3 trick and foes, 4 treasure (
 
 | Floor | Who | Files |
 |---|---|---|
-| 10 | Moldorm, led by the game's own code | `BossFight.Moldorm.cs` |
+| 10, 30 | Moldorm, led by the game's own code | `BossFight.Moldorm.cs` |
 | 20, 40 | Lanmolas, Helmasaur King, led and drawn by us | `BossFight.Lanmolas.cs`, `BossFight.Helmasaur.cs`, `BossArt.cs` |
 | 50 | Agahnim: three of the game's sprites led by us; only his own light sent back counts | `BossFight.Agahnim.cs`, `BossFight.AgahnimArt.cs` |
 | 60, 80 | Arrghus (puffs, leaps that break squares, a slide), Kholdstare (one, two, then three eyes; falling ice turns tiles to the game's own ice, `Thaw` puts them back) | `BossFight.Arrghus.cs`, `BossFight.Kholdstare.cs`, `BossFight.KholdstareIce.cs`, `BossBig.cs` |

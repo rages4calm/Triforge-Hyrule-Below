@@ -49,7 +49,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 - The roof, the fall past all hundred floors, and the castle lawn.
 - 100 random floors, with foes that fit them, chests, pots and treasure floors.
 - Four tricks of the floor (crumbling stone, stars, clouds, wind), each with its own riddle, and three riddles between two floors.
-- Captains on every 5th floor. Bosses: Moldorm, Lanmolas, Helmasaur King, Agahnim, Arrghus, Blind, Kholdstare, Vitreous, and somebody on the roof.
+- Captains on every 5th floor. Bosses: Moldorm (on floors 10 and 30), Lanmolas, Helmasaur King, Agahnim, Arrghus, Blind, Kholdstare, Vitreous, and somebody on the roof.
 - Levels, one gift of three after a boss, gardens with a bed, a shop and a lift, and the hero's page (hold Select).
 - Two endings, one halfway and one at the top.
 - The climb is saved at every floor. Save states work too.

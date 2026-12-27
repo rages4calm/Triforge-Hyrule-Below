@@ -11,7 +11,9 @@ internal static partial class Guides
         var s = floor.Storey;
         if (wind.BallCell is not { } ball)
         {
-            return 0;
+            // (he must not stand in the ball's way: a few steps aside, as anybody would)
+            var (called, age) = wind.Called;
+            return age is > 4 and < 34 ? (int)(called.X != 0 ? Buttons.Down : Buttons.Right) : 0;
         }
         (int X, int Y)? next = null;
         for (int k = 0; k < s.Plates.Count && next == null; k++)
