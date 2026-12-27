@@ -10,7 +10,7 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ## Install
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-0.10.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-0.11.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
@@ -27,7 +27,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **A garden grows where the boss died.** That is the rest area: a bed, a shop, upgrades.
 - **An RPG.** Damage numbers, life bars, levels, treasure, 21 things to find in the big chests, and one gift of three after every boss. A gift taken again gets stronger.
 - **Some of it stays for ever.** Free the four people in their cages and they help in every garden from then on. Blue treasures are yours again at the start of every later climb. The hero's page keeps your best height and time.
-- **Three ways to play.** Climb is the real thing. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift.
+- **Four ways to play.** Climb is the real thing. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift.
 - **Losing costs a fall and your purse,** not your level.
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
 - **Outside the day goes on.** With the Living World mod its day, night, weather and seasons are over the land, never in the rooms.
