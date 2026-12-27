@@ -171,6 +171,10 @@ internal sealed class Duel : Part
         switch (floor.Plan.Goal)
         {
             case Goal.Lamps:
+                if (set.Fire && goals.Flame == 0)
+                {
+                    return Hunt(floor, set.Lamps[0].X * 8 + 8, set.Lamps[0].Y * 8 + 8, false);
+                }
                 for (int k = 0; k < set.Lamps.Count; k++)
                 {
                     int i = set.Order != null ? set.Order[k] : k;

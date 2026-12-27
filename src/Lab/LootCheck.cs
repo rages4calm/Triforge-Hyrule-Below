@@ -8,6 +8,19 @@ internal sealed class LootCheck : Part
 {
     public override void Begin(bool resumed)
     {
+        // HB_FREED=1: all the captives are free; HB_BLUE=jar,lamp: blue treasures he has; HB_MODE=1 Walk, 2 One Breath
+        if (Lab.Has("FREED"))
+        {
+            Tower.Context.Settings.Set("keep.people", "fletcher,banker,priest,trader");
+        }
+        if (Lab.Has("BLUE"))
+        {
+            Tower.Context.Settings.Set("keep.blue", Lab.Text("BLUE"));
+        }
+        if (Lab.Has("MODE"))
+        {
+            Modes.Set(Tower.Climb, (Mode)Lab.Number("MODE", 0));
+        }
         int towers = Lab.Number("LOOT", 0);
         if (towers == 0)
         {
@@ -73,6 +86,14 @@ internal sealed class LootCheck : Part
             else if (w[1] == "drop" && drop.Low > 0)
             {
                 Tower.Go(drop.Low, (drop.X + drop.W / 2 - 1) * 8, (drop.Y + 3) * 8);
+            }
+            else if (w[1] == "cage")
+            {
+                Tower.Say("cage: " + (here.Plan.Loot.Find(l => l.What == "captive") is { } cage ? $"{cage.X},{cage.Y}" : "NONE"));
+                if (here.Plan.Loot.Find(l => l.What == "captive") is { } it)
+                {
+                    Tower.Go(here.Number, it.X, it.Y + 16);
+                }
             }
             else if (w[1] == "great")
             {

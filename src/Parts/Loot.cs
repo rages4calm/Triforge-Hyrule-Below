@@ -48,8 +48,9 @@ internal sealed class Loot : Part
         for (int i = 0; i < storey.Chests.Count; i++)
         {
             int n = r.Below(100);
-            string what = treasure && i == storey.Chests.Count - 1 ? "container"
-                : treasure && i == 0 && floor.Number is 24 or 44 or 64 or 84 && Tower.Climb.Rules >= 2 ? "blue"
+            bool blue = treasure && i == 0 && floor.Number is 24 or 44 or 64 or 84 && Tower.Climb.Rules >= 2;
+            string what = blue ? storey.Chests.Count == 1 ? "blueheart" : "blue"
+                : treasure && i == storey.Chests.Count - 1 ? "container"
                 : treasure ? n < 50 ? "supplies" : "rupees50"
                 : n < 25 ? "rupees5" : n < 60 ? "rupees20" : n < 74 ? "rupees50" : n < 86 ? "heart" : "supplies";
             floor.Plan.Loot.Add(new PlannedFind { What = Mark + what, X = storey.Chests[i].X * 8, Y = storey.Chests[i].Y * 8 });
@@ -208,9 +209,10 @@ internal sealed class Loot : Part
             "supplies" => Supplies(),
             "tool" => Tool(floor),
             "blue" => Blue(floor),
+            "blueheart" => (ReceiptId.HeartContainer, Blue(floor).Item2),   // (the only chest there: both)
             _ => (ReceiptId.TwentyRupees, "+20"),
         };
-        Word(word, what is "tool" or "container" or "blue");
+        Word(word, what is "tool" or "container" or "blue" or "blueheart");
         Tower.SaveSoon();
         Tower.Say($"chest {i} on floor {floor.Number}: {what} -> {word}");
     }

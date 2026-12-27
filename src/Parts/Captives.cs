@@ -17,9 +17,8 @@ internal sealed class Captives : Part
     ];
 
     private const string Is = "captives.";
-    private static readonly (int X, int Y)[] s_places = [(146, 262), (208, 262), (292, 380), (344, 380)];   // in a garden
+    private static readonly (int X, int Y)[] s_places = [(144, 264), (208, 264), (288, 384), (112, 328)];   // in a garden
     private readonly Dictionary<string, ModImage> _looks = new();
-    private readonly List<int> _solid = new();
     private string _bubble;
     private int _bubbleAge, _open;
     private bool _near;
@@ -59,7 +58,6 @@ internal sealed class Captives : Part
     private void Forget()
     {
         (_bubble, _open, _near) = (null, 0, false);
-        _solid.Clear();
     }
 
     // the cage: on firm, bare ground with room all round it, away from the stairs
@@ -101,15 +99,22 @@ internal sealed class Captives : Part
         Forget();
         if (Sits(floor, At(floor)) && Cage(floor) is { } cage)
         {
-            Bars(floor, cage, true);
+            Bars(floor, cage.X, cage.Y, true);
+        }
+        for (int k = 0; k < s_all.Length && Garden.StandsOn(floor); k++)
+        {
+            if (Keepsakes.IsFreed(s_all[k].Id))
+            {
+                Bars(floor, s_places[k].X, s_places[k].Y, true);   // (nobody walks through his friends)
+            }
         }
     }
 
-    private static void Bars(Floor floor, PlannedFind cage, bool on)
+    private static void Bars(Floor floor, int x, int y, bool on)
     {
         for (int k = 0; k < 4; k++)
         {
-            floor.Tile((cage.Y / 8 + k / 2) * 64 + cage.X / 8 + k % 2, on ? TileBehavior.Solid : null);
+            floor.Tile((y / 8 + k / 2) * 64 + x / 8 + k % 2, on ? TileBehavior.Solid : null);
         }
     }
 
@@ -150,7 +155,7 @@ internal sealed class Captives : Part
                 if (++_open > 110)
                 {
                     floor.Record.Notes[Is + "free"] = 1;
-                    Bars(floor, cage, false);
+                    Bars(floor, cage.X, cage.Y, false);
                     Tower.SaveSoon();
                 }
             }
