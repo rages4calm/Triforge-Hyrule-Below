@@ -54,6 +54,15 @@ internal sealed class Voice : Part
         _box = null;
     }
 
+    // only where the tower cannot keep its rooms still by itself, and once in a climb
+    public override void Frame(Floor floor)
+    {
+        if (InBetween.Shakes && !Tower.Stage && Tower.Climb.Notes.TryAdd("voice.shakes", 1))
+        {
+            Announce("Do the rooms shake? Turn off Motion smoothing: Options, Video.");
+        }
+    }
+
     public override void Always()
     {
         if (Game.World.Module == GameModule.Interface)

@@ -26,6 +26,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_HOLD=from:to:buttons,...` | holds buttons (B 1, Y 2, Select 4, Start 8, Up 16, Down 32, Left 64, Right 128, A 256, X 512, L 1024, R 2048) |
 | `HB_SKY=frame:hour:weather:snow:season,...` | the world's clock and weather: 0 clear, 1 cloudy, 2 rain, 3 storm, 4 snow, 5 fog, 6 blizzard; snow 0-100; season 0 spring to 3 winter |
 | `HB_LIGHT=frame:night:dusk:dark,...` | the light by hand, 0-100 each; dark 100 = the Dark World. Clouds are the same in every run |
+| `HB_SHAKES=1` | as if the tower could not keep its rooms still under motion smoothing (with an FPS limit above 60 it then says so) |
 | `HB_FIND=k`, `HB_USE=frame` | the chests hold the k-th find (0-20); he takes it in hand then |
 | `HB_FREED=1`, `HB_BLUE=jar,lamp`, `HB_MODE=1` | the captives are free; blue treasures he has; 1 Walk, 2 One Breath |
 | `HB_LOOTGO=frame:cage` | he stands before the floor's cage (17, 37, 57, 77) |

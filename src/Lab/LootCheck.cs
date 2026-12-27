@@ -8,6 +8,10 @@ internal sealed class LootCheck : Part
 {
     public override void Begin(bool resumed)
     {
+        if (Lab.Has("SHAKES"))   // HB_SHAKES=1: the tower cannot help against motion smoothing here
+        {
+            InBetween.Break();
+        }
         Treasures.Only = Lab.Number("FIND", -1);   // HB_FIND=k: the chests hold the k-th find; HB_USE=frame: he takes it in hand
         // HB_FREED=1: all the captives are free; HB_BLUE=jar,lamp: blue treasures he has; HB_MODE=1 Walk, 2 One Breath
         if (Lab.Has("FREED"))

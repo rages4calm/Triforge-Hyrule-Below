@@ -26,7 +26,7 @@ internal static class InBetween
 
     private static readonly Dictionary<object, (Goes Goes, object Whole, int X, int Y)> s_pieces = new(ReferenceEqualityComparer.Instance);
     private static readonly List<(IList List, int At, object Piece, int X, int Y, int SrcX, int SrcY, Goes Goes)> s_found = new();
-    private static bool s_looked, s_ready, s_searched;
+    private static bool s_looked, s_ready, s_searched, s_failed;
     private static PropertyInfo s_services, s_enabled;
     private static object s_proxy, s_before;
     private static FieldInfo s_env, s_ppu, s_back, s_front, s_camX, s_camY, s_shiftX, s_shiftY, s_image, s_x, s_y, s_srcX, s_srcY, s_pixels;
@@ -47,6 +47,29 @@ internal static class InBetween
             }
         }
     }
+
+    /// Such pictures are made, or may be, and their pieces cannot be moved (another Triforge): then a room can shake.
+    public static bool Shakes
+    {
+        get
+        {
+            if (!s_failed)
+            {
+                return false;
+            }
+            try
+            {
+                return s_enabled == null || (bool)s_enabled.GetValue(null);
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
+    }
+
+    /// For the tests: as if this Triforge were another one.
+    internal static void Break() => Fail(new InvalidOperationException("a test"));
 
     /// A frame's pieces are told anew.
     public static void Clear()
@@ -112,6 +135,7 @@ internal static class InBetween
     private static void Fail(Exception e)
     {
         s_ready = false;
+        s_failed = true;
         Clear();
         Tower.Say("the pictures between two frames stay as they are: " + e.Message);
     }

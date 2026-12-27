@@ -14,6 +14,8 @@ In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `H
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
+**If the rooms ever shake:** the mod keeps them still by itself. Should a new Triforge version break that, the tower tells you, and turning off *Motion smoothing* (Options > Video) helps.
+
 ## The idea
 
 You start on the roof, in the last dark minute before sunrise. A figure without a face knocks you off. You fall past all hundred floors and land on the castle lawn. The door is open. Climb back up.
