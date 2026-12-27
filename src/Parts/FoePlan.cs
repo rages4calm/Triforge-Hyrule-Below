@@ -59,7 +59,7 @@ internal static class FoePlan
         foreach (var (kind, elite) in wanted.OrderByDescending(w => w.Kind.Room).ThenByDescending(w => w.Kind.Danger))
         {
             // where the floor itself is the danger: five at most, and two that fly
-            if (storey.Restless && (plan.Count >= 5 || kind.Gait == FoeGait.Flies && plan.Count(p => (Foe.Of(p.Kind)).Gait == FoeGait.Flies) >= 2))
+            if (storey.Restless && (plan.Count >= 5 || kind.Gait == FoeGait.Flies && plan.Count(p => Bestiary.Of(p.Kind).Gait == FoeGait.Flies) >= 2))
             {
                 continue;
             }

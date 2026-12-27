@@ -6,6 +6,30 @@ namespace HyruleBelow;
 // What a star needs besides its squares.
 internal sealed partial class Storey
 {
+    private readonly HashSet<int> _outside = new();
+
+    // squares at the tower's outer side: where they are missing is open air, not a pit (a pit is shaded as if it had walls)
+    private void FindOutside()
+    {
+        _outside.Clear();
+        if (Trick != Trick.Star)
+        {
+            return;
+        }
+        var next = new Stack<int>(Enumerable.Range(0, N * N).Where(t => M[t] == Air && Kind[t] == 0));
+        while (next.TryPop(out int t))
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                int x = (t & 63) + (k == 0 ? -1 : k == 1 ? 1 : 0), y = (t >> 6) + (k == 2 ? -1 : k == 3 ? 1 : 0);
+                if (x is >= 0 and < N && y is >= 0 and < N && Kind[y * N + x] is 1 or 2 && _outside.Add(y * N + x))
+                {
+                    next.Push(y * N + x);
+                }
+            }
+        }
+    }
+
     /// The brave floor: the two sets change places by themselves, and for a moment both are there.
     public bool Restless;
 
@@ -16,7 +40,7 @@ internal sealed partial class Storey
     public bool IsTrap;
 
     /// Connected squares of one set: one piece for the eye, with one border and a row of stars. By tile, 0: none.
-    public sealed record Panel(int Set, int X, int Y, int W, int H, HashSet<int> Tiles);
+    public sealed record Panel(int Set, int X, int Y, int W, int H, HashSet<int> Tiles, HashSet<int> Shown, (int X, int Y, int W, int H) Box);
 
     private List<Panel> _panels;
     private Panel[] _panelAt;
@@ -37,6 +61,20 @@ internal sealed partial class Storey
     {
         _ = Panels;
         return _panelAt[tile];
+    }
+
+    // in pixels, without a corner that reaches a little further than the rest
+    private static (int X, int Y, int W, int H) BoxOf(HashSet<int> tiles)
+    {
+        if (tiles.Count == 0)
+        {
+            return default;
+        }
+        var columns = tiles.GroupBy(t => t % N).ToDictionary(g => g.Key, g => g.Count());
+        var rows = tiles.GroupBy(t => t / N).ToDictionary(g => g.Key, g => g.Count());
+        var x = columns.Where(c => c.Value * 2 >= columns.Values.Max()).Select(c => c.Key).ToArray();
+        var y = rows.Where(c => c.Value * 2 >= rows.Values.Max()).Select(c => c.Key).ToArray();
+        return (x.Min() * 8, y.Min() * 8, (x.Max() + 1 - x.Min()) * 8, (y.Max() + 1 - y.Min()) * 8);
     }
 
     private void FindPanels()
@@ -62,7 +100,8 @@ internal sealed partial class Storey
                 }
             }
             int x0 = tiles.Min(t => t % N), y0 = tiles.Min(t => t / N);
-            var panel = new Panel(Kind[i], x0 * 8, y0 * 8, (tiles.Max(t => t % N) + 1 - x0) * 8, (tiles.Max(t => t / N) + 1 - y0) * 8, tiles);
+            var shown = tiles.Where(t => Enumerable.Range(0, 9).All(k => tiles.Contains(t + (k / 3 - 1) * N + k % 3 - 1) || Kind[t + (k / 3 - 1) * N + k % 3 - 1] == 0 && M[t + (k / 3 - 1) * N + k % 3 - 1] is Floor or Wall)).ToHashSet();
+            var panel = new Panel(Kind[i], x0 * 8, y0 * 8, (tiles.Max(t => t % N) + 1 - x0) * 8, (tiles.Max(t => t / N) + 1 - y0) * 8, tiles, shown, BoxOf(shown));
             all.Add(panel);
             foreach (int t in tiles)
             {
@@ -114,8 +153,10 @@ internal static partial class TrickPlan
         {
             return turn < 30 ? card : turn % 6;
         }
-        Storeys.More[] good = [Storeys.More.Chasm, Storeys.More.Balcony, Storeys.More.Zigzag, Storeys.More.Keep, Storeys.More.Horseshoe, Storeys.More.Plus, Storeys.More.Terrace, Storeys.More.Window, Storeys.More.Wheel, Storeys.More.Islands, Storeys.More.Spiral];
-        int at = new Rng(seed, (floor - 1) / 10, Rng.Purpose("star cards")).Below(good.Length) + floor * 3 + turn / 4;
+        // (floors beside each other take from different halves)
+        Storeys.More[] good = floor % 2 == 0 ? [Storeys.More.Chasm, Storeys.More.Zigzag, Storeys.More.Horseshoe, Storeys.More.Terrace, Storeys.More.Wheel]
+            : [Storeys.More.Balcony, Storeys.More.Keep, Storeys.More.Plus, Storeys.More.Window, Storeys.More.Islands, Storeys.More.Spiral];
+        int at = new Rng(seed, (floor - 1) / 10, Rng.Purpose("star cards")).Below(good.Length) + floor / 2 + turn / 4;
         var beside = new[] { floor - 1, floor + 1 }.Where(f => f % 5 != 0).Select(f => Storeys.Card(seed, f)).ToArray();   // (5 and 10 have no card)
         while (beside.Contains(100 + (int)good[at % good.Length]))
         {
@@ -199,7 +240,7 @@ internal static partial class TrickPlan
             {
                 strips.AddRange(StripsAt(k < C, k % C, deep, _ground).Where(strip => strip.Count <= 170 && !strip.Any(c => _holds[c]) && IsClean(strip)));
             }
-            cuts.AddRange(strips.Where(strip => IsParted(strip)));
+            cuts.AddRange(strips.Where(strip => IsParted(strip)).Select(Trim));
             // between a row of holes: every piece of floor in these rows, but none that is not needed
             for (int k = 0; k < 2 * C; k++)
             {
@@ -229,10 +270,19 @@ internal static partial class TrickPlan
                 HashSet<int> a = _r.Of(here), b = _r.Of(strips);
                 if (!cuts.Contains(a) && !cuts.Contains(b) && !b.Any(c => a.Contains(c) || Beside(c, a)) && a.Concat(b).ToHashSet() is var both && IsParted(both))
                 {
-                    cuts.Add(both);
+                    cuts.Add(Trim(both));
                 }
             }
             return cuts;
+        }
+
+        // without its thin arms, where it still parts the stairs then
+        private static HashSet<int> CoreOf(HashSet<int> strip) => strip.Where(c => Enumerable.Range(0, 4).Any(k => Enumerable.Range(0, 4).All(i => strip.Contains(c - k % 2 - k / 2 * C + i % 2 + i / 2 * C)))).ToHashSet();
+
+        private HashSet<int> Trim(HashSet<int> strip)
+        {
+            var core = CoreOf(strip);
+            return core.Count > 0 && core.Count < strip.Count && IsParted(core) && IsClean(core) ? core : strip;
         }
 
         // no way from stairs to stairs without these stones
@@ -311,7 +361,9 @@ internal static partial class TrickPlan
                         var free = Of(d).Where(cut => sets.All(other => !cut.Any(c => Near(c, other)))).ToList();
                         if (free.Count > 0)
                         {
-                            sets.Add(_r.Of(free));
+                            // (one without thin ends, if there is one)
+                            var good = free.Where(cut => CoreOf(cut).Count == cut.Count).ToList();
+                            sets.Add(_r.Of(good.Count > 0 ? good : free));
                             break;
                         }
                     }
@@ -674,11 +726,13 @@ internal static partial class TrickPlan
     private static void StarArena(Storey s, ulong seed, int floor)
     {
         // the wings fall and the moats beside the middle close, or the other way round: both platforms are whole
-        int wide = s.At(21, Storeys.Top + 18) != Storey.Floor ? 5 : 6, left = wide == 5 ? 11 : 14, top = wide == 5 ? 33 : 32;
+        bool round = s.At(21, Storeys.Top + 18) != Storey.Floor;
+        int left = round ? 11 : 14, top = round ? 33 : 32;
+        s.Grain = 16;
         s.Star(31, 40);
-        foreach (int x in new[] { left, N - left - wide })
+        foreach (int x in new[] { left, N - left - 4 })
         {
-            Rect(s, x, top, wide, 2 * (41 - top), 1);
+            Rect(s, x, top, 4, 2 * (41 - top), 1);
         }
         foreach (int x in new[] { 22, 38 })
         {

@@ -92,6 +92,7 @@ internal sealed partial class Storey
     /// Every square as it is when he comes here: the ones a star brings are missing, all others are there.
     public void AsAtFirst()
     {
+        FindOutside();
         foreach (var (x, y) in Squares)
         {
             foreach (int t in TilesOf(x, y))
@@ -106,7 +107,7 @@ internal sealed partial class Storey
     {
         if (!Ledges.Contains(t))
         {
-            M[t] = cell;
+            M[t] = cell == Pit && _outside.Contains(t) ? Air : cell;
             return;
         }
         if (cell == Floor)

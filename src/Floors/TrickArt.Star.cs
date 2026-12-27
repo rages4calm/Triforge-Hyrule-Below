@@ -49,7 +49,7 @@ internal static partial class TrickArt
     }
 
     // the inlay of a panel at a pixel of the room. inside: which tiles of it can be seen as they are (not a rim)
-    private static Part_ InlayAt((int X, int Y, int W, int H) box, Func<int, int, bool> inside, int x, int y)
+    private static Part_ InlayAt(Storey.Panel panel, Func<int, int, bool> inside, int x, int y)
     {
         if (!inside(x, y))
         {
@@ -64,14 +64,16 @@ internal static partial class TrickArt
         {
             return Part_.Line;
         }
-        // stars at even distances over what is seen of the panel
+        // stars at even distances over what is seen of the panel when all of it is there
+        var box = panel.Box;
         if (box.W < 24 || box.H < 24 || box.W <= 32 && box.H <= 32)
         {
             return Part_.Face;
         }
         int nx = Math.Max(1, box.W / 32), ny = Math.Max(1, box.H / 32), px = x - box.X, py = y - box.Y;
         int cx = box.X + (2 * (px * nx / box.W) + 1) * box.W / (2 * nx), cy = box.Y + (2 * (py * ny / box.H) + 1) * box.H / (2 * ny);
-        if (!inside(cx - 11, cy - 11) || !inside(cx + 10, cy - 11) || !inside(cx - 11, cy + 10) || !inside(cx + 10, cy + 10))
+        bool Shown(int i, int j) => panel.Shown.Contains((j >> 3) * Storey.N + (i >> 3));
+        if (!Shown(cx - 11, cy - 11) || !Shown(cx + 10, cy - 11) || !Shown(cx - 11, cy + 10) || !Shown(cx + 10, cy + 10))
         {
             return Part_.Face;
         }
@@ -99,27 +101,6 @@ internal static partial class TrickArt
             }
             return true;
         }
-        // what is seen of it, without a corner that reaches a little further
-        Span<int> across = stackalloc int[64], along = stackalloc int[64];
-        foreach (int tile in panel.Tiles)
-        {
-            if (Seen(tile % 64 * 8, tile / 64 * 8))
-            {
-                across[tile / 64]++;
-                along[tile % 64]++;
-            }
-        }
-        int wide = 0, tall = 0, left = 64, up = 64, right = -1, down = -1;
-        for (int k = 0; k < 64; k++)
-        {
-            (wide, tall) = (Math.Max(wide, across[k]), Math.Max(tall, along[k]));
-        }
-        for (int k = 0; k < 64; k++)
-        {
-            (left, right) = along[k] > 0 && along[k] * 2 >= tall ? (Math.Min(left, k), k) : (left, right);
-            (up, down) = across[k] > 0 && across[k] * 2 >= wide ? (Math.Min(up, k), k) : (up, down);
-        }
-        var box = (left * 8, up * 8, (right + 1 - left) * 8, (down + 1 - up) * 8);
         for (int j = y; j < y + s.Grain; j++)
         {
             for (int i = x; i < x + s.Grain; i++)
@@ -133,7 +114,7 @@ internal static partial class TrickArt
                 {
                     continue;
                 }
-                c = InlayAt(box, Seen, i, j) switch
+                c = InlayAt(panel, Seen, i, j) switch
                 {
                     Part_.None => c,
                     Part_.Joint => Darker(c, 120),
@@ -155,7 +136,7 @@ internal static partial class TrickArt
         for (int k = 0; k < px.Length; k++)
         {
             int x = panel.X + k % panel.W, y = panel.Y + k / panel.W;
-            px[k] = InlayAt((panel.X, panel.Y, panel.W, panel.H), In, x, y) switch
+            px[k] = InlayAt(panel, In, x, y) switch
             {
                 Part_.Line => s_line,
                 Part_.Light or Part_.Shade => s_gold,
@@ -172,7 +153,7 @@ internal static partial class TrickArt
         bool In(int i, int j) => i >= 0 && j >= 0 && panel.Tiles.Contains((j >> 3) * Storey.N + (i >> 3));
         for (int k = 0; k < px.Length; k++)
         {
-            px[k] = InlayAt((panel.X, panel.Y, panel.W, panel.H), In, panel.X + k % panel.W, panel.Y + k / panel.W) is Part_.Light or Part_.Shade or Part_.Line ? 0xffffffff : 0;
+            px[k] = InlayAt(panel, In, panel.X + k % panel.W, panel.Y + k / panel.W) is Part_.Light or Part_.Shade or Part_.Line ? 0xffffffff : 0;
         }
         return px;
     }
