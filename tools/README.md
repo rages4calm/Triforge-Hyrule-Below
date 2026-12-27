@@ -32,7 +32,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_BREAK=frame:x:y,...`, `HB_RISE=...`, `HB_BLOOM=frame:x:y` | squares of a platform fall, come back; the garden grows |
 | `HB_FIX=53:star,54:cloud` | makes these floors a star's or a cloud's |
 | `HB_STAR=frame`, `HB_CLOUD=frame:frames` | the star is stepped on; the cloud's bell |
-| `HB_LOOT=n`, `HB_LOOTGO=frame:what,...`, `HB_CHASE=frame` | says where the special chests of n towers are; jumps to `hole` (above the drop chest), `drop`, `great`, `legs`, `chest` (not onto the floor he is on); from then on he runs after the chest on legs |
+| `HB_LOOT=n`, `HB_LOOTGO=frame:what,...`, `HB_CHASE=frame` | says where the special chests of n towers are; jumps to `hole` (above the drop chest), `drop`, `great`, `legs`, `chest`, `pot` (`hole` to `legs`: not onto the floor he is on); from then on he runs after the chest on legs |
 | `HB_CARDS=frame`, `HB_MOVES=1` | three gifts to choose from; records Link's moves for their pictures (frames 60-372, before the cards) |
 | `HB_SHADOW=n`, `HB_BEHIND=n` | from which floor on he is seen, how many frames behind |
 | `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |

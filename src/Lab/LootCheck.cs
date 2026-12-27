@@ -83,6 +83,19 @@ internal sealed class LootCheck : Part
             {
                 Tower.Go(here.Number, here.Storey.Chests[0].X * 8, (here.Storey.Chests[0].Y + 2) * 8);
             }
+            else if (w[1] == "pot")
+            {
+                // below the first pot that hides something and has a free place under it
+                foreach (var secret in here.Definition.Secrets)
+                {
+                    if (here.StandTile(secret.X, secret.Y + 2))
+                    {
+                        Tower.Say($"POT {secret.X},{secret.Y}: {secret.Kind}, of {here.Storey.Pots.Count} pots {here.Definition.Secrets.Count} hide something");
+                        Tower.Go(here.Number, secret.X * 8, (secret.Y + 1) * 8);
+                        break;
+                    }
+                }
+            }
             else if (w[1] == "legs")
             {
                 foreach (int f in new[] { 7, 6 })
