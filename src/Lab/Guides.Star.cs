@@ -33,23 +33,31 @@ internal static partial class Guides
         }
         var (lx, ly) = floor.LinkAt;
         int sx = (lx + 4) / 8, sy = (ly + 12) / 8;
-        var back = new int[2 * n];
+        int[] back = new int[2 * n], cost = new int[2 * n];
         Array.Fill(back, -1);
-        var next = new Queue<int>();
+        Array.Fill(cost, int.MaxValue);
+        var next = new PriorityQueue<int, int>();
+        // (along an edge he slips: a tile away from it if there is room)
+        bool IsNarrow(int x, int y, int state) => !(s.StandIn(x - 1, y - 1, state) && s.StandIn(x + 1, y - 1, state) && s.StandIn(x - 1, y + 1, state) && s.StandIn(x + 1, y + 1, state));
         void Come(int x, int y, int state, int from)
         {
             int node = state * n + y * 64 + x;
-            if (x is >= 0 and < 63 && y is >= 0 and < 63 && back[node] < 0 && s.StandIn(x, y, state))
+            if (x is < 1 or > 61 || y is < 1 or > 61 || !s.StandIn(x, y, state))
             {
-                back[node] = from < 0 ? node : from;
-                next.Enqueue(node);
+                return;
+            }
+            int all = from < 0 ? 0 : cost[from] + (IsNarrow(x, y, state) ? 6 : 1);
+            if (all < cost[node])
+            {
+                (cost[node], back[node]) = (all, from < 0 ? node : from);
+                next.Enqueue(node, all);
             }
         }
         for (int k = 0; k < 25 && next.Count == 0; k++)
         {
             Come(sx + (k + 2) % 5 - 2, sy + (k / 5 + 2) % 5 - 2, star.State, -1);
         }
-        while (next.TryDequeue(out int node))
+        while (next.TryDequeue(out int node, out _))
         {
             int x = node % n % 64, y = node % n / 64, state = node / n;
             if (goals.Contains((x, y)))

@@ -80,6 +80,10 @@ internal sealed class GoalSetup
             goal = Goal.Foes;
             return m;
         }
+        if (goal == Goal.Lamps && s.Restless)
+        {
+            goal = Goal.Key;   // (lamps would go out before he is across)
+        }
         if (goal == Goal.Lamps && !m.TakeLamps(s, far, r, 2, 4))
         {
             goal = Goal.Switch;

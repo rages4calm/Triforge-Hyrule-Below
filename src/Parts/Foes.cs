@@ -7,7 +7,7 @@ namespace HyruleBelow;
 internal sealed class Foes : Part
 {
     /// One that stands here: its number in the plan, or the note of one who fell down here.
-    private sealed class Living { public Sprite Body; public int Index = -1; public WaitingFoe Fallen; public bool Elite; public int Over, Rest; }
+    private sealed class Living { public Sprite Body; public int Index = -1; public WaitingFoe Fallen; public bool Elite; public int Over, Rest, Walled; }
 
     /// One that has not come yet: more than MostAtOnce would crowd the engine's sixteen places.
     private sealed class Coming { public int Kind, X, Y, Index = -1; public WaitingFoe Fallen; public bool Elite; }
@@ -151,6 +151,7 @@ internal sealed class Foes : Part
             }
             OverAHole(floor, foe);
             Restless(floor, foe);
+            InAWall(floor, foe);
         }
         if (_coming.Count > 0 && _living.Count < MostAtOnce - 2)
         {
@@ -198,7 +199,7 @@ internal sealed class Foes : Part
     {
         var body = foe.Body;
         if (body.GameType != SpriteId.Keese || body.State != SpriteState.Active || body.AiState != 0
-            || !IsOpen(floor, body.X - floor.ToWorldX(0) + 8, body.Y - floor.ToWorldY(0) + 10))
+            || floor.StandTile(body.X - floor.ToWorldX(0) + 4 >> 3, body.Y - floor.ToWorldY(0) + 6 >> 3))
         {
             foe.Rest = 0;
             return;
@@ -215,6 +216,31 @@ internal sealed class Foes : Part
         m.Set_sprite_B(body.Slot, 64);
         m.Set_sprite_ai_state(body.Slot, 1);
         m.Set_sprite_delay_main(body.Slot, 64);
+    }
+
+    // One that jumped into a wall (a Stalfos leaps back from the sword) can be stuck there out of reach: after two seconds it
+    // stands on the next bit of floor again.
+    private static void InAWall(Floor floor, Living foe)
+    {
+        var body = foe.Body;
+        int x = body.X - floor.ToWorldX(0), y = body.Y - floor.ToWorldY(0);
+        if (body.State != SpriteState.Active || Bestiary.Of(body.GameType) is not { CanFall: true } || floor.Storey.At(x + 8 >> 3, y + 10 >> 3) != Storey.Wall)
+        {
+            foe.Walled = 0;
+            return;
+        }
+        if (++foe.Walled < 120)
+        {
+            return;
+        }
+        foe.Walled = 0;
+        var (tx, ty) = Enumerable.Range(0, 25 * 25).Select(k => (X: x / 8 + k % 25 - 12, Y: y / 8 + k / 25 - 12)).Where(t => floor.StandTile(t.X, t.Y))
+            .OrderBy(t => Math.Abs(t.X * 8 - x) + Math.Abs(t.Y * 8 - y)).FirstOrDefault((-1, -1));
+        if (tx >= 0)
+        {
+            body.X = floor.ToWorldX(tx * 8);
+            body.Y = floor.ToWorldY(ty * 8 - 2);
+        }
     }
 
     /// Lets a foe go down where it is: the engine's own state for it (Tower tells everybody).

@@ -363,7 +363,7 @@ internal sealed class Duel : Part
         {
             Tower.Say($"NO WAY from {floor.LinkAt} to {string.Join(" ", goals.Take(4))}");
         }
-        return (never || floor.Storey.Stars.Count > 0 && !(stairs && floor.LinkAt.Y < (Storeys.Top + 7) * 8)) && !s_asking && floor.Storey.Trick != Trick.None ? Asked(floor, goals) ?? keys : keys;
+        return (never || (floor.Storey.Stars.Count > 0 || floor.Storey.Restless) && !(stairs && floor.LinkAt.Y < (Storeys.Top + 7) * 8)) && !s_asking && floor.Storey.Trick != Trick.None ? Asked(floor, goals) ?? keys : keys;
     }
 
     // no way on foot: the trick's guide knows what to do (and asks for a walk to some other place, but not again for a guide)
