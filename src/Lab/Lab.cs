@@ -29,6 +29,7 @@ internal static class Lab
         Parts.All.Add(new Heroics());
         Parts.All.Add(new Sheet());
         Parts.All.Add(new LootCheck());
+        Parts.All.Add(new GiftTests());
         if (Has("CHECK"))
         {
             Check.Run();

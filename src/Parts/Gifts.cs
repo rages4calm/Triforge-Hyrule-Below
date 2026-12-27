@@ -2,9 +2,9 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The gifts: he chooses one of three cards with small moving pictures. STUB: the cards and the choosing are here
-/// (Offer), but no gift does anything yet and nobody offers any.
-internal sealed class Gifts : Part
+/// The gifts: he chooses one of three cards with small moving pictures. This file: the cards and the choosing (Offer).
+/// GiftsList.cs: which gifts there are, when they are offered. GiftsEffects.cs: what they do. GiftsPictures.cs: their pictures.
+internal sealed partial class Gifts : Part
 {
     /// One gift as a card. Move: which of Link's own moves plays on it ("spin", "dash", "cut").
     public sealed record Card(string Id, string Title, string[] Lines, string Move, bool Double = false);
@@ -33,12 +33,23 @@ internal sealed class Gifts : Part
         _pictures.Clear();
         (_age, _at, _chosen) = (0, 0, -1);
         _stage = Stage(Tower.Here);
+        _now = Game.Link.Picture() ?? _now;
         Game.Actors.AreHeld = true;
     }
 
-    public override void Begin(bool resumed) => Close();
+    public override void Begin(bool resumed)
+    {
+        Close();
+        BeginEffects();
+        _wait = 0;
+    }
 
-    public override void End() => Close();
+    public override void End()
+    {
+        Close();
+        EndEffects();
+        Moves.Clear();
+    }
 
     private void Close()
     {
@@ -52,6 +63,7 @@ internal sealed class Gifts : Part
 
     public override void Always()
     {
+        DrawEffects();
         if (_cards == null)
         {
             return;
@@ -158,7 +170,11 @@ internal sealed class Gifts : Part
                 px[(y + 12) * Width + x + 12] = rim ? Dark : _stage[y * StageWidth + x] | 0xff000000;
             }
         }
-        Play(px, card, frame);
+        if (!Scene(px, card, frame))
+        {
+            Play(px, card, frame);
+        }
+        Stamp(px, IconOf(card.Id), Width - 24, StageHeight - 1);
         Line(px, card.Title, 84, Numbers.Gold);
         for (int i = 0; i < card.Lines.Length; i++)
         {
