@@ -44,6 +44,10 @@ internal sealed class GoalSwitches : Part
 
     public override void Arrive(Floor floor, Way way)
     {
+        if (Lab.Has("ROBOT") && floor.Kind == FloorKind.Boss)
+        {
+            Parts.All.OfType<Goals>().First().Unshut(floor);   // (Record.Open would make it a garden)
+        }
         if (Lab.Has("GOALALL") && _told.Add(-1))
         {
             Everything();
