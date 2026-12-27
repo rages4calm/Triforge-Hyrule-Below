@@ -246,7 +246,7 @@ internal sealed partial class Gifts
         Foe(px, MidX + 4 + (int)(off * .7f), MidY - 4 + (int)off, 1);
         for (int k = 3; k > 0; k--)
         {
-            float thin = .3f + .2f * k;
+            float thin = .25f + .12f * k;
             Body(px, "Right", x - k * 8, MidY - 16, t, c => Numbers.Mix(c, Numbers.Gold, thin), k);
         }
         Body(px, "Right", x, MidY - 16, t * 2);

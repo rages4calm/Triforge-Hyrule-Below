@@ -14,7 +14,7 @@ internal sealed class GiftTests : Part
     {
         foreach (string id in Lab.Text("GIFTS").Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (Tower.Frame < 60)
+            if (Tower.Frame < 30)
             {
                 Tower.Part<Gifts>().Give(id);
             }
@@ -34,15 +34,14 @@ internal sealed class GiftTests : Part
         }
         foreach (var blow in Lab.List("THROW"))
         {
-            if (n >= blow[0] && n < blow[0] + 14)
+            if (n == blow[0])   // (as the game knocks him back)
             {
-                if (n == blow[0])
-                {
-                    var foe = Game.Actors.Sprites.FirstOrDefault(s => s.Exists && s.Kind == ActorKind.Enemy);
-                    Tower.Say($"thrown; a foe: {foe}");
-                }
-                Game.Link.X += blow[1] / 16;
-                Game.Link.Y += blow[2] / 16;
+                Tower.Part<Gifts>().Thrown();
+                Game.Memory.link_incapacitated_timer = 19;
+                Game.Memory.link_auxiliary_state = 1;
+                Game.Link.VelocityX = blow[1];
+                Game.Link.VelocityY = blow[2];
+                Game.Link.VelocityZ = 24;
             }
         }
         if (Lab.Has("GTELL"))
