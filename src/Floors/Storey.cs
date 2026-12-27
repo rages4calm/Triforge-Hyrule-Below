@@ -97,10 +97,13 @@ internal sealed class Storey
     public void Put(int x, int y, int w, int h) { for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) Body.Add(j * N + i); }
     /// Can Link (two tiles wide and high) stand with his box's left upper tile here?
     public bool Stand(int x, int y) { for (int k = 0; k < 4; k++) { int i = x + (k & 1), j = y + (k >> 1), t = j * N + i; if (At(i, j) != Floor || Rim.Contains(t) || Solid.Contains(t) || Body.Contains(t)) return false; } return true; }
+    /// After Whole: places to stand on from which he cannot walk away (who falls down here could land there).
+    public int Pockets() { int n = 0; for (int i = 0; i < N * N; i++) if (!Reached[i] && Stand(i % N, i / N)) n++; return n; }
+    public bool[] Reached = [];   // after Whole: the places he can walk to
     /// Every place he can walk to from below the stairs down (or the stairs up); null where the stairs, a chest or the way between them is cut off.
     public bool Whole(out int reach)
     {
-        var seen = new bool[N * N]; var q = new Queue<int>(); int s0 = (Down.Y + 6) * N + Down.X + 1; reach = 0; if (!Stand(s0 % N, s0 / N)) return false; seen[s0] = true; q.Enqueue(s0);
+        var seen = new bool[N * N]; var q = new Queue<int>(); int s0 = (Down.Y + 6) * N + Down.X + 1; reach = 0; Reached = seen; if (!Stand(s0 % N, s0 / N)) return false; seen[s0] = true; q.Enqueue(s0);
         while (q.Count > 0) { int i = q.Dequeue(); reach++; foreach (int d in new[] { -1, 1, -N, N }) { int j = i + d; if (j is >= 0 and < N * N && !seen[j] && Stand(j % N, j / N)) { seen[j] = true; q.Enqueue(j); } } }
         for (int k = 5; k < 8; k++) if (!seen[(Up.Y + k) * N + Up.X + 1] && !(k == 5)) return false; foreach (var (x, y) in Chests) if (!seen[(y + 2) * N + x]) return false; return true;
     }
