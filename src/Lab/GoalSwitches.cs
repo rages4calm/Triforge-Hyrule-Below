@@ -28,6 +28,7 @@ internal sealed class GoalSwitches : Part
 
     public override void Frame(Floor floor)
     {
+        Pots(floor);
         foreach (var put in Lab.List("PUT"))
         {
             if (put[0] == Tower.Frame)
@@ -36,10 +37,103 @@ internal sealed class GoalSwitches : Part
                 Game.Link.Y = floor.ToWorldY(put[2]);
             }
         }
+        if (Lab.Has("ONLY") && Tower.Frame == Lab.Number("ONLY", 0))
+        {
+            string kinds = Lab.Text("FOES");   // HB_ONLY=frame: all others than HB_FOES go
+            foreach (var foe in Game.Actors.Sprites.Where(s => s.Kind == ActorKind.Enemy && !kinds.Contains(((int)s.GameType).ToString("X2"))).ToList())
+            {
+                foe.Remove();
+            }
+        }
+        if (Lab.Has("GOALS") && Tower.Frame % 300 == 0)
+        {
+            Tower.Say($"FOES {Tower.Frame} he {floor.LinkAt} stands {floor.Stand(floor.LinkAt.X, floor.LinkAt.Y)} z {Game.Link.Z}: " + string.Join(", ", Game.Actors.Sprites.Where(s => s.Kind == ActorKind.Enemy).Select(s => $"{s.Slot}:{(int)s.GameType:X2} {s.State} ai {s.AiState} at {s.X - floor.ToWorldX(0)},{s.Y - floor.ToWorldY(0)} life {s.Health}")));
+        }
         if (Lab.Has("GOALS") && floor.Record.Open && _told.Add(floor.Number))
         {
             Tower.Say($"GOAL floor {floor.Number} OPEN at frame {Tower.Frame}: {floor.Plan.Goal}");
         }
+    }
+
+    private static byte Byte(int at) => ((byte[])Type.GetType("Triforge.ZeldaGame.Ram, Triforge.Game").GetField("g_ram", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).GetValue(null))[at];
+
+    // HB_POTPLAN=seeds: where the old choice of a floor tile took one that is empty for the game, or found none
+    private static void PotPlan(int seeds)
+    {
+        var bad = new List<string>();
+        int pots = 0, empty = 0, none = 0;
+        for (int seed = 1; seed <= seeds; seed++)
+        {
+            for (int number = 1; number < 100; number++)
+            {
+                if (number % 5 == 0 || number % 10 == 4)
+                {
+                    continue;
+                }
+                var s = LootPlaces.Furnish(Storeys.Make((ulong)seed, number, Storeys.TenLooks.Split(',')), (ulong)seed, number, Storeys.TenLooks.Split(','));
+                foreach (var (x, y) in s.Pots)
+                {
+                    pots++;
+                    int e = 0, no = 0;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int at = OldLike(s, x + k % 2, y + k / 2);
+                        e += at >= 0 && StoreyDraw.Own(s, at) ? 1 : 0;
+                        no += at < 0 ? 1 : 0;
+                    }
+                    empty += e > 0 ? 1 : 0;
+                    none += no > 0 ? 1 : 0;
+                    if (e + no > 0 && bad.Count < 400)
+                    {
+                        bad.Add($"{seed}:{number}:{x * 8},{y * 8}:{(e > 0 ? "E" : "N")}");
+                    }
+                }
+            }
+        }
+        Tower.Say($"POTPLAN {pots} pots, {empty} empty, {none} none; floors " + string.Join(" ", bad.GroupBy(b => b.Split(':')[1] + b[^1]).Select(g => g.Key + "x" + g.Count())));
+        Tower.Say("POTPLAN " + string.Join(" ", bad.TakeLast(6)));
+    }
+
+    private static int OldLike(Storey s, int x, int y)
+    {
+        for (int t = (y & 3) * 64 + (x & 3); t < 4096; t += (t & 63) + 4 < 64 ? 4 : 256 - (t & 60))
+        {
+            bool bare = (t & 63) is > 0 and < 63 && t is > 64 and < 4032;
+            for (int k = 0; k < 9 && bare; k++)
+            {
+                int n = t + (k / 3 - 1) * 64 + k % 3 - 1;
+                bare = s.M[n] == Storey.Floor && !s.Body.Contains(n) && !s.Rim.Contains(n) && !s.Lawn.Contains(n);
+            }
+            if (bare)
+            {
+                return t;
+            }
+        }
+        return -1;
+    }
+
+    // HB_POTS=1: one pot after the other, 100 frames each: he stands below it, lifts it and throws it (HB_HOLD presses)
+    private void Pots(Floor floor)
+    {
+        if (Lab.Has("POTPLAN") && Tower.Frame == 60)
+        {
+            PotPlan(Lab.Number("POTPLAN", 1));
+        }
+        int turn = Tower.Frame - 200;
+        if (Lab.Has("POTS") && turn > 0 && turn % 100 == 60 && turn / 100 < floor.Storey.Pots.Count)
+        {
+            var (px, py) = floor.Storey.Pots[turn / 100];
+            var under = Enumerable.Range(0, 4).Select(k => Game.Memory.Get_dung_bg2((py + k / 2) * 64 + px + k % 2)).ToList();
+            Tower.Say($"UNDER pot {turn / 100}: {string.Join(" ", under.Select(w => w.ToString("X4")))}{(under.Contains(Machine.NoTile) ? " BLACK" : "")}");
+        }
+        if (!Lab.Has("POTS") || turn < 0 || turn % 100 != 0 || turn / 100 >= floor.Storey.Pots.Count)
+        {
+            return;
+        }
+        var (x, y) = floor.Storey.Pots[turn / 100];
+        Game.Link.X = floor.ToWorldX(x * 8);
+        Game.Link.Y = floor.ToWorldY(y * 8 + 9);
+        Tower.Say($"POT {turn / 100} at {x * 8},{y * 8} pack {Byte(0xAA4)} dark {Byte(0xFFF)} set {Byte(0xAA3)} in {Byte(0x1B)} type {string.Join("/", Game.Actors.Sprites.Where(q => (int)q.GameType == 0xEC).Select(q => q.Slot))}");
     }
 
     public override void Arrive(Floor floor, Way way)

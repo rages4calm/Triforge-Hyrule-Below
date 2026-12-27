@@ -200,14 +200,50 @@ internal sealed class Scene
         }
     }
 
-    /// Gives the picture to the game, behind its room, for this frame.
-    public void Draw()
+    /// Gives the picture to the game, behind its room, for this frame. In the pictures between two frames the floor's own
+    /// parts go with the room, so they are given once more by themselves, before the rest; out on the lawn that is everything.
+    public void Draw(bool lawn = false)
     {
+        InBetween.Clear();
+        bool between = InBetween.Works;
+        if (between)
+        {
+            InBetween.Begin();
+        }
         for (int k = 0; k < Height / Strip; k++)
         {
             var part = new uint[Width * Strip];   // (the game keeps it until it is drawn: a new one each time)
+            var kind = View.Room.AsSpan(k * Strip * Width, part.Length);
             Array.Copy(_pixels, k * Strip * Width, part, 0, part.Length);
-            Game.Graphics.DrawBackdrop(new ModImage(Width, Strip, part), 0, Left + _shift, Top + k * Strip);
+            if (!between)
+            {
+                for (int i = 0; i < part.Length; i++)
+                {
+                    if (kind[i] == 2)
+                    {
+                        part[i] = 0xff000000;   // (what shows through the game's own tiles is black)
+                    }
+                }
+            }
+            var whole = new ModImage(Width, Strip, part);
+            Game.Graphics.DrawBackdrop(whole, 0, Left + _shift, Top + k * Strip);
+            if (!between)
+            {
+                continue;
+            }
+            InBetween.Tell(whole, lawn ? InBetween.Goes.WithRoom : InBetween.Goes.Not);
+            if (lawn || kind.IndexOfAnyExcept((byte)0) < 0)
+            {
+                continue;
+            }
+            var room = new uint[part.Length];
+            for (int i = 0; i < room.Length; i++)
+            {
+                room[i] = kind[i] == 0 ? 0 : kind[i] == 1 ? part[i] : 0xff000000;
+            }
+            var own = new ModImage(Width, Strip, room);
+            Game.Graphics.DrawBackdrop(own, 0, Left + _shift, Top + k * Strip);
+            InBetween.Tell(own, InBetween.Goes.WithRoom);
         }
     }
 
@@ -224,19 +260,26 @@ internal sealed class Scene
         }
         int x = lx - 24 - (Game.Camera.X - floor.ToWorldX(0));
         int y = wall - high - (Game.Camera.Y - floor.ToWorldY(0)) - 1;   // (the console shows a picture's rows one line higher)
-        var cover = new uint[wide * high];
-        for (int j = 0; j < high; j++)
+        const int allWide = wide * 3, allHigh = high * 3;   // (with what is all around it: between two frames it goes with the wall, the land in it does not)
+        var cover = new uint[allWide * allHigh];
+        for (int j = 0; j < allHigh; j++)
         {
-            for (int i = 0; i < wide; i++)
+            for (int i = 0; i < allWide; i++)
             {
-                int px = x + i - Left - _shift, py = y + j - Top;
+                int px = x + i - wide - Left - _shift, py = y + j - high - Top;
                 if ((uint)px < Width && (uint)py < Height)
                 {
-                    cover[j * wide + i] = _pixels[py * Width + px] | 0xff000000u;
+                    cover[j * allWide + i] = _pixels[py * Width + px] | 0xff000000u;
                 }
             }
         }
-        Game.Graphics.DrawScreenInFront(new ModImage(wide, high, cover), x, y);
+        var all = new ModImage(allWide, allHigh, cover);
+        var picture = all.Crop(wide, high, wide, high);
+        Game.Graphics.DrawScreenInFront(picture, x, y);
+        if (InBetween.Works)
+        {
+            InBetween.Tell(picture, all, wide, high);
+        }
     }
 
     /// Puts a picture into this frame's view, size times as large, its left upper corner at a place of the screen

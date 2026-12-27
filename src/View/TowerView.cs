@@ -60,6 +60,7 @@ internal sealed partial class TowerView(LandView land)
     }
 
     // ---- one frame
+    public byte[] Room = [];   // of the last picture: where the floor itself is: 1 drawn here, 2 by the game (none on a ride: Moving)
     uint[] _px, _soft = []; int _w, _h, _left, _top, _w2, _h2, _l0, _blend, _hz, _grey, _tr, _tg, _tb; float _ql; uint _haze, _white, _shade, _sea0, _sea1, _under; ushort[] _way; float[] _len; float _vp; int[] _low = new int[8]; readonly float[] _reach = new float[Turn]; const int Turn = 1024; float[] _down = [], _tall = [];
 
     public void Render(uint[] px, int W, int H, int left, int top)
@@ -72,6 +73,7 @@ internal sealed partial class TowerView(LandView land)
             _way = new ushort[W * H]; _len = new float[W * H]; _soft = new uint[_w2 * _h2];
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float rx = x + left + .5f - 128, ry = y + top + .5f - 112 - Vp; _way[y * W + x] = (ushort)((int)((MathF.Atan2(ry, rx) / MathF.Tau + 1) * Turn) % Turn); _len[y * W + x] = MathF.Sqrt(rx * rx + ry * ry); }
         }
+        if (Room.Length != W * H) Room = new byte[W * H]; else Array.Clear(Room);
         _ql = 1 + Depth / F; float lod = Math.Clamp(MathF.Log2(Math.Max(1, _ql)) + Soft, 0, 5.9f); _l0 = (int)lod; _blend = (int)((lod - _l0) * 256); _hz = (int)((Haze + HazeMore * Math.Clamp((_ql - 2) / 9, 0, 1)) * 256); _grey = (int)(Grey * 256); int dk = (int)(Dark * 200);
         _haze = LandView.Mix(LandView.Lerp3(LandView.Rgb(178, 204, 236), LandView.Rgb(248, 164, 108), Graded ? LandView.Rgb(60, 68, 106) : LandView.Rgb(46, 60, 116), Dusk, Night), LandView.Rgb(74, 54, 92), dk); _under = 0xff000000 | (_haze >> 2 & 0x3f3f3f);
         _white = LandView.Mix(LandView.Lerp3(LandView.Rgb(250, 252, 255), LandView.Rgb(255, 214, 166), Graded ? LandView.Rgb(226, 228, 220) : LandView.Rgb(124, 142, 198), Dusk, Night), LandView.Rgb(150, 126, 168), dk); _shade = LandView.Mix(LandView.Lerp3(LandView.Rgb(190, 206, 230), LandView.Rgb(206, 124, 128), LandView.Rgb(62, 76, 134), Dusk, Night), LandView.Rgb(70, 52, 92), dk);
@@ -161,8 +163,8 @@ internal sealed partial class TowerView(LandView land)
             float ry = row + _top + .5f - 112 - Vp; if (near > 0) Ground(ground, ry); int fy = (int)MathF.Floor(CamY + Vp + ry), j = row + 1 >> 1, dy = (row & 1) == 0 ? 3 : 1, at = row * W, s0 = j * w2; float cx = CamX + _left + .5f - 128; int run = 0, start = 0;
             for (int x = 0; x < W; x++)
             {
-                int fx = (int)MathF.Floor(cx + x); if (Closed(l0, fx, fy)) { run = 99; int more = Math.Min(8 - (fx & 7), W - x); if (l0.Own[(fy >> 3) * 64 + (fx >> 3)] != 0) l0.Px.AsSpan(fy * N + fx, more).CopyTo(px.AsSpan(at + x)); else px.AsSpan(at + x, more).Fill(0xff000000); x += more - 1; continue; }
-                int foot = Foot(l0, fx, fy); if (foot == 1) { run = 99; px[at + x] = l0.Own[(fy >> 3) * 64 + (fx >> 3)] != 0 ? l0.Px[fy * N + fx] : 0xff000000; continue; }
+                int fx = (int)MathF.Floor(cx + x); if (Closed(l0, fx, fy)) { run = 99; int more = Math.Min(8 - (fx & 7), W - x); l0.Px.AsSpan(fy * N + fx, more).CopyTo(px.AsSpan(at + x)); Room.AsSpan(at + x, more).Fill((byte)(l0.Own[(fy >> 3) * 64 + (fx >> 3)] != 0 ? 1 : 2)); x += more - 1; continue; }
+                int foot = Foot(l0, fx, fy); if (foot == 1) { run = 99; px[at + x] = l0.Px[fy * N + fx]; Room[at + x] = (byte)(l0.Own[(fy >> 3) * 64 + (fx >> 3)] != 0 ? 1 : 2); continue; }
                 uint c = 0; if (foot == 2 || _len[at + x] <= _reach[_way[at + x]]) c = Through(x + _left + .5f - 128, ry, foot, 0, 0);
                 if (c != 0) { if (run == 0) start = x; run = foot == 2 ? 99 : run + 1; px[at + x] = c; continue; }
                 if (run is 1 or 2 && start + run == x) for (int k = start; k < x; k++) px[at + k] = Far2(ground, k, near, Behind(soft, s0 + (k + 1 >> 1), w2, (k & 1) == 0 ? 3 : 1, dy));   // (a wall seen edge-on is a line without width: not drawn)

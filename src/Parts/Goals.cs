@@ -17,6 +17,9 @@ internal sealed class Goals : Part
     /// After so many frames on a floor its stairs open by themselves.
     public int Patience = 4 * 60 * 60;
 
+    /// After so many he is told that waiting helps.
+    private const int Hint = 90 * 60;
+
     private readonly ConditionalWeakTable<Floor, GoalSetup> _setups = new();
     private readonly List<(int X, int Y, ActorPicture Look)> _trail = new();
     private readonly Dictionary<ModImage, Pic> _echoes = new();
@@ -222,7 +225,15 @@ internal sealed class Goals : Part
         if (!_open && floor.Plan.Goal is not (Goal.Captain or Goal.Boss) && floor.Storey.HasUp)
         {
             var notes = floor.Record.Notes;
-            if (_here % 60 == 0 && (notes["goals.time"] = notes.GetValueOrDefault("goals.time") + 60) >= Patience)
+            if (_here % 60 == 0)
+            {
+                notes["goals.time"] = notes.GetValueOrDefault("goals.time") + 60;
+                if (notes["goals.time"] == Hint)
+                {
+                    Tower.Announce("Good things come to those who wait.");
+                }
+            }
+            if (notes.GetValueOrDefault("goals.time") >= Patience)
             {
                 Tower.Announce("Four minutes. We have opened the stairs. Nobody needs to know.");
                 Open(floor);

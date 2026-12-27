@@ -48,6 +48,7 @@ internal sealed class Foes : Part
     {
         _living.Clear();
         _coming.Clear();
+        _alone = 0;
         Array.Clear(_looks);
     }
 
@@ -153,6 +154,7 @@ internal sealed class Foes : Part
             Restless(floor, foe);
             InAWall(floor, foe);
         }
+        Hidden(floor);
         if (_coming.Count > 0 && _living.Count < MostAtOnce - 2)
         {
             // not before his nose
@@ -217,6 +219,53 @@ internal sealed class Foes : Part
         m.Set_sprite_ai_state(body.Slot, 1);
         m.Set_sprite_delay_main(body.Slot, 64);
     }
+
+    private int _alone;
+
+    // A Zol waits unseen until he steps right onto it, a Geldman until he comes near. A floor whose
+    // stairs wait for the last foe then looks empty and stays shut. So they come when he is near; and once only such ones
+    // are left, they come to him, one after the other.
+    private void Hidden(Floor floor)
+    {
+        const int near = 40, wait = 120;
+        var left = _living.Where(l => l.Body.State is SpriteState.Active or SpriteState.Stunned && Bestiary.Of(l.Body.GameType) is { Blows: > 0 }).ToList();
+        var unseen = left.Where(l => IsUnseen(l.Body)).ToList();
+        _alone = unseen.Count > 0 && unseen.Count == left.Count && _coming.Count == 0 && floor.Plan.Goal == Goal.Foes ? _alone + 1 : 0;
+        var (x, y) = floor.LinkAt;
+        if (unseen.Count == 0)
+        {
+            return;
+        }
+        var body = unseen.OrderBy(l => Far(l.Body)).First().Body;
+        bool close = Far(body) <= near;
+        if (!close && _alone < wait)
+        {
+            return;
+        }
+        if (body.GameType == SpriteId.Geldman)
+        {
+            if (!close)
+            {
+                var (gx, gy) = floor.NearestStand(x + (x < 256 ? 32 : -32), y);   // (from there he comes by himself)
+                (body.X, body.Y) = (floor.ToWorldX(gx), floor.ToWorldY(gy));
+            }
+            return;
+        }
+        // as the game does it when he steps onto one: it comes up right where he stands, after two seconds
+        var (bx, by) = floor.NearestStand(x, y);
+        (body.X, body.Y) = (floor.ToWorldX(bx), floor.ToWorldY(by));
+        var m = Game.Memory;
+        int k = body.Slot;
+        m.Set_sprite_ai_state(k, 1);
+        m.Set_sprite_delay_main(k, 127);
+        m.Set_sprite_delay_aux4(k, 48);
+        m.Set_sprite_flags2(k, (byte)(m.Get_sprite_flags2(k) & 0x7f));
+        m.Set_sprite_ignore_projectile(k, 0);
+
+        int Far(Sprite foe) => Math.Max(Math.Abs(foe.X - floor.ToWorldX(x)), Math.Abs(foe.Y - floor.ToWorldY(y + 8)));
+    }
+
+    private static bool IsUnseen(Sprite foe) => foe.GameType == SpriteId.Geldman ? foe.AiState == 1 : foe.GameType == SpriteId.Blob && foe.AiState == 0;
 
     // One that jumped into a wall (a Stalfos leaps back from the sword) can be stuck there out of reach: after two seconds it
     // stands on the next bit of floor again.

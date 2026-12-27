@@ -142,7 +142,7 @@ internal static class Engine
     }
 
     /// A boss's explosions are sprites of type 0 (a raven) in state 4: with "sprites work anywhere" they are drawn with
-    /// the raven's pictures. Here they keep the ones that are loaded. Again after every LetSpritesWorkAnywhere.
+    /// the raven's pictures. Here they (and a lifted pot) keep the ones that are loaded. Again after every LetSpritesWorkAnywhere.
     public static void FixExplosions()
     {
         if (s_ownBank?.GetValue(s_enemies) is not Delegate now || now == s_fixed)
@@ -154,9 +154,13 @@ internal static class Engine
         s_ownBank.SetValue(s_enemies, s_fixed);
     }
 
+    // A pot he lifts has no pictures of its own either: it would get those of the nearest foe, and where that one lives
+    // outdoors a bush is in the pot's place.
+    private const int Carried = 0xEC;
+
     private static Func<int, T> WithoutExplosions<T>(Delegate before) where T : class
     {
         var call = (Func<int, T>)before;
-        return slot => Game.Memory.Get_sprite_state(slot) == 4 && Game.Memory.Get_sprite_A(slot) != 0 ? null : call(slot);
+        return slot => Game.Memory.Get_sprite_state(slot) == 4 && Game.Memory.Get_sprite_A(slot) != 0 || Game.Memory.Get_sprite_type(slot) == Carried ? null : call(slot);
     }
 }

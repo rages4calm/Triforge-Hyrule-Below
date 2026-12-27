@@ -156,11 +156,10 @@ internal sealed class LegChest(Loot loot) : ModSpriteType
 
     public override void Draw(Sprite sprite)
     {
-        if (_chest == null)
+        if (_chest == null || sprite.Data<Mind>() is not { } mind)
         {
             return;
         }
-        var mind = sprite.Data<Mind>();
         int x = sprite.X, y = sprite.Y;
         if (!mind.Up)
         {

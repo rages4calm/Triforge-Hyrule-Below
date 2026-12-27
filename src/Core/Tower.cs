@@ -204,6 +204,7 @@ internal sealed class Tower
             token.Dispose();
         }
         _listening.Clear();
+        Try("the pictures between two frames", InBetween.End);
         Machine.ShowSprites();
         // (a climb that failed while it began may have neither of them)
         Try("the floors", () => Builder?.Clear());
@@ -437,7 +438,7 @@ internal sealed class Tower
         {
             Yard.Cover(Scene, Shown);
         }
-        Scene.Draw();
+        Scene.Draw(Trip == null && Shown.Number == 0);
         if (Trip == null)
         {
             Scene.CoverStairs(Shown);

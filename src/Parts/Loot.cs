@@ -401,6 +401,7 @@ internal sealed class Loot : Part
             Tower.Announce(_say);
             _say = null;
         }
+        Engine.FixExplosions();   // (the lifted pots too; the engine asks for own pictures only from the first foe on)
         Pots(floor);
         // through the right hole he can see it: one hint, once per tower
         var drop = Tower.DropOf(floor.Block);
@@ -453,23 +454,22 @@ internal sealed class Loot : Part
         }
     }
 
-    // a bare floor tile at the same place of the pattern (it repeats every four tiles)
+    // The floor's word at this place of its pattern (it repeats every four tiles): the one most of the game's own tiles have
+    // there. Not from tiles that are drawn here (they may crumble or change): for the game they are empty, a black hole.
     private static int Like(Storey s, int x, int y)
     {
+        var m = Game.Memory;
+        var words = new Dictionary<ushort, (int Count, int At)>();
         for (int t = (y & 3) * 64 + (x & 3); t < 4096; t += (t & 63) + 4 < 64 ? 4 : 256 - (t & 60))
         {
-            bool bare = (t & 63) is > 0 and < 63 && t is > 64 and < 4032;
-            for (int k = 0; k < 9 && bare; k++)
+            ushort word = m.Get_dung_bg2(t);
+            if (s.M[t] != Storey.Floor || StoreyDraw.Own(s, t) || s.Body.Contains(t) || s.Rim.Contains(t) || word == Machine.NoTile)
             {
-                int n = t + (k / 3 - 1) * 64 + k % 3 - 1;
-                bare = s.M[n] == Storey.Floor && !s.Body.Contains(n) && !s.Rim.Contains(n) && !s.Lawn.Contains(n);
+                continue;
             }
-            if (bare)
-            {
-                return t;
-            }
+            words[word] = (words.GetValueOrDefault(word).Count + 1, t);
         }
-        return -1;
+        return words.Count == 0 ? -1 : words.Values.MaxBy(w => w.Count).At;
     }
 
     public override void Arrive(Floor floor, Way way)
