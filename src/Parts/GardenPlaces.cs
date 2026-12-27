@@ -309,6 +309,8 @@ internal sealed partial class Garden
         return false;
     }
 
+    private int _swap = -1, _swapAt;   // the place where he was asked whether a full bottle may go
+
     private void Buy(Floor floor, int k, Good what, int price)
     {
         string no = Wares.Refusal(what) ?? (Game.Link.Rupees < price ? "I also like money." : null);
@@ -318,6 +320,13 @@ internal sealed partial class Garden
             Speak(no);
             return;
         }
+        if (Wares.Swap(what) is { } full && (_swap != k || Tower.Frame - _swapAt > 600))
+        {
+            (_swap, _swapAt) = (k, Tower.Frame);
+            Speak($"Your bottles are full. Ask again and the {Wares.Inside(full)} goes out.");
+            return;
+        }
+        _swap = -1;
         Game.Link.Rupees -= price;
         Wares.Sell(floor, k);
         string says = Wares.Take(what);

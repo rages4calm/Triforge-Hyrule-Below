@@ -66,6 +66,14 @@ internal sealed class Platform
     /// Squares are on their way up or about to come.
     public bool IsRising => _rising.Count > 0;
 
+    /// Something that stands here looks different now (an opened chest): drawn has changed the tiles, these are painted again.
+    public void Again(Action<ushort[]> change, IEnumerable<int> tiles)
+    {
+        change(_drawn.Tiles);
+        _changed.UnionWith(tiles);
+        Redraw();
+    }
+
     /// This square falls away now. Floor.Break.
     public void Break(int x, int y)
     {

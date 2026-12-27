@@ -45,7 +45,7 @@ internal static class FoePlan
 
     private static int Between((int Least, int Most) range, float part) => range.Least + (int)((range.Most - range.Least) * part + 0.5f);
 
-    public static List<PlannedFoe> Make(Storey storey, int floor, ulong seed)
+    public static List<PlannedFoe> Make(Storey storey, int floor, ulong seed, bool brave = false)
     {
         var plan = new List<PlannedFoe>();
         if (!HasFoes(floor) || storey is { IsRiddle: true, Trick: Trick.Star })   // (on the riddle's isles is no room for a fight)
@@ -54,12 +54,12 @@ internal static class FoePlan
         }
         var chance = new Rng(seed, floor, Rng.Purpose("foes"));
         var ground = new Ground(storey);
-        var wanted = Choose(storey, floor, seed, chance);
+        var wanted = Choose(storey, floor, seed, chance, brave);
         // the ones that need the most room first
         foreach (var (kind, elite) in wanted.OrderByDescending(w => w.Kind.Room).ThenByDescending(w => w.Kind.Danger))
         {
             // where the floor itself is the danger: five at most, and two that fly
-            if (storey.Restless && (plan.Count >= 5 || kind.Gait == FoeGait.Slides || kind.Gait == FoeGait.Flies && plan.Count(p => Bestiary.Of(p.Kind).Gait == FoeGait.Flies) >= 2))
+            if (storey.Restless && (plan.Count >= (brave ? 6 : 5) || kind.Gait == FoeGait.Slides || kind.Gait == FoeGait.Flies && plan.Count(p => Bestiary.Of(p.Kind).Gait == FoeGait.Flies) >= 2))
             {
                 continue;
             }
@@ -72,9 +72,9 @@ internal static class FoePlan
     }
 
     /// The kinds of a floor, one entry for each foe.
-    public static List<(FoeKind Kind, bool Elite)> Choose(Storey storey, int floor, ulong seed, Rng chance)
+    public static List<(FoeKind Kind, bool Elite)> Choose(Storey storey, int floor, ulong seed, Rng chance, bool brave = false)
     {
-        int block = Block(floor), step = Step(floor), number = Number(floor);
+        int block = Block(floor), step = Step(floor), number = Number(floor) + (brave ? 2 : 0);
         int kinds = Between(s_kinds[block], s_variety[step - 1]);
 
         // the block's own order of its kinds: from floor to floor the next ones come, so two floors are never alike
@@ -146,6 +146,12 @@ internal static class FoePlan
         {
             int at = foes.FindIndex(f => f.Kind == foes.MaxBy(g => g.Kind.Danger + (g.Kind.Role is FoeRole.Soldier or FoeRole.Shooter ? 20 : 0)).Kind);
             foes[at] = (foes[at].Kind, true);
+        }
+
+        // a hard climb: one more of them
+        if (brave && block >= 1 && step >= 3 && foes.FindIndex(f => !f.Elite && f.Kind.Role is FoeRole.Soldier or FoeRole.Shooter or FoeRole.Big) is >= 0 and var other && !foes[other].Elite)
+        {
+            foes[other] = (foes[other].Kind, true);
         }
 
         // a trap or two

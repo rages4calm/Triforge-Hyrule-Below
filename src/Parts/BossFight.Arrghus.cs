@@ -9,7 +9,7 @@ namespace HyruleBelow;
 /// Where he goes, his pictures (the game's own, twice as big) and his blows are ours.
 internal sealed class ArrghusFight : BossFight
 {
-    private const int Puffs = 10, UntilBare = 8, OnHimself = 12;              // blows: one for each puff, the last two he throws away himself
+    private const int Puffs = 10, UntilBare = 8, OnHimself = 15;              // blows: one for each puff, the last two he throws away himself
     private const int LeastX = 130, MostX = 382, LeastY = 252, MostY = 446;   // where his foot may be: all of him over the platform
     private const float Hover = 20, Sky = 270;                                // how high he hangs; out of the picture
     private const int W = 36, H = 46;                                         // his sheet: 32 pixels of body, the threads below

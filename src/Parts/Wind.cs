@@ -122,6 +122,18 @@ internal sealed class Wind : Part
         if (!_calm.TryGetValue(way, out var calm))
         {
             _calm[way] = calm = _floor.Storey.Lee(way);
+            foreach (var (x, y) in _floor.Storey.Chests)
+            {
+                // who opens a chest needs both hands: around it the air stands still
+                for (int k = 0; k < 7 * 8; k++)
+                {
+                    int i = x - 3 + k % 8, j = y - 1 + k / 8;
+                    if ((uint)i < 64 && (uint)j < 64)
+                    {
+                        calm[j * 64 + i] = true;
+                    }
+                }
+            }
         }
         return calm;
     }

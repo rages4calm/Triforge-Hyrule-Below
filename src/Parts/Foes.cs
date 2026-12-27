@@ -56,7 +56,7 @@ internal sealed class Foes : Part
     {
         if (floor.Kind == FloorKind.Rooms)
         {
-            floor.Plan.Foes.AddRange(FoePlan.Make(floor.Storey, floor.Number, Tower.Climb.Seed));
+            floor.Plan.Foes.AddRange(FoePlan.Make(floor.Storey, floor.Number, Tower.Climb.Seed, Modes.IsHard));
         }
     }
 

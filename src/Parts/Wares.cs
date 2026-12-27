@@ -80,7 +80,8 @@ internal static class Wares
                 {
                     row.Insert(dice.Range(0, row.Count), (what, 130 + block * 40));
                 }
-                row.Insert(dice.Range(0, 1), (Good.Heart, dice.Range(14, 18) * 10 + block * 10));
+                // (a heart after floors 30, 60 and 90 only: else he has them all before he is half way up)
+                row.Insert(dice.Range(0, 1), (block % 3 == 2 && !Modes.IsHard ? Good.Heart : turns[(first + 2) % 3], dice.Range(14, 18) * 10 + block * 10));
                 break;
         }
         return row;
@@ -119,7 +120,7 @@ internal static class Wares
     /// Why he will not sell it; null: he does.
     public static string Refusal(Good good) => good switch
     {
-        Good.Potion or Good.Magic or Good.Fairy => FreeBottle() == null ? "All your bottles are full." : null,
+        Good.Potion or Good.Magic or Good.Fairy => FreeBottle() == null && Swap(good) == null ? "All your bottles are full." : null,
         Good.Arrows => !Game.Items[ItemId.Bow].Has ? "Throwing them won't work. Find a bow." : Game.Link.Arrows >= MostArrows ? "You carry enough arrows." : null,
         Good.Bombs => Game.Link.Bombs >= MostBombs ? "You carry enough bombs." : null,
         Good.Heart => Game.Link.MaxHealth >= 160 ? "More hearts would not fit." : null,
@@ -133,7 +134,7 @@ internal static class Wares
         switch (good)
         {
             case Good.Potion or Good.Magic or Good.Fairy:
-                FreeBottle().Content = good == Good.Potion ? BottleContent.RedPotion : good == Good.Magic ? BottleContent.GreenPotion : BottleContent.Fairy;
+                (FreeBottle() ?? Swap(good)).Content = good == Good.Potion ? BottleContent.RedPotion : good == Good.Magic ? BottleContent.GreenPotion : BottleContent.Fairy;
                 return null;
             case Good.Arrows:
                 Game.Link.Arrows = Math.Min(MostArrows, Game.Link.Arrows + 10);
@@ -172,6 +173,22 @@ internal static class Wares
     public static int MostBombs => new[] { 10, 15, 20, 25, 30, 35, 40, 50 }[Math.Clamp(Game.Link.BombUpgrades, 0, 7)];
 
     public static int MostArrows => new[] { 30, 35, 40, 45, 50, 55, 60, 70 }[Math.Clamp(Game.Link.ArrowUpgrades, 0, 7)];
+
+    /// All bottles are full: the one he can best do without. Null: there is an empty one, or nothing worth a change.
+    public static Bottle Swap(Good good)
+    {
+        if (good is not (Good.Potion or Good.Magic or Good.Fairy) || FreeBottle() != null)
+        {
+            return null;
+        }
+        var same = good == Good.Potion ? BottleContent.RedPotion : good == Good.Magic ? BottleContent.GreenPotion : BottleContent.Fairy;
+        return s_first.Where(c => c != same).Select(c => Game.Items.Bottles.FirstOrDefault(b => b.Content == c)).FirstOrDefault(b => b != null);
+    }
+
+    // (a fairy is never let go)
+    private static readonly BottleContent[] s_first = [BottleContent.Bee, BottleContent.GreenPotion, BottleContent.RedPotion, BottleContent.BluePotion];
+
+    public static string Inside(Bottle bottle) => bottle.Content switch { BottleContent.Bee => "bee", BottleContent.GreenPotion => "green potion", BottleContent.RedPotion => "red potion", _ => "blue potion" };
 
     // (the first bottle comes with its first potion, the others are in chests)
     private static Bottle FreeBottle()

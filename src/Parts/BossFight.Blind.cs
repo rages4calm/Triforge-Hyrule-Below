@@ -9,7 +9,7 @@ namespace HyruleBelow;
 /// on without him. His pictures are the game's, put together here; what he does is ours. (Light and look: BossFight.BlindArt.cs.)
 internal sealed partial class BlindFight : BossFight
 {
-    private const int Third = 6;                      // blows until a head comes off
+    private const int Third = 8;                      // blows until a head comes off
     private const int AtOnce = 4;                     // so many while he is blinded, then he tears himself away
     private const int BlindFor = 190;
     private const int Reach = 92;                     // of a lamp's light

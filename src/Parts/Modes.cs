@@ -10,6 +10,8 @@ internal enum Mode
     Walk,
     /// One life and no lift. When it is out, the climb goes on as an ordinary one, from the lawn.
     OneBreath,
+    /// More foes and tougher ones, harder blows, fewer hearts.
+    Hard,
 }
 
 internal static class Modes
@@ -25,7 +27,7 @@ internal static class Modes
     {
         get
         {
-            var open = new List<Mode> { Mode.Climb };
+            var open = new List<Mode> { Mode.Climb, Mode.Hard };
             if (Kept.Get(WalkOpen, false))
             {
                 open.Add(Mode.Walk);
@@ -42,11 +44,14 @@ internal static class Modes
     {
         Mode.Walk => ("Walk", "Half the damage, short falls"),
         Mode.OneBreath => ("One Breath", "One life, no lift"),
+        Mode.Hard => ("Hard climb", "More foes, fewer hearts"),
         _ => ("Climb", "The tower as it was meant to be"),
     };
 
     /// What is left of a blow against him.
-    public static float Soft => Of(Tower.Now.Climb) == Mode.Walk ? .5f : 1;
+    public static float Soft => Of(Tower.Now.Climb) switch { Mode.Walk => .5f, Mode.Hard => 1.5f, _ => 1 };
+
+    public static bool IsHard => Tower.Now.Climb is { } climb && Of(climb) == Mode.Hard;
 
     /// He was out of hearts, or came to a garden: a way to play opens, for the next file.
     public static void Unlock(Mode mode)

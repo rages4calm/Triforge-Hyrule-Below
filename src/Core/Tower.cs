@@ -152,6 +152,7 @@ internal sealed class Tower
         Engine.FixExplosions();
         Scene = new Scene();
         TrickPlan.Old = climb.Rules < 2;
+        Storey.FirmChests = climb.Rules >= 3;
         LootPlaces.Forget();
         Plans = new Plans(climb.Seed, s_looks, climb.Floor);
         Builder = new Builder(this);

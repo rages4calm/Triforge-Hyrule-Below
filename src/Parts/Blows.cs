@@ -68,6 +68,9 @@ internal static class Blows
         return MathF.Pow(EachLevel, 2.5f * block) * MathF.Pow(EachSword, swords);
     }
 
+    /// What his gifts, the shop and the things he finds are worth by then: from floor 25 on foes are that much tougher.
+    public static float Extra(int floor) => 1 + .009f * Math.Max(0, floor - 25);
+
     // ---- a foe's life
 
     private static readonly PropertyKey<float> s_life = new("HyruleBelow.Life");
@@ -87,7 +90,7 @@ internal static class Blows
             4 => 3.5f,
             _ => blows - 0.4f,
         };
-        float life = cuts * Expected(floor);
+        float life = cuts * Expected(floor) * Extra(floor) * (Modes.IsHard ? 1.3f : 1);
         foe.Properties.Set(s_life, life);
         foe.Properties.Set(s_full, life);
         foe.Health = Alive;
@@ -251,8 +254,8 @@ internal static class Blows
     // ---- against Link
 
     // eighths of a heart, block by block
-    private static readonly int[] s_normal = [4, 4, 8, 8, 8, 12, 12, 16, 16, 20];
-    private static readonly int[] s_heavy = [8, 12, 12, 16, 16, 20, 24, 24, 28, 32];
+    private static readonly int[] s_normal = [4, 4, 8, 10, 10, 14, 16, 20, 22, 26];
+    private static readonly int[] s_heavy = [8, 12, 12, 18, 20, 26, 30, 32, 36, 40];
 
     // the blue mail takes a quarter off, the red one half
     private static float Mail => Game.Memory.link_armor switch { 0 => 1, 1 => .75f, _ => .5f };

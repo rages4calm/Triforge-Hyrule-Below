@@ -10,8 +10,8 @@ namespace HyruleBelow;
 /// He is drawn by our own code (BossFight.VitreousArt.cs): the game's one cannot look everywhere and cannot roll.
 internal sealed partial class VitreousFight : BossFight
 {
-    private const int Sits = 9;                       // blows he takes in his slime
-    private const int Free = 9;                       // and those afterwards
+    private const int Sits = 10;                       // blows he takes in his slime
+    private const int Free = 12;                       // and those afterwards
     private const int PoolX = 256, PoolY = 344;       // the slime's middle
     private const float PoolWide = 64, PoolHigh = 42;
     private const int Lane = 20;                      // half of a lane's width

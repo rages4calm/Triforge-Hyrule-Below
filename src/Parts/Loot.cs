@@ -49,8 +49,8 @@ internal sealed class Loot : Part
         {
             int n = r.Below(100);
             bool blue = treasure && i == 0 && floor.Number is 24 or 44 or 64 or 84 && Tower.Climb.Rules >= 2;
-            string what = blue ? storey.Chests.Count == 1 ? "blueheart" : "blue"
-                : treasure && i == storey.Chests.Count - 1 ? "container"
+            string what = blue ? "blue"
+                : treasure && i == storey.Chests.Count - 1 && Hearts(floor.Number) ? "container"
                 : treasure ? n < 50 ? "supplies" : "rupees50"
                 : n < 25 ? "rupees5" : n < 60 ? "rupees20" : n < 74 ? "rupees50" : n < 86 ? "heart" : "supplies";
             floor.Plan.Loot.Add(new PlannedFind { What = Mark + what, X = storey.Chests[i].X * 8, Y = storey.Chests[i].Y * 8 });
@@ -64,6 +64,9 @@ internal sealed class Loot : Part
             PlanLegs(floor);
         }
     }
+
+    // The hearts come slowly: a blue treasure's floor has none, a hard climb only two in all. (The bosses' are certain.)
+    private static bool Hearts(int number) => Modes.IsHard ? number is 34 or 74 : Tower.Climb.Rules < 2 || number is not (24 or 44 or 64 or 84);
 
     private static int First(Floor floor) => Math.Max(0, floor.Plan.Loot.FindIndex(l => l.What.StartsWith(Mark)));
 
@@ -81,7 +84,7 @@ internal sealed class Loot : Part
             return;   // once per tower
         }
         var r = floor.Random("pots");
-        bool heart = r.Chance(40);
+        bool heart = r.Chance(Modes.IsHard ? 15 : 40);
         foreach (var (x, y) in floor.Storey.Pots)
         {
             int n = r.Below(100);
@@ -195,6 +198,13 @@ internal sealed class Loot : Part
         }
         floor.Record.Taken |= 1ul << i;
         _opened = floor;
+        if (floor.Platform is { } platform)
+        {
+            // (a floor that changes keeps its picture for good: the open chest goes into it at once)
+            var (cx, cy) = i - First(floor) < storey.Chests.Count ? storey.Chests[i - First(floor)] : (storey.Finds[own].X, storey.Finds[own].Y);
+            bool wide = i - First(floor) >= storey.Chests.Count && storey.Finds[own].What == "great";
+            platform.Again(tiles => Seen(floor, tiles), Enumerable.Range(0, wide ? 12 : 4).Select(k => (cy + k / (wide ? 4 : 2)) * 64 + cx + k % (wide ? 4 : 2)));
+        }
         if (own >= 0 && own < storey.Finds.Count && storey.Finds[own].What == "great")
         {
             Paint(storey.Finds[own].X, storey.Finds[own].Y, 4, 3, 0x14c4, 0x27, true);
@@ -209,10 +219,9 @@ internal sealed class Loot : Part
             "supplies" => Supplies(),
             "tool" => Tool(floor),
             "blue" => Blue(floor),
-            "blueheart" => (ReceiptId.HeartContainer, Blue(floor).Item2),   // (the only chest there: both)
             _ => (ReceiptId.TwentyRupees, "+20"),
         };
-        Word(word, what is "tool" or "container" or "blue" or "blueheart");
+        Word(word, what is "tool" or "container" or "blue");
         Tower.SaveSoon();
         Tower.Say($"chest {i} on floor {floor.Number}: {what} -> {word}");
     }
@@ -296,7 +305,7 @@ internal sealed class Loot : Part
             return;
         }
         int x = foe.X, y = foe.Y, link = Game.Link.Health, most = Game.Link.MaxHealth;
-        if (link <= most - 8 && !floor.Record.Notes.ContainsKey("loot.heart") && _dice.Next(100) < (link <= most / 2 ? 60 : 25))
+        if (link <= most - 8 && !floor.Record.Notes.ContainsKey("loot.heart") && _dice.Next(100) < (link <= most / 2 ? 60 : 25) / (Modes.IsHard ? 2 : 1))
         {
             floor.Record.Notes["loot.heart"] = 1;   // one for each floor and tower
             Throw(PickupId.Heart, x, y);

@@ -8,6 +8,7 @@ internal static class Check
     public static void Run()
     {
         TrickPlan.Old = Lab.Number("RULES", Climb.NewestRules) < 2;
+        Storey.FirmChests = Lab.Number("RULES", Climb.NewestRules) >= 3;
         TrickPlan.Debug = Lab.Has("WHY") ? Tower.Say : null;
         ulong first = ulong.Parse(Lab.Text("SEED", "1"));
         int towers = Lab.Number("CHECK", 10), bad = 0, floors = 0, most = 0;

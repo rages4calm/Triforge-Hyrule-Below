@@ -10,7 +10,7 @@ namespace HyruleBelow;
 /// Where he goes, his pictures (the game's own, in three sizes) and his blows are ours.
 internal sealed partial class KholdstareFight : BossFight
 {
-    private const int One = 6, Two = 5, Each = 3;                             // blows: until he is two, until he is three, for each of the three
+    private const int One = 7, Two = 6, Each = 4;                             // blows: until he is two, until he is three, for each of the three
     private const int LeastX = 132, MostX = 380, LeastY = 246, MostY = 424;   // where one of them may glide
 
     // how the eye lies in the cloud, by the sixteen ways it can look: the game's own places, tiles and mirrors

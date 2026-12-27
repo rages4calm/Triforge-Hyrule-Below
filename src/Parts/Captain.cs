@@ -34,12 +34,12 @@ internal sealed class Captain : Part
         new() { Floor = 5, Name = "Iron Ball", Id = SpriteId.BallAndChainTrooper, Blows = 8, Resting = 1 },
         new() { Floor = 15, Name = "Captain of the Archers", Id = SpriteId.BlueArcher, Blows = 9 },
         new() { Floor = 25, Name = "Strong Hinox", Id = SpriteId.Hinox, Blows = 9 },
-        new() { Floor = 35, Name = "The Lantern Poes", Id = SpriteId.Poe, Blows = 10, Count = 2, NoEdge = true },
+        new() { Floor = 35, Name = "The Lantern Poes", Id = SpriteId.Poe, Blows = 12, Count = 2, NoEdge = true },
         new() { Floor = 45, Name = "The Hinox of the Edge", Id = SpriteId.Hinox, Blows = 99, OnlyTheEdge = true },
-        new() { Floor = 55, Name = "The Two Knights", Id = SpriteId.AssaultSoldier, Blows = 10, Count = 2 },
-        new() { Floor = 65, Name = "The Thief", Id = SpriteId.RedZazak, Blows = 11 },
-        new() { Floor = 75, Name = "The Ice Guard", Id = SpriteId.Pengator, Blows = 11 },
-        new() { Floor = 85, Name = "Two You Know", Id = SpriteId.BallAndChainTrooper, Blows = 12, Count = 2, Resting = 1 },
+        new() { Floor = 55, Name = "The Two Knights", Id = SpriteId.AssaultSoldier, Blows = 14, Count = 2 },
+        new() { Floor = 65, Name = "The Thief", Id = SpriteId.RedZazak, Blows = 14 },
+        new() { Floor = 75, Name = "The Ice Guard", Id = SpriteId.Pengator, Blows = 14 },
+        new() { Floor = 85, Name = "Two You Know", Id = SpriteId.BallAndChainTrooper, Blows = 16, Count = 2, Resting = 1 },
     ];
 
     private enum Doing { Waits, Fights, Hangs, Climbs, Gone }
