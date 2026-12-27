@@ -38,6 +38,42 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_FIGHT=1` | the robot fights |
 | `HB_HEARTS=n` | keeps so many hearts |
 | `HB_BREAK=frame:x:y,...`, `HB_RISE=...`, `HB_BLOOM=frame:x:y` | squares of a platform fall, come back; the garden grows |
+# Test tools
+
+The tower is developed with a small "lab": the game's own code, run without a window, a sound or a graphics card, about four times as fast as the game.
+
+```
+bash tools/build.sh lab
+dotnet build tools/lab/Lab.csproj -c Release        (once: the runner)
+bash tools/lab.sh fall 760 --HB_SEED=2 --HB_FLOOR=37 --HB_LOSE=100 "--SHOT=130;200;300"
+bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
+```
+
+(The first build asks where Triforge is, or takes `ARGS="-p:TriforgeGame=FOLDER"`. The scripts are for Git Bash.) A climb starts by itself. Pictures are in `runs/NAME/shots`, the log in `runs/NAME/Mods/mods.log`. These switches are only in the lab build; frames are the climb's own, places are room pixels.
+
+| Switch | What it does |
+|---|---|
+| `HB_SEED=n`, `HB_FLOOR=n`, `HB_GARDEN=n`, `HB_LEVEL=n` | which tower, and where the climb begins |
+| `HB_BEGIN=0` | no climb by itself |
+| `HB_ROBOT=1`, `HB_FALLS=n`, `HB_TOP=n` | a robot walks to every staircase, jumps into a hole once on every n-th floor, is finished on floor n |
+| `HB_JUMP=frame:floor[:x:y],...` | onto a floor at once; x = -1: the place with the best view |
+| `HB_RIDE=frame:floor:frames:how,...` | a journey: how 0 straight through the floors, 1 along the outer wall, 2 unseen like the lift |
+| `HB_WANTALL=frame` | makes all hundred pictures (before a great fall) |
+| `HB_LOSE=frame` | out of hearts |
+| `HB_FAIL=frame` | from then on no floor's picture can be made, as with too little memory |
+| `HB_TITLE=n` | to the title, n frames after the program's start |
+| `HB_RUPEES=n`, `HB_AT=frame:x:y,...` | rupees at the start; Link is put there on the same floor (room pixels); with `HB_FAIRY=1` a fairy in a bottle, with `HB_WEAK=1` half a heart again and again |
+| `HB_HOLD=from:to:buttons,...` | holds buttons (B 1, Y 2, Select 4, Start 8, Up 16, Down 32, Left 64, Right 128, A 256, X 512, L 1024, R 2048) |
+| `HB_SKY=frame:hour:weather:snow:season,...` | the world's clock and weather: 0 clear, 1 cloudy, 2 rain, 3 storm, 4 snow, 5 fog, 6 blizzard; snow 0-100; season 0 spring to 3 winter |
+| `HB_LIGHT=frame:night:dusk:dark,...` | the light by hand, 0-100 each; dark 100 = the Dark World. Clouds are the same in every run |
+| `HB_FOES=4B,24` | these kinds on every place for foes |
+| `HB_SPAWN=frame:kind:x:y,...` | a foe |
+| `HB_BOSS=09:16:20`, `HB_BOSSROOM=n` | a boss in the room of the 5th and 10th floors (16-pixel steps), with the sprite graphics of that room of the game |
+| `HB_HIT=frame:every`, `HB_HARD=n` | blows on the boss (or the first foe) |
+| `HB_FIGHT=1` | the robot fights |
+| `HB_HEARTS=n` | keeps so many hearts |
+| `HB_SPARED=1` | no foe hurts him (for the robot, which does not fight) |
+| `HB_BREAK=frame:x:y,...`, `HB_RISE=...`, `HB_BLOOM=frame:x:y` | squares of a platform fall, come back; the garden grows |
 | `HB_LOOT=n`, `HB_LOOTGO=frame:what,...`, `HB_CHASE=frame` | says where the special chests of n towers are; jumps to `hole` (above the drop chest), `drop`, `great`, `legs`, `chest`, `pot` (`hole` to `legs`: not onto the floor he is on); from then on he runs after the chest on legs |
 | `HB_CARDS=frame`, `HB_MOVES=1` | three gifts to choose from; records Link's moves for their pictures (frames 60-372, before the cards) |
 | `HB_GIFTS=wide,push` | he has these gifts at once (wide, beam, spin, push, dash, catch, decoy) |
@@ -71,4 +107,10 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_GOAL=Foes` (Switch, Lamps, Key), `HB_RIDDLE=1` (2, 3) | this goal, this riddle (order below, block through the hole, echo) on every floor with rooms |
 | `HB_OPEN=1` | all stairs are open (always so with `HB_ROBOT`) |
 | `HB_PATIENCE=n`, `HB_PUT=frame:x:y,...` | the stairs open by themselves after n frames; Link stands there, the visit goes on |
+| `HB_GOALS=1`, `HB_GOALALL=1` | what each floor wants, in the log; the goals of all hundred floors, checked |
+| `HB_CHECK=n` | n towers as pure logic: is every floor whole? |
+| `HB_GOAL=Foes` (Switch, Lamps, Key), `HB_RIDDLE=1` (2, 3) | this goal, this riddle (order below, block through the hole, echo) on every floor with rooms |
+| `HB_OPEN=1` | all stairs are open (always so with `HB_ROBOT`) |
+| `HB_PATIENCE=n`, `HB_PUT=frame:x:y,...` | the stairs open by themselves after n frames; Link stands there, the visit goes on |
+| `HB_ORB=frame,...`, `HB_ORBTELL=n` | the first orb is struck, wherever he is; every n frames who stands in a block that is up |
 | `HB_GOALS=1`, `HB_GOALALL=1` | what each floor wants, in the log; the goals of all hundred floors, checked |

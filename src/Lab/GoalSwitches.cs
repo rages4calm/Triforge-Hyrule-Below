@@ -4,7 +4,9 @@ namespace HyruleBelow.Lab;
 
 /// HB_GOAL=Foes|Switch|Lamps|Key: this goal on every floor of rooms. HB_RIDDLE=1..3: order below, block through the hole,
 /// echo. HB_OPEN=1 (always with HB_ROBOT): all stairs are open. HB_GOALS=1: what each floor wants, in the log.
-/// HB_PUT=frame:x:y,...: Link stands there (the visit goes on).
+/// HB_PUT=frame:x:y,...: Link stands there (the visit goes on). HB_ORB=frame,...: the first orb is struck, wherever he is (frame:1: with every
+/// foe set on a row that rises);
+/// HB_ORBTELL=n: every n frames who is in a block that is up.
 /// HB_PATIENCE=n: after so many frames the stairs open by themselves. HB_GOALALL=1: all goals of the tower, checked.
 internal sealed class GoalSwitches : Part
 {
@@ -36,6 +38,35 @@ internal sealed class GoalSwitches : Part
                 Game.Link.X = floor.ToWorldX(put[1]);
                 Game.Link.Y = floor.ToWorldY(put[2]);
             }
+        }
+        foreach (var orb in Lab.List("ORB"))
+        {
+            if (orb[0] == Tower.Frame && floor.Storey.Orbs.Count > 0)
+            {
+                if (orb.Length > 1)   // (with everybody on the blocks that come up now)
+                {
+                    var up = floor.Storey.Fields.Find(q => !q.IsUp(Tower.Part<Blocks>().State));
+                    int at = 0;
+                    foreach (var foe in Game.Actors.Sprites.Where(q => q.State == SpriteState.Active && q.ModType == null))
+                    {
+                        foe.X = floor.ToWorldX((up.Box.X + at++ * 2 % up.Box.W) * 8);
+                        foe.Y = floor.ToWorldY(up.Box.Y * 8);
+                    }
+                    Tower.Say($"ORB: {at} foes on the row at {up.Box}");
+                }
+                Tower.Part<Blocks>().Swap(floor, 0);
+                Tower.Say($"ORB {Tower.Frame}: state {Tower.Part<Blocks>().State}, he {floor.LinkAt}");
+            }
+        }
+        if (Lab.Has("ORBTELL") && Tower.Frame % Math.Max(1, Lab.Number("ORBTELL", 10)) == 0 && floor.Storey.Orbs.Count > 0)
+        {
+            bool In(int x, int y) => (uint)(y * 64 + x) < 4096 && floor.Storey.Kind[y * 64 + x] is (5 or 6) && floor.Storey.Blocked.Contains(y * 64 + x);
+            var (ox, oy) = floor.LinkAt;
+            if (_told.Add(-floor.Number))
+            {
+                Tower.Say($"ORBS of floor {floor.Number}: orbs {string.Join(" ", floor.Storey.Orbs)}; rows {string.Join(" ", floor.Storey.Fields.Select(q => (q.Kind == 5 ? "orange" : "blue") + q.Box))}");
+            }
+            Tower.Say($"ORBS {Tower.Frame}: state {Tower.Part<Blocks>().State}, he {ox},{oy} in a block {In(ox + 8 >> 3, oy + 16 >> 3)}; in blocks: " + string.Join(" ", Game.Actors.Sprites.Where(q => q.Exists && q.ModType == null && In(q.X - floor.ToWorldX(0) + 8 >> 3, q.Y - floor.ToWorldY(0) + 10 >> 3)).Select(q => $"{q.Name}#{q.Slot} {q.X - floor.ToWorldX(0)},{q.Y - floor.ToWorldY(0)}")));
         }
         if (Lab.Has("ONLY") && Tower.Frame == Lab.Number("ONLY", 0))
         {

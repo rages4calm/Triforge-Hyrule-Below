@@ -188,10 +188,10 @@ internal static class FoePlan
             {
                 _stand[i] = storey.Stand(i % N, i / N);
             }
-            // on a star's floor squares come and go: nobody starts on one (on brittle stones they may)
+            // on a star's floor squares come and go, blocks rise: nobody starts on one (on brittle stones they may)
             for (int t = 0; t < N * N; t++)
             {
-                if (storey.Kind[t] is not (1 or 2) || storey.IsTrap && storey.Kind[t] == 1)   // (or the star is his weapon there)
+                if (storey.Kind[t] is not (1 or 2 or 5 or 6) || storey.IsTrap && storey.Kind[t] == 1)   // (or the star is his weapon there)
                 {
                     continue;
                 }

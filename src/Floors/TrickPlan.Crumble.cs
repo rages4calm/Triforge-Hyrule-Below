@@ -265,6 +265,13 @@ internal static partial class TrickPlan
         s.Stars.Clear();
         s.Ferries.Clear();
         s.Answer.Clear();
+        foreach (var (x, y) in s.Orbs)
+        {
+            s.Body.ExceptWith(Enumerable.Range(0, 4).Select(k => (y + k / 2) * N + x + k % 2));
+        }
+        s.Orbs.Clear();
+        s.Fields.Clear();
+        s.Blocked.Clear();
     }
 
     // the captain's platform: its border does not hold, two or three stones deep; before the gate and under the lamps it does

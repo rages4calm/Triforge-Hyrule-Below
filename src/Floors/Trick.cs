@@ -42,7 +42,7 @@ internal sealed partial class Storey
     public int Grain = 32;
 
     /// By tile: 0 firm; else it belongs to a square: 1 there at first, 2 missing at first (a star swaps these two),
-    /// 3 brittle (when it falls it comes back by itself, so for a plan it is always there).
+    /// 3 brittle (when it falls it comes back by itself, so for a plan it is always there), 5 and 6 blocks (Storey.Blocks.cs).
     public readonly byte[] Kind = new byte[N * N];
 
     /// The tiles of the squares and those around them: the view draws them and not the game, because their picture changes.
@@ -191,7 +191,7 @@ internal sealed partial class Storey
             {
                 return false;
             }
-            bool there = Kind[t] switch { 0 => M[t] == Floor && !Rim.Contains(t), 1 => state != 1, 2 => state != 0, _ => true };   // (2: on a restless floor both are there for a moment)
+            bool there = Kind[t] switch { 0 => M[t] == Floor && !Rim.Contains(t), 1 => state != 1, 2 => state != 0, 5 => state == 1, 6 => state == 0, _ => true };   // (2: on a restless floor both are there for a moment)
             if (!there)
             {
                 return false;
@@ -210,7 +210,7 @@ internal sealed partial class Storey
         const int all = N * N, ride = 40;
         var far = new int[all];
         Array.Fill(far, -1);
-        int states = Restless ? 3 : Stars.Count > 0 ? 2 : 1, wide = roomy ? 2 : 1;
+        int states = Restless ? 3 : Stars.Count + Orbs.Count > 0 ? 2 : 1, wide = roomy ? 2 : 1;
         bool Fits(int x, int y, int state)
         {
             for (int k = 0; k < wide * wide; k++)
@@ -255,6 +255,14 @@ internal sealed partial class Storey
                 int i = x + (k == 0 ? -1 : k == 1 ? 1 : 0), j = y + (k == 2 ? -1 : k == 3 ? 1 : 0);
                 // (the squares swap at the moment his feet come onto the star: it lies on firm ground, so he stands in both)
                 Come(i, j, states == 2 && Star(i, j) && !Star(x, y) ? 1 - state : state, step + 1);
+            }
+            for (int k = 0; k < wide * wide && Orbs.Count > 0; k++)
+            {
+                if (BesideOrb(x + k % wide, y + k / wide))
+                {
+                    Come(x, y, 1 - state, step + 5);   // (he strikes it)
+                    break;
+                }
             }
             for (int k = 0; k < 3 && states == 3; k++)
             {

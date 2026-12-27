@@ -107,6 +107,8 @@ internal static class LootPlaces
         var (m1, m2) = ((byte[])under.M.Clone(), (byte[])over.M.Clone());
         var (rooms1, rooms2) = (under.Rooms(), over.Rooms());
         Island(under, drop);
+        var before = under.Catch;
+        under.Catch = (drop.X, drop.Y, drop.W, drop.H);
         Shaft(over, drop);
         bool good = under.Whole(out _) && over.Whole(out _) && under.Roomy() && over.Roomy()
             && under.Rooms() <= rooms1 + 1 && over.Rooms() <= rooms2;   // (the island is a room of its own; no way gets narrow)
@@ -134,6 +136,7 @@ internal static class LootPlaces
         }
         m1.CopyTo(under.M, 0);
         m2.CopyTo(over.M, 0);
+        under.Catch = before;
         return good;
     }
 

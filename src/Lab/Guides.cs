@@ -21,6 +21,7 @@ internal static partial class Guides
         Trick.Star => ToStar(floor, goals, walk),
         Trick.Cloud => ToFerry(floor, goals, walk),
         Trick.Edge => ToShelter(floor, goals, walk),
+        Trick.Blocks => ToOrb(floor, goals, walk),
         _ => null,
     };
 
