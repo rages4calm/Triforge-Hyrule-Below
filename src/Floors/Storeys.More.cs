@@ -163,13 +163,13 @@ internal static partial class Storeys
             case More.Chess:   // a board of holes
             {
                 s.Hall(8, y0, 48, 42, 6);
-                d.Hole(30, y0, 4, 6);
+                d.Hole(30, y0, 4, 5);
                 int turn2 = r.Below(2);
                 for (int j = 0; j < 4; j++)
                 {
                     for (int x = (j + turn2) % 2 == 0 ? 14 : 18; x + 4 <= 52; x += 8)
                     {
-                        if (x + 4 <= 64 - ((j + turn2) % 2 == 0 ? 14 : 18)) d.Hole(x, 21 + 7 * j, 4, 4);
+                        if (x + 4 <= 64 - ((j + turn2) % 2 == 0 ? 14 : 18)) d.Hole(x, 21 + 8 * j, 4, 4);
                     }
                 }
                 d.Chests.Add((31, 50));

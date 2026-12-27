@@ -17,6 +17,7 @@ internal sealed class Tunes : Part
 
     private MusicTrack _before, _playing, _next;
     private int _wait, _once;
+    private byte _queued;
 
     /// Another part's tune for now, until he leaves this floor. Null: the place's own.
     public MusicTrack? Instead { get; set; }
@@ -27,6 +28,7 @@ internal sealed class Tunes : Part
     public override void Begin(bool resumed)
     {
         _before = Song(Game.Sound.LastMusic) ? Game.Sound.LastMusic : MusicTrack.None;
+        _queued = Game.Memory.queued_music_control;
         _playing = _next = MusicTrack.None;
         _wait = _once = 0;
         Instead = null;
@@ -36,6 +38,8 @@ internal sealed class Tunes : Part
 
     public override void Always()
     {
+        // every room is entered like one of the game's own: without this its entrance would start its tune each time
+        Game.Memory.queued_music_control = 0;
         // a tune that is played once (a boss's end) is heard to its end, then the place's own comes back
         if (Game.Sound.LastMusic is MusicTrack.Fanfare or MusicTrack.BossBeaten or MusicTrack.MasterSword)
         {
@@ -79,6 +83,10 @@ internal sealed class Tunes : Part
 
     public override void End()
     {
+        if (Game.Memory.queued_music_control == 0)
+        {
+            Game.Memory.queued_music_control = _queued;
+        }
         // where he goes the game mostly asks for a tune itself; if it does not, the one from before comes back
         if (_before != MusicTrack.None && _playing != MusicTrack.None && Game.Sound.LastMusic == _playing && _before != _playing)
         {
@@ -104,12 +112,16 @@ internal sealed class Tunes : Part
         }
     }
 
-    // None: as it is (on the stairs, in a small fall)
+    // on his way he hears already where he is going; None: as it is
     private MusicTrack Want()
     {
-        if (Tower.Here is not { } floor)
+        if (Tower.Trip is Journey { Way: Way.Dive })
         {
-            return Tower.Trip is Journey { Way: Way.Dive } ? MusicTrack.Prologue : MusicTrack.None;
+            return MusicTrack.Prologue;
+        }
+        if ((Tower.Here ?? Tower.Trip?.To) is not { } floor)
+        {
+            return MusicTrack.None;
         }
         if (Instead is { } other)
         {
