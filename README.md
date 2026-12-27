@@ -6,7 +6,7 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ![Falling past all 100 floors, from night into morning, down to the castle lawn](docs/fall.webp)
 
-> **Beta.** All 100 floors are built and can be played. A test robot has played samples of every part, but nobody has made a whole climb yet. If something is too hard, too easy or broken, please [open an issue](https://github.com/rages4calm/Triforge-Hyrule-Below/issues).
+> **Beta.** All 100 floors are built and can be played. A test robot has been through every floor of one tower, in four stretches and with its hearts kept full. No person has made a whole climb yet. If something is too hard, too easy or broken, please [open an issue](https://github.com/rages4calm/Triforge-Hyrule-Below/issues).
 
 ## Install
 
@@ -56,7 +56,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 ## Tested, and not yet
 
-**Tested on Windows with Triforge 1.0.5 and Living World:** the plans of 1000 floors, robots with a real sword on samples from floor 5 to 100, every boss from the first to the last blow, and the start, the fall, several floors and all the bosses' looks in the real game.
+**Tested on Windows with Triforge 1.0.5 and Living World:** the plans of 1000 floors, a robot with a real sword on every floor of one tower and on many of others, every boss from the first to the last blow, and the start, the fall, several floors and all the bosses' looks in the real game.
 
 **Not yet:** a whole climb by a person, how hard it feels, the sound, a controller, slower PCs, the Steam Deck, and Linux. It is for one player.
 
