@@ -200,7 +200,7 @@ internal static class LootPlaces
             for (int i = x - 1; i <= x + w; i++)
             {
                 int t = j * N + i;
-                if (i < 1 || j < 1 || i > 62 || j > 62 || s.M[t] is Storey.Wall or Storey.Air || s.Rim.Contains(t) || s.Body.Contains(t) || s.Solid.Contains(t) || s.Loose.Contains(t))
+                if (i < 1 || j < 1 || i > 62 || j > 62 || s.M[t] is Storey.Wall or Storey.Air || s.Rim.Contains(t) || s.Body.Contains(t) || s.Solid.Contains(t) || s.Loose.Contains(t) || s.Kind[t] != 0)
                 {
                     return false;
                 }

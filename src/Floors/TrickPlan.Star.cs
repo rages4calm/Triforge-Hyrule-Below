@@ -149,7 +149,7 @@ internal static partial class TrickPlan
     /// of holes): on a star's floor another one comes soon, never the one of the floors beside it.
     public static int CardFor(ulong seed, int floor, int card, int turn)
     {
-        if (turn < 6 || turn > 45 || Of(seed, floor) != Trick.Star)
+        if (turn < 6 || turn > 45 || Of(seed, floor) is not (Trick.Star or Trick.Belts or Trick.Ice))
         {
             return turn < 30 ? card : turn % 6;
         }

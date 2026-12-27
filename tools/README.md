@@ -63,6 +63,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_TUNES=1` | every change of the music in the log |
 | `HB_CLOCK=1`, `HB_DAYSPEED=n` | every hour of the world and its weather in the log; the day goes n times faster |
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole? |
+| `HB_GROUND=1` (or 2, 3) | he is put on every belt and onto the ice: how far it carries him, in the log (2: the foes on belts, 3: his own speed) |
 | `HB_GOAL=Foes` (Switch, Lamps, Key), `HB_RIDDLE=1` (2, 3) | this goal, this riddle (order below, block through the hole, echo) on every floor with rooms |
 | `HB_OPEN=1` | all stairs are open (always so with `HB_ROBOT`) |
 | `HB_PATIENCE=n`, `HB_PUT=frame:x:y,...` | the stairs open by themselves after n frames; Link stands there, the visit goes on |

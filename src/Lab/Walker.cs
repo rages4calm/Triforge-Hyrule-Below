@@ -69,7 +69,7 @@ internal sealed class Walker : Part
             Robot.Keys = _away;
             return;
         }
-        Robot.Keys = Next(floor, lx, ly);
+        Robot.Keys = Paths.OnIce(Next(floor, lx, ly));
     }
 
     private void Aim(Floor floor, int lx, int ly)

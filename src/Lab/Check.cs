@@ -66,7 +66,7 @@ internal static class Check
                 }
                 if (storey.Trick != Trick.None)
                 {
-                    bool there = storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count + storey.Winds.Count + storey.Bells.Count > 0;
+                    bool there = storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count + storey.Winds.Count + storey.Bells.Count + storey.Bands.Count + storey.Kind.Count(k => k == Storey.Frozen) > 0;
                     string trick = storey.Trick + (!there ? " MISSING" : storey.IsRiddle ? " riddle" : "");
                     tricks[trick] = tricks.GetValueOrDefault(trick) + 1;
                     if (!there)

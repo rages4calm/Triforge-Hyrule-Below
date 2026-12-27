@@ -2,7 +2,111 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// Runs ice.
+/// Block 8: sheets of ice. How he slides is the game's own (its tile 0e, Floor.KindFor), but there he stops
+/// dead where the ice begins and takes a second and a half to get going: here he keeps his run and is off at once. Stopping
+/// takes him six tiles. And a glint now and then.
 internal sealed class Ice : Part
 {
+    private const int Lasts = 26;
+    private const ushort Full = 0x180, Start = 0x90;     // the game's speeds on ice, 256 for a pixel in a frame
+
+    private readonly Random _dice = new();     // (only for what is seen)
+    private readonly List<(int X, int Y, int Age)> _glints = new();
+    private readonly List<int> _tiles = new();
+    private Floor _of;
+    private bool _on;
+    private int _x, _y;                        // where he was a frame ago
+
+    public override void Begin(bool resumed) => Forget();
+
+    public override void End() => Forget();
+
+    private void Forget()
+    {
+        _of = null;
+        _on = false;
+        _glints.Clear();
+        _tiles.Clear();
+    }
+
+    public override void Arrive(Floor floor, Way way)
+    {
+        Forget();
+        for (int t = 0; t < Storey.N * Storey.N; t++)
+        {
+            if (floor.Storey.Kind[t] == Storey.Frozen)
+            {
+                _tiles.Add(t);
+            }
+        }
+        if (_tiles.Count == 0)
+        {
+            return;
+        }
+        _of = floor;
+        (_x, _y) = floor.LinkAt;
+        if (!floor.Record.Open && Tower.Climb.Notes.TryAdd("ice.told", 1))
+        {
+            Tower.Announce("Somebody mopped up here. In winter. Brake early.");
+        }
+    }
+
+    public override void Leave(Floor floor, Way way) => Forget();
+
+    public override void Frame(Floor floor)
+    {
+        if (_of != floor)
+        {
+            return;
+        }
+        Slide(floor);
+        if (_glints.Count < 5 && _dice.Next(14) == 0)
+        {
+            int t = _tiles[_dice.Next(_tiles.Count)];
+            _glints.Add((t % Storey.N * 8 + _dice.Next(8), t / Storey.N * 8 + _dice.Next(8), 0));
+        }
+        for (int k = _glints.Count - 1; k >= 0; k--)
+        {
+            var (x, y, age) = _glints[k];
+            if (age >= Lasts)
+            {
+                _glints.RemoveAt(k);
+                continue;
+            }
+            _glints[k] = (x, y, age + 1);
+            var look = TrickArt.Glint[age is < 7 or >= 19 ? 0 : 1];
+            Tower.View.Things.Add(new(look, 7, 7, x - 3, y - 3, .6f, 1, Tower.View.Gloom.Much, Tower.View.Gloom.Color));
+        }
+    }
+
+    private void Slide(Floor floor)
+    {
+        var m = Game.Memory;
+        var (x, y) = floor.LinkAt;
+        int dx = x - _x, dy = y - _y;
+        (_x, _y) = (x, y);
+        bool on = m.link_flag_moving != 0 && Game.Link.State == LinkState.Ground && m.link_is_running == 0;
+        bool comes = on && !_on;
+        _on = on;
+        if (!on)
+        {
+            return;
+        }
+        Go(0, dy, (Tower.Held & Buttons.Down) != 0, (Tower.Held & Buttons.Up) != 0);
+        Go(1, dx, (Tower.Held & Buttons.Right) != 0, (Tower.Held & Buttons.Left) != 0);
+
+        // axis 0: up and down, 1: left and right; what the game calls swimcoll: 7 the speed, 9 the highest, 11 the way (1: down, right)
+        void Go(int axis, int moved, bool ahead, bool back)
+        {
+            if (comes && Math.Abs(moved) is >= 1 and <= 3)
+            {
+                m.swimcoll_var7[axis] = m.swimcoll_var9[axis] = Full;
+                m.swimcoll_var11[axis] = (ushort)(moved > 0 ? 1 : 0);
+            }
+            else if (ahead != back && m.swimcoll_var7[axis] is > 0 and < Start && m.swimcoll_var11[axis] == (ahead ? 1 : 0))
+            {
+                m.swimcoll_var7[axis] = Start;
+            }
+        }
+    }
 }
