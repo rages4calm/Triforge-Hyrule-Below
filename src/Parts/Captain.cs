@@ -459,8 +459,7 @@ internal sealed class Captain : Part
         }
         Tower.Say($"floor {floor.Number}: {_rank.Name} is beaten");
         floor.Record.Wounds = _rank.Blows;
-        floor.Record.Open = true;
-        floor.OpenStairs(true, true);
+        floor.Record.Open = true;   // (the stairs and the gifts listen to that)
         Tower.SaveSoon();
     }
 }
