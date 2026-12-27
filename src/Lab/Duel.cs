@@ -117,6 +117,11 @@ internal sealed class Duel : Part
         if (Tower.Frame - _since > Lab.Number("LIMIT", 6000) && _told != floor.Number)
         {
             _told = floor.Number;
+            for (int y = Storeys.Top - 2; y < Storeys.Top + 7; y++)
+            {
+                Tower.Say($"  row {y}: " + string.Join(" ", Enumerable.Range(floor.Storey.Up.X - 2, 8).Select(x => Game.Memory.Get_dung_bg2_attr_table(y * 64 + x).ToString("X2"))) + "   " + string.Join(" ", Enumerable.Range(floor.Storey.Down.X - 2, 8).Select(x => Game.Memory.Get_dung_bg2_attr_table(y * 64 + x).ToString("X2"))));
+            }
+            Tower.Say($"  up {floor.Storey.Up} down {floor.Storey.Down}, stairs {string.Join(" ", Enumerable.Range(0, 4).Select(k => Game.Memory.Get_dung_inter_starcases(k).ToString("X")))}, open {floor.Record.Open}, module {m.main_module_index}/{m.submodule_index}, handler {m.link_player_handler_state}, keys {Robot.Keys:X}");
             Tower.Say($"frame {Tower.Frame}: STILL on floor {floor.Number} at {floor.LinkAt}: {string.Join(", ", Game.Actors.Sprites.Where(s => s.Exists).Select(s => $"{s.Name}#{s.Slot} {s.State} h{s.Health} at {s.X - floor.ToWorldX(0)},{s.Y - floor.ToWorldY(0)}"))}");
             Robot.Finished = true;
         }

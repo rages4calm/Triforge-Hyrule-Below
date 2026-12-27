@@ -133,10 +133,11 @@ internal static class Machine
     public static void SetTileKind(int tile, byte kind) => Game.Memory.Set_dung_bg2_attr_table(tile, kind);
 
     /// The marks the game writes over a staircase when a room is loaded (as its Dungeon_LoadObjectAttribute does): without
-    /// them it is only a picture of stairs. For stairs that open while he is there. x, y: its left upper tile.
+    /// them it is only a picture of stairs. For stairs that open while he is there. x, y: as Storey.Up and Down (the staircase itself begins one row higher).
     public static void MarkStairs(int x, int y)
     {
         const int leads = -1;
+        y--;
         var m = Game.Memory;
         int i = 0, mark = 0x30;
         void Next(int end, int first, int second, int third, int fourth)
