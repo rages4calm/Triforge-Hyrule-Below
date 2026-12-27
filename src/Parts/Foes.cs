@@ -2,46 +2,194 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The foes of a floor. STUB: puts in what is in Floor.Plan.Foes (nobody fills it yet) and who fell down here; shows a foe
-/// that goes over an edge on his way to the floor below, where he waits.
+/// The foes of a floor. Who stands where: FoePlan. What each kind is good for: Bestiary. What a blow is worth: Blows.
+/// Here they are put onto the floor, get their life, fall over edges and land one floor below.
 internal sealed class Foes : Part
 {
+    /// One that stands here: its number in the plan, or the note of one who fell down here.
+    private sealed class Living { public Sprite Body; public int Index = -1; public WaitingFoe Fallen; public bool Elite; public int Over; }
+
+    /// One that has not come yet: more than MostAtOnce would crowd the engine's sixteen places.
+    private sealed class Coming { public int Kind, X, Y, Index = -1; public WaitingFoe Fallen; public bool Elite; }
+
     // on their way down
     private sealed class Falling { public int Floor; public float X, Y, Deep, Speed; public uint[] Px; public int Width, Height; }
 
+    /// So many of the sixteen places we take at once: five stay free for shots, bombs, hearts and the fallen.
+    private const int MostAtOnce = 11;
+
+    private readonly List<Living> _living = new();
+    private readonly Queue<Coming> _coming = new();
     private readonly List<Falling> _falling = new();
     private readonly SpriteFrame[] _looks = new SpriteFrame[16];   // by slot: how he looked while he still stood
+    private readonly Random _dice = new();
+    private IDisposable _shoves;
 
     public override void Begin(bool resumed)
     {
+        Forget();
         _falling.Clear();
+        Bestiary.Begin();
+        Blows.Reset();
+        _shoves = Game.Events.Player.PushedBack.Subscribe(Shoved);
+    }
+
+    public override void End()
+    {
+        _shoves?.Dispose();
+        _shoves = null;
+        Bestiary.End();
+        Blows.Reset();
+        Forget();
+        _falling.Clear();
+    }
+
+    private void Forget()
+    {
+        _living.Clear();
+        _coming.Clear();
         Array.Clear(_looks);
     }
 
+    public override void Plan(Floor floor)
+    {
+        if (floor.Kind is FloorKind.Rooms or FloorKind.Star or FloorKind.Cloud)
+        {
+            floor.Plan.Foes.AddRange(FoePlan.Make(floor.Storey, floor.Number, Tower.Climb.Seed));
+        }
+    }
+
+    // ---- onto the floor
+
     public override void Ready(Floor floor)
     {
-        Array.Clear(_looks);
+        Forget();
+        Bestiary.FirstPictures();
+        foreach (var foe in floor.Record.Waiting)
+        {
+            _coming.Enqueue(new Coming { Kind = foe.Kind, X = foe.X, Y = foe.Y, Fallen = foe });
+        }
         for (int i = 0; i < floor.Plan.Foes.Count; i++)
         {
             var foe = floor.Plan.Foes[i];
             if ((floor.Record.Beaten >> i & 1) == 0)
             {
-                Game.Enemies[(EnemyId)foe.Kind].Spawn(floor.ToWorldX(foe.X), floor.ToWorldY(foe.Y));
+                _coming.Enqueue(new Coming { Kind = foe.Kind, X = foe.X, Y = foe.Y, Index = i, Elite = foe.Elite });
             }
         }
-        foreach (var foe in floor.Record.Waiting)
+        while (_coming.Count > 0 && _living.Count < MostAtOnce)
         {
-            Game.Enemies[(EnemyId)foe.Kind].Spawn(floor.ToWorldX(foe.X), floor.ToWorldY(foe.Y));
+            Put(floor, _coming.Dequeue());
         }
-        floor.Record.Waiting.Clear();
     }
+
+    private void Put(Floor floor, Coming foe)
+    {
+        var kind = Bestiary.Of(foe.Kind);
+        var living = new Living { Index = foe.Index, Fallen = foe.Fallen, Elite = foe.Elite };
+        living.Body = Game.Sprites[(SpriteId)foe.Kind].Spawn(floor.ToWorldX(foe.X), floor.ToWorldY(foe.Y), body =>
+        {
+            living.Body = body;
+            Bestiary.Prepare(body);
+            if (kind is { Blows: > 0 })
+            {
+                Blows.Give(body, kind.Blows * (foe.Elite ? 2 : 1), floor.Number);
+            }
+        });
+        if (living.Body == null)
+        {
+            Tower.Say($"floor {floor.Number}: no place for {kind?.Name ?? foe.Kind.ToString("X2")}");
+            return;
+        }
+        _living.Add(living);
+    }
+
+    /// Everybody who can be beaten is beaten (what opens the stairs of such a floor).
+    public bool AllBeaten(Floor floor)
+    {
+        for (int i = 0; i < floor.Plan.Foes.Count; i++)
+        {
+            if ((floor.Record.Beaten >> i & 1) == 0 && Bestiary.Of(floor.Plan.Foes[i].Kind) is { Blows: > 0 })
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The strong one of a floor: twice the life, a heavy hand, three times the experience.
+    public bool IsElite(Sprite foe) => foe != null && _living.Exists(l => l.Elite && l.Body == foe);
+
+    /// What he gets for this one.
+    public int ExperienceFor(Sprite foe) => (Bestiary.Of(foe.GameType)?.Experience ?? 1) * (IsElite(foe) ? 3 : 1);
+
+    // ---- every frame
 
     public override void Frame(Floor floor)
     {
-        if (Tower.Frame % 3 != 0)
+        for (int i = _living.Count - 1; i >= 0; i--)
+        {
+            var foe = _living[i];
+            if (!foe.Body.Exists)
+            {
+                _living.RemoveAt(i);
+                continue;
+            }
+            OverAHole(floor, foe);
+        }
+        if (_coming.Count > 0 && _living.Count < MostAtOnce - 2)
+        {
+            // not before his nose
+            var next = _coming.Peek();
+            var (x, y) = floor.LinkAt;
+            if (Math.Abs(next.X - x) + Math.Abs(next.Y - y) > 90)
+            {
+                Put(floor, _coming.Dequeue());
+            }
+            else
+            {
+                _coming.Enqueue(_coming.Dequeue());
+            }
+        }
+        if (Tower.Frame % 3 == 0)
+        {
+            Remember();
+        }
+    }
+
+    // The engine lets one fall that is being pushed. One that has hopped out over the air by itself, or whose square has
+    // broken away under it, would stay standing there.
+    private static void OverAHole(Floor floor, Living foe)
+    {
+        var body = foe.Body;
+        if (body.Slot > 15 || body.State is not (SpriteState.Active or SpriteState.Stunned) || Bestiary.Of(body.GameType) is not { CanFall: true })
         {
             return;
         }
+        if (body.Z > 0 || !IsOpen(floor, body.X - floor.ToWorldX(0) + 8, body.Y - floor.ToWorldY(0) + 10))
+        {
+            foe.Over = 0;
+            return;
+        }
+        if (++foe.Over > 2)
+        {
+            Drop(body);
+        }
+    }
+
+    /// Lets a foe go down where it is: the engine's own state for it (Tower tells everybody).
+    public static void Drop(Sprite body)
+    {
+        Game.Memory.Set_sprite_state(body.Slot, (byte)SpriteState.FallingDown);
+        Game.Memory.Set_sprite_delay_main(body.Slot, 95);
+    }
+
+    /// Nothing carries here: a hole or the open air (room pixels).
+    public static bool IsOpen(Floor floor, int x, int y) => floor.Storey.At(x >> 3, y >> 3) is Storey.Air or Storey.Pit;
+
+    // how each one looks, for the way down
+    private void Remember()
+    {
         foreach (var foe in Game.Actors.Sprites)
         {
             if (foe.Kind == ActorKind.Enemy && foe.ModType == null && foe.State is SpriteState.Active or SpriteState.Stunned && foe.Slot < 16)
@@ -64,25 +212,130 @@ internal sealed class Foes : Part
         }
     }
 
+    // ---- blows
+
+    public override void Hit(Sprite foe, DamageArgs blow)
+    {
+        if (foe.Kind != ActorKind.Enemy || foe.ModType != null || Captain.Is(foe) || Bestiary.Of(foe.GameType) is { Role: FoeRole.Trap })
+        {
+            return;
+        }
+        Blows.Land(foe, blow, Tower.Here.Number, Blows.AttackOf(Tower.Climb.Level, Game.Memory.link_sword_type), _dice.Next(100));
+    }
+
+    public override void Hurt(DamageArgs blow)
+    {
+        if (blow.Amount > 0)
+        {
+            blow.Amount = Blows.AgainstLink(Tower.Here.Number, Blows.IsHeavy(blow.Attacker, IsElite(blow.Attacker)));
+        }
+    }
+
+    // Small ones never knock him over an edge: they push him as far as it, no further.
+    private void Shoved(PushBackArgs push)
+    {
+        if (Tower.Here is not { } floor || push.Sprite is { } by && (by.Kind == ActorKind.Boss || Captain.Is(by)))
+        {
+            return;
+        }
+        var (x, y) = floor.LinkAt;
+        (push.VelocityX, push.VelocityY) = UpToTheEdge(floor, x, y + 8, push.VelocityX, push.VelocityY);
+    }
+
+    /// A push that ends before the next edge. x, y: his feet's box in room pixels; the speeds are the engine's (sixteenths
+    /// of a pixel a frame, for at most 19 frames).
+    public static (int X, int Y) UpToTheEdge(Floor floor, int x, int y, int speedX, int speedY)
+    {
+        const int frames = 20;
+        float px = x, py = y, dx = speedX / 16f, dy = speedY / 16f;
+        for (int t = 1; t <= frames; t++)
+        {
+            if (Blocked(px + dx, py))
+            {
+                dx = 0;
+            }
+            if (Blocked(px, py + dy))
+            {
+                dy = 0;
+            }
+            px += dx;
+            py += dy;
+            if (!floor.Stand((int)px, (int)py))
+            {
+                return (speedX * (t - 1) / (frames + 4), speedY * (t - 1) / (frames + 4));
+            }
+        }
+        return (speedX, speedY);
+
+        // a wall, a pot, a torch: it stops him anyway
+        bool Blocked(float toX, float toY)
+        {
+            int tx = (int)toX, ty = (int)toY;
+            return !floor.Stand(tx, ty) && !IsOpen(floor, tx, ty) && !IsOpen(floor, tx + 15, ty) && !IsOpen(floor, tx, ty + 15) && !IsOpen(floor, tx + 15, ty + 15);
+        }
+    }
+
+    // ---- the end of one
+
     public override void Beaten(Sprite foe, Floor floor, bool pushed)
     {
-        if (!pushed || floor.Number < 1)
+        if (_living.Find(l => l.Body == foe) is { } living)
+        {
+            if (living.Index >= 0)
+            {
+                floor.Record.Beaten |= 1UL << living.Index;
+            }
+            if (living.Fallen != null)
+            {
+                floor.Record.Waiting.Remove(living.Fallen);
+            }
+        }
+        if (pushed && foe.Kind == ActorKind.Enemy && !Captain.Is(foe))
+        {
+            Land(foe, floor);
+        }
+    }
+
+    // what falls, lands: he is seen going down, and stands on the floor below when Link comes there
+    private void Land(Sprite foe, Floor floor)
+    {
+        if (floor.Number < 1)
         {
             return;
         }
         var below = Tower[floor.Number - 1];
         int x = foe.X - floor.ToWorldX(0), y = foe.Y - floor.ToWorldY(0);
-        var (sx, sy) = below.NearestStand(x + floor.OffX - below.OffX, y + floor.OffY - below.OffY);
-        below.Record.Waiting.Add(new WaitingFoe { Kind = (int)foe.GameType, X = sx, Y = sy });
-        if (_looks[foe.Slot] is { } look)
+        // (not onto a rest place, not where a captain or a boss waits, and not a crowd)
+        if (below.Kind is FloorKind.Rooms or FloorKind.Star or FloorKind.Cloud && below.Record.Waiting.Count < 4)
         {
-            _falling.Add(new Falling { Floor = below.Number, X = x - look.OriginX, Y = y - look.OriginY, Deep = 2, Speed = 1, Px = look.Image.GetPixels(), Width = look.Image.Width, Height = look.Image.Height });
+            var (sx, sy) = below.NearestStand(x + floor.OffX - below.OffX, y + floor.OffY - below.OffY);
+            below.Record.Waiting.Add(new WaitingFoe { Kind = (int)foe.GameType, X = sx, Y = sy });
         }
+        ShowFall(foe, below.Number, x, y);
         foe.Remove();
+    }
+
+    /// The same with any picture, its middle at x + 8, y + 8, already so deep.
+    public void ShowFall(ModImage picture, int to, int x, int y, float deep)
+    {
+        if (picture != null)
+        {
+            _falling.Add(new Falling { Floor = to, X = x + 8 - picture.Width / 2, Y = y + 8 - picture.Height / 2, Deep = deep, Speed = 1, Px = picture.GetPixels(), Width = picture.Width, Height = picture.Height });
+        }
+    }
+
+    /// Shows a foe on its way down to that floor; x, y: where it left this one, in room pixels.
+    public void ShowFall(Sprite foe, int to, int x, int y)
+    {
+        if (foe.Slot is >= 0 and < 16 && (_looks[foe.Slot] ?? LookOf(foe)) is { } look)
+        {
+            _falling.Add(new Falling { Floor = to, X = x - look.OriginX, Y = y - look.OriginY, Deep = 2, Speed = 1, Px = look.Image.GetPixels(), Width = look.Image.Width, Height = look.Image.Height });
+        }
     }
 
     public override void Always()
     {
+        Blows.Watch();
         for (int i = _falling.Count - 1; i >= 0; i--)
         {
             var foe = _falling[i];
@@ -98,5 +351,42 @@ internal sealed class Foes : Part
                 _falling.RemoveAt(i);   // (he has gone down to him, or away)
             }
         }
+        if (Tower.Here != null && !Tower.Riding)
+        {
+            foreach (var foe in _living)
+            {
+                if (foe.Elite && foe.Body is { Exists: true, IsAlive: true } body)
+                {
+                    Game.Graphics.DrawWorldInFront(Crown(), 0, body.X + 4, body.Y - body.Z - 9, 3);
+                }
+            }
+        }
+    }
+
+    // ---- the sign of a strong one: a small gold crown
+
+    private static ModImage s_crown;
+
+    private static ModImage Crown()
+    {
+        if (s_crown != null)
+        {
+            return s_crown;
+        }
+        const uint dark = 0xff103868, gold = 0xff30b8f8, light = 0xffa0f0ff, red = 0xff3838e0;   // 0xAABBGGRR
+        string[] rows =
+        [
+            ".#..#..#.",
+            "#o##o##o#",
+            "#ooooooo#",
+            "#oxooxoo#",
+            "#########",
+        ];
+        var px = new uint[9 * rows.Length];
+        for (int i = 0; i < px.Length; i++)
+        {
+            px[i] = rows[i / 9][i % 9] switch { '#' => dark, 'o' => i / 9 == 1 ? light : gold, 'x' => red, _ => 0 };
+        }
+        return s_crown = new ModImage(9, rows.Length, px);
     }
 }

@@ -1,0 +1,279 @@
+using Triforge.Api;
+
+namespace HyruleBelow.Lab;
+
+/// HB_DUEL=1: a robot that fights with the real sword, steps out of the way a little, and walks up when nobody is left.
+/// HB_DUEL=2: the same, but it cares for nothing and gets hit. HB_LIFE=1: it keeps its real hearts (else they are filled).
+/// HB_SWORD=level. It counts who hurt it with what.
+internal sealed class Duel : Part
+{
+    private const int Up = (int)Buttons.Up, Down = (int)Buttons.Down, Left = (int)Buttons.Left, Right = (int)Buttons.Right, Sword = (int)Buttons.B;
+
+    private readonly SortedDictionary<string, int> _hurt = new();
+    private int _rest, _cuts, _since, _told;
+    private Floor _on;
+
+    private static bool On => Lab.Text("DUEL") != "";
+
+    public override void Begin(bool resumed)
+    {
+        if (Lab.Number("SWORD", 0) is > 0 and var sword)
+        {
+            Game.Memory.link_sword_type = (byte)sword;
+        }
+        if (On)
+        {
+            Blows.Landed += (foe, number, lucky) =>
+            {
+                if (Lab.Has("BLOWS"))
+                {
+                    Tower.Say($"  {Tower.Frame}: {foe.Name} #{foe.Slot} -{number}{(lucky ? "!" : "")}, {Blows.Left(foe):P0} left");
+                }
+            };
+        }
+    }
+
+    public override void Arrive(Floor floor, Way way)
+    {
+        if (!On)
+        {
+            return;
+        }
+        _on = floor;
+        _since = Tower.Frame;
+        int living = Game.Actors.Sprites.Count(s => s.Exists && s.Kind is ActorKind.Enemy or ActorKind.Boss);
+        Tower.Say($"frame {Tower.Frame}: floor {floor.Number} {floor.Kind} ({floor.Storey.Name}) by {way}; {living} foes stand here, plan {string.Join(" ", floor.Plan.Foes.Select(f => (Bestiary.Of(f.Kind)?.Name ?? "?") + (f.Elite ? "*" : "")))}, waiting {floor.Record.Waiting.Count}, wounds {floor.Record.Wounds}, level {Tower.Climb.Level}");
+    }
+
+    public override void Leave(Floor floor, Way way)
+    {
+        if (On)
+        {
+            Tower.Say($"frame {Tower.Frame}: leaves floor {floor.Number} by {way} after {Tower.Frame - _since} frames; {_cuts} cuts; hurt by {string.Join("; ", _hurt.Select(h => $"{h.Key} x{h.Value}"))}");
+            _hurt.Clear();
+            _cuts = 0;
+        }
+    }
+
+    public override void Beaten(Sprite foe, Floor floor, bool pushed)
+    {
+        if (On)
+        {
+            Tower.Say($"  {Tower.Frame}: {foe.Name} #{foe.Slot} {(pushed ? "falls" : "is beaten")}");
+        }
+    }
+
+    public override void Hurt(DamageArgs blow)
+    {
+        if (On)
+        {
+            string who = $"{blow.Attacker?.Name ?? "a shot"} {blow.Amount}/8";
+            _hurt[who] = _hurt.GetValueOrDefault(who) + 1;
+        }
+    }
+
+    public override void Frame(Floor floor)
+    {
+        if (!On)
+        {
+            return;
+        }
+        var m = Game.Memory;
+        if (Lab.Text("LIFE") != "1")
+        {
+            m.link_health_current = m.link_health_capacity;
+        }
+        _rest = Math.Max(0, _rest - 1);
+        Robot.Keys = 0;
+        if (Aim(floor) is { } aim)
+        {
+            Robot.Keys = Hunt(floor, aim.X, aim.Y, aim.Wait);
+        }
+        else if (Lab.Text("CLIMB") == "1")
+        {
+            Robot.Keys = Walk(floor, [(floor.Storey.Up.X + 1, Storeys.Top + 5)], true);
+        }
+        if (Tower.Frame - _since > Lab.Number("LIMIT", 6000) && _told != floor.Number)
+        {
+            _told = floor.Number;
+            Tower.Say($"frame {Tower.Frame}: STILL on floor {floor.Number} at {floor.LinkAt}: {string.Join(", ", Game.Actors.Sprites.Where(s => s.Exists).Select(s => $"{s.Name}#{s.Slot} {s.State} h{s.Health} at {s.X - floor.ToWorldX(0)},{s.Y - floor.ToWorldY(0)}"))}");
+            Robot.Finished = true;
+        }
+    }
+
+    // the middle of what he strikes at, and whether it is better to keep away for now
+    private (int X, int Y, bool Wait)? Aim(Floor floor)
+    {
+        var (lx, ly) = floor.LinkAt;
+        if (Tower.Part<Captain>().RimPlace is { } rim)
+        {
+            return (rim.X + 8, rim.Y + 8, false);
+        }
+        Sprite best = null;
+        int least = int.MaxValue;
+        foreach (var foe in Game.Actors.Sprites)
+        {
+            if (!foe.Exists || !foe.IsAlive || foe.Kind is not (ActorKind.Enemy or ActorKind.Boss) || foe.ModType != null || foe.IsLookout || Bestiary.Of(foe.GameType) is { Role: FoeRole.Trap })
+            {
+                continue;
+            }
+            int far = Math.Abs(foe.X - floor.ToWorldX(lx)) + Math.Abs(foe.Y - floor.ToWorldY(ly));
+            if (far < least)
+            {
+                least = far;
+                best = foe;
+            }
+        }
+        if (best == null)
+        {
+            return null;
+        }
+        if (best.GameType == SpriteId.Moldorm)
+        {
+            var (tx, ty) = Boss.PartOf(floor, best, 48);
+            return (tx + 8, ty + 8, false);
+        }
+        var box = best.HitBox;
+        int x = box.Width > 0 ? box.X + box.Width / 2 : best.X + 8, y = box.Width > 0 ? box.Y + box.Height / 2 : best.Y + 8;
+        bool wait = Lab.Text("DUEL") == "1" && best.GameType == SpriteId.BallAndChainTrooper && best.AiState >= 2 && least > 26;
+        return (x - floor.ToWorldX(0), y - floor.ToWorldY(0), wait);
+    }
+
+    private int Hunt(Floor floor, int fx, int fy, bool wait)
+    {
+        var (lx, ly) = floor.LinkAt;
+        lx += 8;
+        ly += 16;
+        int dx = fx - lx, dy = fy - ly;
+        bool side = Math.Abs(dx) > Math.Abs(dy);
+        int far = side ? Math.Abs(dx) : Math.Abs(dy), off = side ? dy : dx, face = side ? dx > 0 ? Right : Left : dy > 0 ? Down : Up;
+        // a boss's head comes at him: across, out of its way
+        if (Lab.Text("DUEL") == "1" && Game.Actors.Sprites.FirstOrDefault(s => s.Exists && s.Kind == ActorKind.Boss && s.IsAlive) is { } boss)
+        {
+            var (hx, hy) = Boss.PartOf(floor, boss, 0);
+            int ax = lx - hx - 8, ay = ly - hy - 8;
+            if (ax * ax + ay * ay < 46 * 46 && !(far < 31 && Math.Abs(off) < 13))
+            {
+                return Away(floor, hx + 8, hy + 8);
+            }
+        }
+        if (wait && dx * dx + dy * dy < 84 * 84)
+        {
+            return Away(floor, fx, fy);
+        }
+        if (wait)
+        {
+            return 0;
+        }
+        if (far < 31 && Math.Abs(off) < 13)
+        {
+            if (_rest == 0)
+            {
+                _rest = 18;
+                _cuts++;
+                return face | Sword;
+            }
+            return _rest is > 14 or >= 3 ? 0 : face;
+        }
+        var goals = new List<(int, int)>();
+        foreach (var (gx, gy) in new[] { (fx - 22, fy), (fx + 22, fy), (fx, fy - 22), (fx, fy + 22) })
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                int x = (gx - 8) / 8 + (k & 1), y = (gy - 8) / 8 + (k >> 1);
+                if (floor.StandTile(x, y) && !Paths.IsEdge(floor.Storey, x, y))
+                {
+                    goals.Add((x, y));
+                }
+            }
+        }
+        if (goals.Count == 0)
+        {
+            goals.Add(NearestSafe(floor, fx, fy));
+        }
+        return Walk(floor, goals, false);
+    }
+
+    private static (int, int) NearestSafe(Floor floor, int fx, int fy)
+    {
+        int least = int.MaxValue;
+        (int, int) best = (31, 40);
+        for (int y = 0; y < 63; y++)
+        {
+            for (int x = 0; x < 63; x++)
+            {
+                int far = (x * 8 + 8 - fx) * (x * 8 + 8 - fx) + (y * 8 + 8 - fy) * (y * 8 + 8 - fy);
+                if (far < least && floor.StandTile(x, y) && !Paths.IsEdge(floor.Storey, x, y))
+                {
+                    least = far;
+                    best = (x, y);
+                }
+            }
+        }
+        return best;
+    }
+
+    // one of the eight ways that leads farthest off, on firm ground
+    private static int Away(Floor floor, int fx, int fy)
+    {
+        var (lx, ly) = floor.LinkAt;
+        ly += 8;
+        int best = 0;
+        float most = -1;
+        for (int k = 0; k < 8; k++)
+        {
+            int dx = k is 1 or 2 or 3 ? 1 : k is 5 or 6 or 7 ? -1 : 0, dy = k is 0 or 1 or 7 ? -1 : k is 3 or 4 or 5 ? 1 : 0;
+            int x = lx + dx * 12, y = ly + dy * 12;
+            if (!floor.Stand(x, y) || Paths.IsEdge(floor.Storey, x >> 3, y >> 3))
+            {
+                continue;
+            }
+            float far = MathF.Sqrt((x + 8 - fx) * (x + 8 - fx) + (y + 8 - fy) * (y + 8 - fy));
+            if (far > most)
+            {
+                most = far;
+                best = (dx > 0 ? Right : dx < 0 ? Left : 0) | (dy > 0 ? Down : dy < 0 ? Up : 0);
+            }
+        }
+        return best;
+    }
+
+    private static int Walk(Floor floor, IEnumerable<(int X, int Y)> goals, bool stairs)
+    {
+        var (lx, ly) = floor.LinkAt;
+        ly += 8;
+        int goal = (floor.Storey.Up.X + 1) * 8;
+        if (stairs && Math.Abs(lx - goal) <= 2 && ly <= (Storeys.Top + 5) * 8 + 10)
+        {
+            return Up | (lx < goal - 1 ? Right : lx > goal + 1 ? Left : 0);
+        }
+        var way = Paths.To(floor, goals);
+        int At(int p, int q) => p is < 0 or > 62 || q is < 0 or > 62 ? -1 : way[q * 64 + p];
+        int x = (lx + 4) / 8, y = (ly + 4) / 8, ox = lx - x * 8, oy = ly - y * 8, far = At(x, y);
+        if (far == 0)
+        {
+            return stairs ? lx < goal ? Right : lx > goal ? Left : Up : 0;
+        }
+        if (far < 0)
+        {
+            for (int k = 0; k < 49; k++)
+            {
+                int p = x + k % 7 - 3, q = y + k / 7 - 3;
+                if (At(p, q) >= 0)
+                {
+                    return (lx < p * 8 ? Right : lx > p * 8 ? Left : 0) | (ly < q * 8 ? Down : ly > q * 8 ? Up : 0);
+                }
+            }
+            return 0;
+        }
+        foreach (var (p, q, key) in new[] { (x, y - 1, Up), (x, y + 1, Down), (x - 1, y, Left), (x + 1, y, Right) })
+        {
+            if (At(p, q) is >= 0 and var next && next < far)
+            {
+                int loose = Paths.IsEdge(floor.Storey, x, y) || Paths.IsEdge(floor.Storey, p, q) ? 0 : 2;
+                return p != x ? oy > loose ? Up : oy < -loose ? Down : key : ox > loose ? Left : ox < -loose ? Right : key;
+            }
+        }
+        return 0;
+    }
+}

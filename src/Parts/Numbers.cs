@@ -2,61 +2,37 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The number of every blow, the foes' life bars, the sparks. And, until Levels has its own table, how much a blow does.
+/// The number of every blow, the foes' life bars, the sparks.
 internal sealed class Numbers : Part
 {
     public const uint Gold = 0xff48c8f8, White = 0xfff8f8f8, Red = 0xff5060f8, Green = 0xff68e078;   // 0xAABBGGRR
 
     private sealed class Number { public ModImage Text; public float X, Y; public int Age; }
-    private sealed class Life { public Sprite Foe; public int Most, Now; }
 
     private static readonly Dictionary<(string, uint), ModImage> s_words = new();
     private static readonly Dictionary<int, ModImage> s_sparks = new();
     private static readonly Dictionary<(int, int, uint, int), ModImage> s_bars = new();
 
     private readonly List<Number> _numbers = new();
-    private readonly Dictionary<int, Life> _lives = new();   // by slot
-    private readonly Random _dice = new();
-
-    /// How much life a foe has at first. (To come: by its kind and the block.)
-    public int LifeOfAFoe = 32;
 
     public override void Begin(bool resumed)
     {
         _numbers.Clear();
-        _lives.Clear();
+        Blows.Landed -= Landed;
+        Blows.Landed += Landed;
     }
 
-    public override void Leave(Floor floor, Way way) => _lives.Clear();
-
-    public override void Hit(Sprite foe, DamageArgs blow)
+    public override void End()
     {
-        if (foe.Kind != ActorKind.Enemy || foe.ModType != null)
-        {
-            return;
-        }
-        if (!_lives.TryGetValue(foe.Slot, out var life) || life.Foe != foe)
-        {
-            _lives[foe.Slot] = life = new Life { Foe = foe, Most = LifeOfAFoe, Now = LifeOfAFoe };
-        }
-        bool great = _dice.Next(5) == 0;
-        int amount = (Tower.Part<Levels>().Attack + _dice.Next(-1, 2)) * (great ? 2 : 1);
-        life.Now -= amount;
-        Show(great ? amount + "!" : amount.ToString(), great ? Gold : White, foe.X + 8, foe.Y - 8);
-        // the game's own counting has nothing to say: he lives as long as our bar does
-        if (life.Now > 0)
-        {
-            foe.Health = 200;
-            blow.Amount = 1;
-        }
-        else
-        {
-            foe.Health = 1;
-            blow.Amount = 250;
-        }
+        Blows.Landed -= Landed;
+        _numbers.Clear();
     }
 
-    public override void Beaten(Sprite foe, Floor floor, bool pushed) => _lives.Remove(foe.Slot);
+    // how much a blow takes is Blows' own; here it is only shown
+    private void Landed(Sprite foe, int number, bool great)
+    {
+        Show(great ? number + "!" : number.ToString(), great ? Gold : White, foe.X + 8, foe.Y - 8);
+    }
 
     /// A small text that rises from a place of the world and goes; x is its middle.
     public void Show(string text, uint color, int x, int y)
@@ -72,11 +48,11 @@ internal sealed class Numbers : Part
             _numbers.Clear();
             return;
         }
-        foreach (var life in _lives.Values)
+        foreach (var foe in Game.Actors.Sprites)
         {
-            if (life.Foe.Exists && life.Now > 0 && life.Now < life.Most)
+            if (foe.Exists && foe.IsAlive && foe.Kind == ActorKind.Enemy && Blows.HasLife(foe) && Blows.Left(foe) is > 0 and < 1 and var left)
             {
-                Game.Graphics.DrawWorldInFront(Bar(18, life.Now * 16 / life.Most, Red, 4), 0, life.Foe.X - 1, life.Foe.Y - 7, 3);
+                Game.Graphics.DrawWorldInFront(Bar(18, Math.Max(1, (int)(left * 16)), Red, 4), 0, foe.X - 1, foe.Y - 7, 3);
             }
         }
         foreach (var number in _numbers)
