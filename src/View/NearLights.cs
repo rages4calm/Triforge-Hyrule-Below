@@ -6,7 +6,7 @@ namespace HyruleBelow;
 internal sealed partial class TowerView
 {
     [MethodImpl(Fast)]
-    private void NearLights(Span<uint> row, float ry)
+    private void NearLights(Span<uint> row, float ry, int first)
     {
         float middle = ry + 112 + Vp - _top;   // (this row, in rows of the picture)
         foreach (var (lx, ly, size, color) in Lamps)
@@ -18,14 +18,14 @@ internal sealed partial class TowerView
                 continue;
             }
             float live = Night * (.86f + .14f * MathF.Sin(Time * 3.1f + lx * .37f + ly * .11f));
-            int to = (int)Math.Min(_w, sx + wide);
-            for (int x = (int)Math.Max(0, sx - wide); x < to; x++)
+            int to = (int)Math.Min(first + row.Length, sx + wide);
+            for (int x = (int)Math.Max(first, sx - wide); x < to; x++)
             {
                 float dx = x + .5f - sx, d = MathF.Sqrt(dx * dx + dy * dy), core = Math.Clamp(1.25f - d / r, 0, 1), halo = Math.Max(0, 1 - d / wide);
                 int t = (int)((core * 235 + halo * halo * 74) * live);
                 if (t > 0)
                 {
-                    row[x] = LandView.Add(row[x], color, t);
+                    row[x - first] = LandView.Add(row[x - first], color, t);
                 }
             }
         }

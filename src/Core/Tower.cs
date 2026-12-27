@@ -434,7 +434,7 @@ internal sealed class Tower
         {
             return;   // (a part has ended it, or begun another one)
         }
-        Scene.Render();
+        Scene.Render(true);
         Trip?.Paint(Scene);
         if (Trip == null && Shown.Number == 0)
         {

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Triforge.Api;
 
 namespace HyruleBelow;
@@ -30,6 +31,8 @@ internal sealed class Scene
     ];
 
     private readonly uint[] _pixels = new uint[Width * Height];
+    private readonly uint[] _part = new uint[Width * Strip];
+    private readonly byte[] _kind = new byte[Width * Strip];
     private int _shift;
 
     public Scene()
@@ -43,6 +46,13 @@ internal sealed class Scene
 
     /// How far the wide camera has moved this frame's picture.
     public int Shift => _shift;
+
+#if LAB
+    internal static (float X, float Y) Pan;   // HB_PAN=1: the eye wanders by itself
+#endif
+
+    /// How long the last picture took to make, and to give to the game (for the tests, in ticks).
+    internal long[] Cost { get; } = new long[2];
 
     /// The last picture (Width x Height, 0xAABBGGRR), for the tests.
     public uint[] Pixels => _pixels;
@@ -64,6 +74,7 @@ internal sealed class Scene
     public void Clear(int frame)
     {
         View.Things.Clear();
+        View.Simple = Options.Simple;
         View.Time = frame / 60f;
         _shift = Machine.CameraShift();
     }
@@ -92,7 +103,7 @@ internal sealed class Scene
         var clouds = new List<(float High, float Size, float Much)>();
         foreach (var (high, size, much) in s_clouds)
         {
-            if (high < h - .3f)
+            if (high < h - .3f && (!v.Simple || high == 31))
             {
                 clouds.Add((high, size, much + (high is 16 or 31 ? .30f * inside : 0)));
             }
@@ -119,6 +130,9 @@ internal sealed class Scene
     /// The eye over this place: the game's camera in pixels of the tower (a room pixel plus the floor's offset).
     public void Camera(float x, float y)
     {
+#if LAB
+        (x, y) = (x + Pan.X, y + Pan.Y);
+#endif
         View.CamX = x + 128 + _shift;
         View.CamY = y + 113;
     }
@@ -157,7 +171,7 @@ internal sealed class Scene
         for (int f = up; f > 0; f--)
         {
             bool needed = up - f < near;
-            if (needed || (all || Builder.IsSample(f)) && (levels != null || tower.Known(f) is { HasPicture: true }))
+            if (needed || (all && !v.Simple || Builder.IsSample(f) && (!v.Simple || f % 10 == 1)) && (levels != null || tower.Known(f) is { HasPicture: true }))
             {
                 shown.Add(f);
             }
@@ -179,13 +193,17 @@ internal sealed class Scene
     /// Laid over the picture, at a place on the screen (its upper edge is 0), for the display on a ride. The Hud fills it anew each frame.
     public List<(ModImage Picture, int X, int Y)> Over { get; } = new();
 
-    public void Render()
+    /// seen: only the part of it that can be on the screen now (else all of Pixels).
+    public void Render(bool seen = false)
     {
         if (View.Levels.Count == 0)
         {
             Floors(0, 0, false);   // (the first frame after a climb was loaded: nobody has said yet where he is)
         }
+        long start = Stopwatch.GetTimestamp();
+        See(seen);
         View.Render(_pixels, Width, Height, Left, Top);
+        Cost[0] = Stopwatch.GetTimestamp() - start;
         foreach (var (picture, x, y) in Over)
         {
             var px = picture.GetPixels();
@@ -200,21 +218,38 @@ internal sealed class Scene
         }
     }
 
+    // the columns and rows that can be on the screen; more around them where the pictures between two frames move them
+    private void See(bool only)
+    {
+        var shape = Game.Graphics.View.Current;
+        int more = InBetween.Works ? 48 : 16;
+        View.From = only ? Math.Clamp(-shape.Sides - more - Left, 0, Width - 64) & ~7 : 0;
+        View.To = only ? Math.Clamp(256 + shape.Sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
+        View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + more - Top) : Height;
+    }
+
     /// Gives the picture to the game, behind its room, for this frame. In the pictures between two frames the floor's own
     /// parts go with the room, so they are given once more by themselves, before the rest; out on the lawn that is everything.
     public void Draw(bool lawn = false)
     {
+        long start = Stopwatch.GetTimestamp();
         InBetween.Clear();
         bool between = InBetween.Works;
         if (between)
         {
             InBetween.Begin();
         }
+        int from = View.From, wide = View.To - from;
+        var part = _part.AsSpan(0, wide * Strip);
+        var kind = _kind.AsSpan(0, wide * Strip);
         for (int k = 0; k < Height / Strip; k++)
         {
-            var part = new uint[Width * Strip];   // (the game keeps it until it is drawn: a new one each time)
-            var kind = View.Room.AsSpan(k * Strip * Width, part.Length);
-            Array.Copy(_pixels, k * Strip * Width, part, 0, part.Length);
+            for (int y = 0; y < Strip; y++)
+            {
+                int at = (k * Strip + y) * Width + from;
+                _pixels.AsSpan(at, wide).CopyTo(part[(y * wide)..]);
+                View.Room.AsSpan(at, wide).CopyTo(kind[(y * wide)..]);
+            }
             if (!between)
             {
                 for (int i = 0; i < part.Length; i++)
@@ -225,8 +260,8 @@ internal sealed class Scene
                     }
                 }
             }
-            var whole = new ModImage(Width, Strip, part);
-            Game.Graphics.DrawBackdrop(whole, 0, Left + _shift, Top + k * Strip);
+            var whole = new ModImage(wide, Strip, _part);   // (it keeps a copy of its own)
+            Game.Graphics.DrawBackdrop(whole, 0, Left + from + _shift, Top + k * Strip);
             if (!between)
             {
                 continue;
@@ -236,15 +271,15 @@ internal sealed class Scene
             {
                 continue;
             }
-            var room = new uint[part.Length];
-            for (int i = 0; i < room.Length; i++)
+            for (int i = 0; i < part.Length; i++)
             {
-                room[i] = kind[i] == 0 ? 0 : kind[i] == 1 ? part[i] : 0xff000000;
+                part[i] = kind[i] == 0 ? 0 : kind[i] == 1 ? part[i] : 0xff000000;
             }
-            var own = new ModImage(Width, Strip, room);
-            Game.Graphics.DrawBackdrop(own, 0, Left + _shift, Top + k * Strip);
+            var own = new ModImage(wide, Strip, _part);
+            Game.Graphics.DrawBackdrop(own, 0, Left + from + _shift, Top + k * Strip);
             InBetween.Tell(own, InBetween.Goes.WithRoom);
         }
+        Cost[1] = Stopwatch.GetTimestamp() - start;
     }
 
     /// On the stairs the game lets Link climb higher than the wall is; there the original shows only black. Here the land

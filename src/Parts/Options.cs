@@ -11,10 +11,14 @@ internal static class Options
     /// The lift's friendly voice.
     public static bool Announcements { get; private set; } = true;
 
+    /// The view past the floor's edge with less work, for a slow PC.
+    public static bool Simple { get; internal set; }
+
     public static void Load(ModContext context)
     {
         Numbers = context.Settings.Get("numbers", true);
         Announcements = context.Settings.Get("announcements", true);
+        Simple = context.Settings.Get("simple", false);
         context.AddMenu("Hyrule Below", () => Menu(context));
     }
 
@@ -24,6 +28,7 @@ internal static class Options
         return new ModMenu("Hyrule Below", "The tower's small comforts")
             .Toggle("Numbers", () => Numbers, on => context.Settings.Set("numbers", Numbers = on), "How much every blow does, and the foes' life bars.")
             .Toggle("Announcements", () => Announcements, on => context.Settings.Set("announcements", Announcements = on), "The tower's polite voice. It means well.")
+            .Toggle("Simple view", () => Simple, on => context.Settings.Set("simple", Simple = on), "For a slow PC: softer floors below, fewer clouds.")
             .Text("If rooms ever shake: turn off Motion smoothing in Options > Video.")
             .Text("Hold Select in the tower to see your hero's page.");
     }

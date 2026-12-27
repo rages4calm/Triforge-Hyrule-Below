@@ -113,5 +113,9 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_GOAL=Foes` (Switch, Lamps, Key), `HB_RIDDLE=1` (2, 3) | this goal, this riddle (order below, block through the hole, echo) on every floor with rooms |
 | `HB_OPEN=1` | all stairs are open (always so with `HB_ROBOT`) |
 | `HB_PATIENCE=n`, `HB_PUT=frame:x:y,...` | the stairs open by themselves after n frames; Link stands there, the visit goes on |
+| `HB_SPEED=from:to,...` | how long the mod's part of these frames takes, and what of it is the view (medians, ms, in the log); slow frames too |
+| `HB_SAME=from:to:every,...` | one number for all view pictures of these frames, to compare two builds; every n-th as a raw file (576 x 256) |
+| `HB_PAN=1`, `HB_FLASH=1` | the eye wanders by itself (only for pictures of the view); lightning again and again |
+| `HB_SIMPLE=1`, `HB_SIMPLEAT=frame:0,...` | "Simple view" on; switched on (1) or off (0) at that frame |
 | `HB_ORB=frame,...`, `HB_ORBTELL=n` | the first orb is struck, wherever he is; every n frames who stands in a block that is up |
 | `HB_GOALS=1`, `HB_GOALALL=1` | what each floor wants, in the log; the goals of all hundred floors, checked |

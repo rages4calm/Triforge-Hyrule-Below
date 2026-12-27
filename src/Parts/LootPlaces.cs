@@ -8,7 +8,7 @@ internal static class LootPlaces
     public readonly record struct Drop(int Low, int X, int Y, int W, int H, int HoleX, int HoleY, int HoleW, int HoleH);
 
     private const int N = Storey.N;
-    private static readonly Dictionary<(ulong, int), Drop> s_drops = new();
+    private static readonly Dictionary<(ulong, int), Lazy<Drop>> s_drops = new();
 
     /// Another climb begins: its floors may be made by other rules.
     public static void Forget()
@@ -48,14 +48,15 @@ internal static class LootPlaces
 
     public static Drop DropOf(ulong seed, int block, string[] looks)
     {
+        Lazy<Drop> drop;
         lock (s_drops)
         {
-            if (!s_drops.TryGetValue((seed, block), out var drop))
+            if (!s_drops.TryGetValue((seed, block), out drop))
             {
-                s_drops[(seed, block)] = drop = Find(seed, block, looks);
+                s_drops[(seed, block)] = drop = new(() => Find(seed, block, looks));
             }
-            return drop;
         }
+        return drop.Value;   // (looked for outside of the lock: the game asks each frame, and must not wait while another block's is being found)
     }
 
     private static Drop Find(ulong seed, int block, string[] looks)

@@ -141,13 +141,13 @@ internal sealed class LandView
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal static void Row(Span<uint> line, uint[][] m, int l0, int blend, float x0, float wy, float k, int over)
+    internal static void Row(Span<uint> line, uint[][] m, int l0, int blend, float x0, float wy, float k, int over, int first = 0)   // first: the line's first pixel, counted from x0
     {
         for (int pass = 0; pass < (blend > 0 ? 2 : 1); pass++)
         {
             int l = l0 + pass, n = Side >> l; var t = m[l]; float inv = 1f / (1 << l), v = wy * inv - .5f; int y0 = (int)MathF.Floor(v), fy = (int)((v - y0) * 256), a = Math.Clamp(y0, 0, n - 1) * n, b = Math.Clamp(y0 + 1, 0, n - 1) * n;
             int amount = over < 256 ? pass == 0 ? over : over * blend >> 8 : pass == 0 ? 256 : blend;
-            long u = (long)((x0 * inv - .5f) * 65536), du = (long)(k * inv * 65536);
+            long du = (long)(k * inv * 65536), u = (long)((x0 * inv - .5f) * 65536) + first * du;
             for (int x = 0; x < line.Length; x++, u += du)
             {
                 int xi = (int)(u >> 16), fx = (int)(u >> 8) & 255, x1 = Math.Clamp(xi, 0, n - 1), x2 = Math.Clamp(xi + 1, 0, n - 1);
@@ -177,12 +177,16 @@ internal sealed class LandView
         }
     }
 
-    internal void Edge(Span<uint> line, float x0, float wy, float k, uint sea0, uint sea1, uint haze, int hz)
+    internal void Edge(Span<uint> line, float x0, float wy, float k, uint sea0, uint sea1, uint haze, int hz, int first = 0)
     {
         float ey = Math.Max(-wy, wy - Side), sea = Time * .3f; int cy = ((int)(wy / 2.2f) & Cloud - 1) * Cloud, cs = ((int)(wy / 3.4f) & Cloud - 1) * Cloud;
+        if (hz == 0 && ey < -701 && -(x0 + k * first) < -701 && x0 + k * (first + line.Length) - Side < -701)
+        {
+            return;   // (far from the edge of the world: nothing to change)
+        }
         for (int x = 0; x < line.Length; x++)
         {
-            float wx = x0 + k * x, e = Math.Max(ey, Math.Max(-wx, wx - Side)); uint p = line[x];
+            float wx = x0 + k * (x + first), e = Math.Max(ey, Math.Max(-wx, wx - Side)); uint p = line[x];
             if (e > -700)
             {
                 float o = Smooth(-430, -70, e + (s_cloud[cy + ((int)(wx / 2.2f) + 77 & Cloud - 1)] / 255f - .5f) * 620);
