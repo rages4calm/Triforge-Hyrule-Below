@@ -80,13 +80,16 @@ internal sealed class Tower
             }
             if (_floors[number] == null)
             {
-                var storey = number == 0 ? Yard.Make() : Storeys.Make(Climb.Seed, number, s_looks);
+                var storey = number == 0 ? Yard.Make() : LootPlaces.Furnish(Storeys.Make(Climb.Seed, number, s_looks), Climb.Seed, number, s_looks);
                 var floor = _floors[number] = new Floor(this, number, storey);
                 Parts.Each("Plan", part => part.Plan(floor));
             }
             return _floors[number];
         }
     }
+
+    /// The drop chest of a block (0-9): its island and the hole above it.
+    public LootPlaces.Drop DropOf(int block) => LootPlaces.DropOf(Climb.Seed, block, s_looks);
 
     /// The part of this kind: Tower.Part<Levels>().
     public T Part<T>() where T : Part

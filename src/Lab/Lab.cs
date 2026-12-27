@@ -23,6 +23,7 @@ internal static class Lab
         Parts.All.Add(new Switches());
         Parts.All.Add(new Walker());
         Parts.All.Add(new Fighter());
+        Parts.All.Add(new LootCheck());
         if (Has("CHECK"))
         {
             Check.Run();
