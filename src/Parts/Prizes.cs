@@ -69,6 +69,10 @@ internal sealed class Prizes : Part
 
     public override void Frame(Floor floor)
     {
+        if (Tower.Part<FirstEnding>().IsShown)
+        {
+            return;
+        }
         if (_now == Prize.None)
         {
             _now = Next(floor);

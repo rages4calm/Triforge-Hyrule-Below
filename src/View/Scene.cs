@@ -182,6 +182,10 @@ internal sealed class Scene
 
     public void Render()
     {
+        if (View.Levels.Count == 0)
+        {
+            Floors(0, 0, false);   // (the first frame after a climb was loaded: nobody has said yet where he is)
+        }
         View.Render(_pixels, Width, Height, Left, Top);
         foreach (var (picture, x, y) in Over)
         {

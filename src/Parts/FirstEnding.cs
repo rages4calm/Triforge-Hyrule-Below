@@ -113,7 +113,7 @@ internal sealed class FirstEnding : Part
             Plays(floor);
             return;
         }
-        if (floor.Number != First || !floor.Record.Open || Has(Told) || Tower.Part<Gifts>().IsOffering || Tower.Part<Garden>().IsBusy
+        if (floor.Number != First || !floor.Record.Open || Has(Told) || Tower.Part<Gifts>().IsOffering || Tower.Part<Prizes>().IsBusy || Tower.Part<Garden>().IsBusy
             || !floor.Record.Notes.ContainsKey(Gifts.Chosen) || floor.Platform is { Grown: false, Growing: < 200 } || Game.Link.State != LinkState.Ground)
         {
             _calm = 0;
