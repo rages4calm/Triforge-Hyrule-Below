@@ -419,7 +419,7 @@ internal sealed class GreatFall : Trip
             };
             return;
         }
-        if (_chickens != null && !(_last && _how == Start_.Shoved))
+        if (_chickens != null && !(_last && _how == Start_.Shoved && all >= _walk))   // (then it comes itself)
         {
             _cast.Add((_chickens.At.Y, () => _chickens.DrawOne(view)));
         }
