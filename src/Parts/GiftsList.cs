@@ -14,7 +14,7 @@ internal sealed partial class Gifts
         new("spin", "WHIRL", ["WALK WHILE", "YOU SPIN"], "cut"),
         new("push", "BIG PUSH", ["CUTS PUSH", "TWICE AS FAR"], "cut"),
         new("dash", "NO BRAKES", ["DASH RIGHT", "THROUGH FOES"], "dash"),
-        new("catch", "NOT TODAY", ["ONE THROW", "PER FLOOR", "DOESN'T COUNT"], "cut"),
+        new("catch", "NOT TODAY", ["ONE THROW", "PER FLOOR", "IS FORGIVEN"], "cut"),
     ];
 
     private readonly List<string> _owned = new();

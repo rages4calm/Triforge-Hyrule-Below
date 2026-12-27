@@ -33,6 +33,9 @@ internal sealed partial class Gifts
     /// How strong a blow from afar (the sword's beam) is with the hearts he has now, 0.4 to 1. For the damage tables.
     public float BeamStrength => .4f + .6f * Game.Memory.link_health_current / Math.Max(8, (int)Game.Memory.link_health_capacity);
 
+    /// He was thrown just now: for foes that push him by hand (the game's own knock-back is seen by itself).
+    public void Thrown() => _pushedAt = Tower.Frame;
+
     private void BeginEffects()
     {
         var rules = Game.Items.Functions;

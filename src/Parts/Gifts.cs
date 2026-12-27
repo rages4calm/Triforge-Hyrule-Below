@@ -128,13 +128,33 @@ internal sealed partial class Gifts : Part
         }
     }
 
-    // a piece of the floor he stands on: the stage of the small pictures
+    // a piece of the floor he stands on, the nearest to him without a wall or a hole: the stage of the small pictures
     private static uint[] Stage(Floor floor)
     {
+        const int tilesX = StageWidth / 8, tilesY = StageHeight / 8;
+        var (lx, ly) = floor.LinkAt;
+        (int X, int Y) best = (25, 25);
+        int least = int.MaxValue;
+        for (int ty = 2; ty < 62 - tilesY; ty++)
+        {
+            for (int tx = 2; tx < 62 - tilesX; tx++)
+            {
+                int far = Math.Abs(tx * 8 + 36 - lx) + Math.Abs(ty * 8 + 24 - ly);
+                bool free = far < least;
+                for (int i = 0; free && i < tilesX * tilesY; i++)
+                {
+                    free = floor.StandTile(tx + i % tilesX, ty + i / tilesX);
+                }
+                if (free)
+                {
+                    (least, best) = (far, (tx, ty));
+                }
+            }
+        }
         var stage = new uint[StageWidth * StageHeight];
         for (int y = 0; y < StageHeight; y++)
         {
-            Array.Copy(floor.Level.Px, (200 + y) * 512 + 200, stage, y * StageWidth, StageWidth);
+            Array.Copy(floor.Level.Px, (best.Y * 8 + y) * 512 + best.X * 8, stage, y * StageWidth, StageWidth);
         }
         return stage;
     }
@@ -174,7 +194,16 @@ internal sealed partial class Gifts : Part
         {
             Play(px, card, frame);
         }
-        Stamp(px, IconOf(card.Id), Width - 24, StageHeight - 1);
+        for (int i = 0; i < 18 * 18; i++)
+        {
+            int x = i % 18, y = i / 18;   // (a small plate for the icon, on the stage's corner)
+            bool corner = (x is 0 or 17) && (y is 0 or 17);
+            if (!corner)
+            {
+                px[(StageHeight - 3 + y) * Width + Width - 27 + x] = x is 0 or 17 || y is 0 or 17 ? Dark : x is 1 or 16 || y is 1 or 16 ? on ? 0xff58d0ff : 0xff5a78a0 : 0xff48241c;
+            }
+        }
+        Stamp(px, IconOf(card.Id), Width - 25, StageHeight - 1);
         Line(px, card.Title, 84, Numbers.Gold);
         for (int i = 0; i < card.Lines.Length; i++)
         {
