@@ -5,7 +5,8 @@ namespace HyruleBelow;
 
 /// The only file that reaches past the public ways of Triforge.Api. All names it needs are looked up once, as the mod
 /// loads; when one is missing (another version of Triforge), Problem says so and no climb starts.
-/// Wanted from Triforge itself, so that this file can go: a room's picture from a definition, and the explosions' fix.
+/// Wanted from Triforge itself, so that this file can go: a room's picture from a definition, the lamps of a room set
+/// during the game, and the explosions' fix.
 internal static class Engine
 {
     private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -13,6 +14,7 @@ internal static class Engine
     private static Func<RoomDefinition, (ushort[] Main, ushort[] Upper, byte[] Kinds)> s_draw;
     private static Func<RoomDefinition, (ushort[] Tiles, ushort[] Colors)> s_look;
     private static Action<ushort[], ushort[], ushort, uint[]> s_tile;
+    private static Dictionary<int, ushort[]> s_lamps;
     private static object s_enemies;
     private static FieldInfo s_ownBank;
     private static Delegate s_fixed;
@@ -33,6 +35,7 @@ internal static class Engine
             var host = typeof(Sprite).Assembly.GetType("Triforge.Api.ModHost") ?? typeof(Sprite).Assembly.GetType("Triforge.Modding.ModHost") ?? throw new MissingMemberException("ModHost");
             s_enemies = host.GetField("Enemies", Any)?.GetValue(null) ?? host.GetProperty("Enemies", Any)?.GetValue(null) ?? throw new MissingMemberException("ModHost.Enemies");
             s_ownBank = s_enemies.GetType().GetField("SpriteOwnBank", Any) ?? throw new MissingMemberException("SpriteOwnBank");
+            s_lamps = Type.GetType("Triforge.ZeldaGame.RoomStore, Triforge.Game")?.GetField("Torches", Any)?.GetValue(null) as Dictionary<int, ushort[]> ?? throw new MissingMemberException("RoomStore.Torches");
             Problem = null;
         }
         catch (Exception e)
@@ -62,6 +65,13 @@ internal static class Engine
 
     /// One tile of such a look as 8 x 8 pixels (0xAABBGGRR; see-through ones stay as they were). On any thread.
     public static void Tile(ushort[] tiles, ushort[] colors, ushort word, uint[] into) => s_tile(tiles, colors, word, into);
+
+    /// A room's lamps. The game takes them over from the room's definition only where a dungeon is entered, and the
+    /// floors are made long after that: without this a floor he comes to by the stairs has none.
+    public static void SetLamps(RoomId room, IReadOnlyCollection<RoomTorch> lamps)
+    {
+        s_lamps[(int)room] = lamps.Select(t => (ushort)((t.Y & 63) * 128 + (t.X & 63) * 2 | (t.IsUpper ? 0x4000 : 0) | (t.IsLit ? 0x8000 : 0))).ToArray();
+    }
 
     /// A boss's explosions are sprites of type 0 (a raven) in state 4: with "sprites work anywhere" they are drawn with
     /// the raven's pictures. Here they keep the ones that are loaded. Again after every LetSpritesWorkAnywhere.

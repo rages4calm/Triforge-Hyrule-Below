@@ -60,9 +60,12 @@ internal sealed class Outside : Part
             Instead = null;
         }
         view.Lamps = _lamps ??= HouseLamps();
-        if (Tower.Shown is { } floor && (floor.Number == 0 || floor.Kind == FloorKind.Boss && floor.Record.Open))
+        if (Tower.Shown is { } floor)
         {
-            Game.Memory.dung_num_lit_torches = 8;   // under the open sky the player's "Room ambience" does not dim the picture
+            // the player's "Room ambience" dims a room by the lamps that burn in it: not at all under the open sky, and elsewhere
+            // never below three lamps (a riddle's lamps are not the game's own, and the land outside would get dark with the room)
+            bool sky = floor.Number == 0 || floor.Kind == FloorKind.Boss && floor.Record.Open;
+            Game.Memory.dung_num_lit_torches = sky ? (byte)8 : Math.Max(Game.Memory.dung_num_lit_torches, (byte)3);
         }
         Air(view, Tower.Height, view.Dark > .5f);
         Lightning(view);
