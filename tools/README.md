@@ -26,6 +26,10 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_HOLD=from:to:buttons,...` | holds buttons (B 1, Y 2, Select 4, Start 8, Up 16, Down 32, Left 64, Right 128, A 256, X 512, L 1024, R 2048) |
 | `HB_SKY=frame:hour:weather:snow:season,...` | the world's clock and weather: 0 clear, 1 cloudy, 2 rain, 3 storm, 4 snow, 5 fog, 6 blizzard; snow 0-100; season 0 spring to 3 winter |
 | `HB_LIGHT=frame:night:dusk:dark,...` | the light by hand, 0-100 each; dark 100 = the Dark World. Clouds are the same in every run |
+| `HB_FIND=k`, `HB_USE=frame` | the chests hold the k-th find (0-20); he takes it in hand then |
+| `HB_FREED=1`, `HB_BLUE=jar,lamp`, `HB_MODE=1` | the captives are free; blue treasures he has; 1 Walk, 2 One Breath |
+| `HB_LOOTGO=frame:cage` | he stands before the floor's cage (17, 37, 57, 77) |
+| `HB_RULES=1`, `HB_PRINT=1` | a climb from before 0.10; with `HB_CHECK=n` a number for every floor, to compare two builds |
 | `HB_FOES=4B,24` | these kinds on every place for foes |
 | `HB_SPAWN=frame:kind:x:y,...` | a foe |
 | `HB_BOSS=09:16:20`, `HB_BOSSROOM=n` | a boss in the room of the 5th and 10th floors (16-pixel steps), with the sprite graphics of that room of the game |

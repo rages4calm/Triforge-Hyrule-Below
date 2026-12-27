@@ -256,8 +256,8 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         if (reason == null && _modes.Length > 1)
         {
             var (way, text) = Modes.Words(Mode);
-            Write(canvas, _tower ? $"< {way} >" : way, middle, upper.Y + 33, _tower ? White : Grey);
-            Write(canvas, text, middle, upper.Y + 47, Grey);
+            Write(canvas, _tower ? $"< {way} >" : way, middle, upper.Y + 27, _tower ? White : Grey);
+            Write(canvas, text, middle, upper.Y + 41, Grey);
         }
         else if (reason == null)
         {

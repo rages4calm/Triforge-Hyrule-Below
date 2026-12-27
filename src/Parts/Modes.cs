@@ -42,7 +42,7 @@ internal static class Modes
     {
         Mode.Walk => ("Walk", "Half the damage, short falls"),
         Mode.OneBreath => ("One Breath", "One life, no lift"),
-        _ => ("Climb", "The tower as it is meant"),
+        _ => ("Climb", "The tower as it was meant to be"),
     };
 
     /// What is left of a blow against him.
