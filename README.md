@@ -52,7 +52,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 | The garden: bed, shop, lift, balcony. Losing: a fall, and your purse stays up there | |
 | The land below in true perspective, with the hour, weather and season of Living World | |
 
-Played from floor 1 to 10 by a robot with the real sword in several towers, without a window. In the real game: the start, the fall, the way to floor 1 and a restart. Not tried yet: a whole climb by a person, the sound, a controller.
+Played from floor 1 to 10 by a robot with the real sword in several towers, without a window. In the real game: the start, the fall, the first floors, the captain, Moldorm, the garden, floors 11 to 13 and a restart. Not tried yet: a whole climb by a person, the sound, a controller.
 
 ## The way from here
 
