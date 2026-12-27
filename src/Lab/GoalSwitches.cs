@@ -19,6 +19,16 @@ internal sealed class GoalSwitches : Part
         }
     }
 
+    private readonly HashSet<int> _told = new();
+
+    public override void Frame(Floor floor)
+    {
+        if (Lab.Has("GOALS") && floor.Record.Open && _told.Add(floor.Number))
+        {
+            Tower.Say($"GOAL floor {floor.Number} OPEN at frame {Tower.Frame}: {floor.Plan.Goal}");
+        }
+    }
+
     public override void Arrive(Floor floor, Way way)
     {
         if (!Lab.Has("GOALS"))

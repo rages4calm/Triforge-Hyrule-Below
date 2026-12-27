@@ -569,7 +569,7 @@ internal sealed class Goals : Part
                 int wx = floor.ToWorldX((int)x), wy = floor.ToWorldY((int)y);
                 if (foot == int.MinValue)
                 {
-                    Game.Graphics.DrawWorld(pic.Image, 0, wx, wy, 1);
+                    Game.Graphics.DrawWorldStanding(pic.Image, 0, wx, wy, wy - 8);   // (flat: he walks over it)
                 }
                 else
                 {
