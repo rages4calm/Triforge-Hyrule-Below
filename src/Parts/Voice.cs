@@ -92,7 +92,9 @@ internal sealed class Voice : Part
         }
         else if (over < Stays)
         {
-            Game.Graphics.DrawHud(_box, 0, 128 - _box.Width / 2, Bottom - _box.Height);
+            // (in a narrow picture over the floor's display, not on it)
+            int up = Game.Graphics.View.Current.Sides < 40 ? 36 : 0;
+            Game.Graphics.DrawHud(_box, 0, 128 - _box.Width / 2, Bottom - up - _box.Height);
         }
     }
 

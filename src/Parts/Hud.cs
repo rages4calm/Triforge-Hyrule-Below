@@ -2,10 +2,11 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The HUD of a climb: the lift's display with the floor, level and experience, a captain's or boss's life at the bottom.
+/// The HUD of a climb: the lift's display with the floor, level and experience in the picture's lower left corner, where
+/// nothing of the game's is; the gifts over it; a captain's or boss's life at the bottom. The player can move the display.
 internal sealed class Hud : Part
 {
-    private const int Left = 65, Top = 37, FloorWidth = 51, LevelWidth = 42, Height = 13, BarWidth = 132;
+    private const int PlateWidth = 51, Height = 13, BarWidth = 132, Margin = 6, InARow = 3;
 
     /// Off: for pictures and films.
     public bool IsShown = true;
@@ -14,7 +15,7 @@ internal sealed class Hud : Part
     private readonly Dictionary<(int, int, bool), ModImage> _levels = new();
     private readonly Dictionary<(int, int), ModImage> _bars = new();
     private ModImage _row;
-    private int _rowOf;
+    private int _rowOf, _x, _y;
     private ModHudPart _part;
     private int _floor = -1, _quiet, _white;
     private string _name;
@@ -24,7 +25,7 @@ internal sealed class Hud : Part
 
     public override void Load()
     {
-        _part = Game.Ui.Hud.AddPart("HyruleBelow.Climb", "Floor and level", Left, Top, FloorWidth + LevelWidth, Height);
+        _part = Game.Ui.Hud.AddPart("HyruleBelow.Climb", "Floor and level", Margin, 224 - Margin - 2 * Height, PlateWidth, 2 * Height);
         _part.Shown = false;
     }
 
@@ -110,7 +111,8 @@ internal sealed class Hud : Part
         }
         if (Tower.Riding || Tower.Here == null)
         {
-            Game.Graphics.DrawHud(FloorPlate(), 0, Left, Top);   // (the display rolls; the rest waits)
+            Place(null);
+            Game.Graphics.DrawHud(FloorPlate(), 0, _x, _y);   // (the display rolls; the rest waits)
             return;
         }
         if (!Tower.Playing)
@@ -118,16 +120,27 @@ internal sealed class Hud : Part
             return;
         }
         var climb = Tower.Climb;
-        Game.Graphics.DrawHud(FloorPlate(), 0, Left, Top);
-        Game.Graphics.DrawHud(LevelPlate(climb.Level, climb.Xp * (LevelWidth - 8) / Levels.Need(climb.Level), Tower.Part<Levels>().IsRising), 0, Left + FloorWidth, Top);
-        if (GiftRow(GiftShelf.Of(climb)) is { } row)
+        var row = GiftRow(GiftShelf.Of(climb));
+        Place(row);
+        Game.Graphics.DrawHud(FloorPlate(), 0, _x, _y);
+        Game.Graphics.DrawHud(LevelPlate(climb.Level, climb.Xp * (PlateWidth - 8) / Levels.Need(climb.Level), Tower.Part<Levels>().IsRising), 0, _x, _y + Height);
+        if (row != null)
         {
-            Game.Graphics.DrawHud(row, 0, Left, Top + Height);
+            Game.Graphics.DrawHud(row, 0, _x, _y - row.Height);
         }
         FoeBar();
     }
 
-    // the gifts on a plate of their own under it, six in a row
+    // the lower left corner of the picture as it is now; on a touch screen (its cross is there) under the magic
+    private void Place(ModImage row)
+    {
+        var view = Game.Graphics.View.Current;
+        int over = row?.Height ?? 0;
+        (_x, _y) = Game.Controls.ByTouch ? (22, 62 + over) : (Margin - view.Sides, (view.Taller ? 240 : 224) - Margin - 2 * Height);
+        _part.Area = new Box(_x, _y - over, PlateWidth, 2 * Height + over);
+    }
+
+    // the gifts on a plate of their own over it, three in a row
     private ModImage GiftRow(IReadOnlyList<GiftSign> gifts)
     {
         var icons = gifts.Where(gift => gift.Icon != null).ToList();
@@ -138,11 +151,11 @@ internal sealed class Hud : Part
         int sum = gifts.Sum(gift => gift.Count) * 100 + icons.Count;
         if (_row == null || _rowOf != sum)
         {
-            int width = Math.Min(6, icons.Count) * 15 + 3, height = (icons.Count + 5) / 6 * 15 + 3;
+            int width = Math.Min(InARow, icons.Count) * 15 + 3, height = (icons.Count + InARow - 1) / InARow * 15 + 3;
             var px = Pixels.Plate(width, height, 0xff281810);
             for (int k = 0; k < icons.Count; k++)
             {
-                Pixels.Lay(px, width, GiftShelf.Counted(icons[k]), 2 + k % 6 * 15, 2 + k / 6 * 15);
+                Pixels.Lay(px, width, GiftShelf.Counted(icons[k]), 2 + k % InARow * 15, 2 + k / InARow * 15);
             }
             (_row, _rowOf) = (new ModImage(width, height, px), sum);
         }
@@ -176,16 +189,16 @@ internal sealed class Hud : Part
         {
             return known;
         }
-        var px = Pixels.Plate(FloorWidth, Height, Pixels.AmberDim);
-        Pixels.Small(px, FloorWidth, "FLOOR", 5, 4, Pixels.Amber);
+        var px = Pixels.Plate(PlateWidth, Height, Pixels.AmberDim);
+        Pixels.Small(px, PlateWidth, "FLOOR", 5, 4, Pixels.Amber);
         Number(Name(below), 3 + part);
         if (part > 0)
         {
             Number(Name(below + 1), 3 + part - 9);
         }
-        return _floors[(below, part)] = new ModImage(FloorWidth, Height, px);
+        return _floors[(below, part)] = new ModImage(PlateWidth, Height, px);
 
-        void Number(string text, int y) => Pixels.Digits(px, FloorWidth, text, 37 - text.Length * 3, y, Pixels.Amber, 2, Height - 2);
+        void Number(string text, int y) => Pixels.Digits(px, PlateWidth, text, 37 - text.Length * 3, y, Pixels.Amber, 2, Height - 2);
     }
 
     private ModImage LevelPlate(int level, int full, bool shine)
@@ -195,18 +208,18 @@ internal sealed class Hud : Part
         {
             return known;
         }
-        var px = Pixels.Plate(LevelWidth, Height, 0xff281810);
+        var px = Pixels.Plate(PlateWidth, Height, 0xff281810);
         uint color = shine ? Numbers.White : Numbers.Gold;
         string text = level.ToString();
-        Pixels.Small(px, LevelWidth, "LV", 12 - text.Length * 2, 3, color);
-        Pixels.Small(px, LevelWidth, text, 22 - text.Length * 2, 3, color);
-        for (int k = 0; k < LevelWidth - 8; k++)
+        Pixels.Small(px, PlateWidth, "LV", 16 - text.Length * 2, 3, color);
+        Pixels.Small(px, PlateWidth, text, 26 - text.Length * 2, 3, color);
+        for (int k = 0; k < PlateWidth - 8; k++)
         {
             bool on = k < full;
-            px[9 * LevelWidth + 4 + k] = on ? shine ? Numbers.White : 0xff90f8a8 : 0xff503828;
-            px[10 * LevelWidth + 4 + k] = on ? shine ? Numbers.White : 0xff40b050 : 0xff402818;
+            px[9 * PlateWidth + 4 + k] = on ? shine ? Numbers.White : 0xff90f8a8 : 0xff503828;
+            px[10 * PlateWidth + 4 + k] = on ? shine ? Numbers.White : 0xff40b050 : 0xff402818;
         }
-        return _levels[(level, full, shine)] = new ModImage(LevelWidth, Height, px);
+        return _levels[(level, full, shine)] = new ModImage(PlateWidth, Height, px);
     }
 
     private void FoeBar()
