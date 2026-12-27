@@ -88,6 +88,7 @@ internal sealed partial class Gifts
         Array.Clear(_beams);
         _safe = default;
         _copyLeft = 0;
+        CalmMore();
         (_ring, _cuts, _falling, _hop, _swordWas, _whirl) = (-1, 0, 0, 0, 0, 0);
         if (_dashed)
         {
@@ -117,17 +118,19 @@ internal sealed partial class Gifts
         }
         Copy();
         Shoves();
+        More();
     }
 
     private static IEnumerable<Sprite> Foes() => Game.Actors.Sprites.Where(s => s.Exists && s.IsActive && s.Kind is ActorKind.Enemy or ActorKind.Boss);
 
     // a blow of ours, through all the same hooks as the sword's
-    private void Strike(Sprite foe, float dx, float dy)
+    private void Strike(Sprite foe, float dx, float dy, float cuts = 1)
     {
         if (foe.HitFlash > 0 || (Game.Memory.sprite_hit_timer[foe.Slot] & 0x80) != 0)
         {
             return;
         }
+        Blows.Own(foe, cuts);
         foe.PendingDamage = 4;
         foe.HitFlash = 25;
         if (foe.Kind == ActorKind.Enemy)
@@ -495,6 +498,7 @@ internal sealed partial class Gifts
             var whirl = Whirl(_whirl);
             g.DrawWorldInFront(whirl, 0, lx + 8 - whirl.Width / 2, ly + 14 - whirl.Height / 2, 3);
         }
+        DrawMore();
         foreach (var mote in _motes)
         {
             mote.Age++;

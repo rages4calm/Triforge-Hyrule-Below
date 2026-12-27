@@ -16,6 +16,18 @@ internal enum Trick
 
     /// 41-50: no outer walls, and a wind (Parts/Wind).
     Edge,
+
+    /// 51-60: belts in the floor carry him, and foes, their way (Parts/Belts).
+    Belts,
+
+    /// 61-70: the lamps take only fire he carries to them from the one that burns (Parts/Goals).
+    Flame,
+
+    /// 71-80: sheets of ice (Parts/Ice).
+    Ice,
+
+    /// 81-90: blocks of two colours, and an orb he strikes: one colour is up, the other one down (Parts/Blocks).
+    Blocks,
 }
 
 // What the block's trick has put into this storey. Nothing of it on a floor without one.
@@ -308,9 +320,39 @@ internal static partial class TrickPlan
             2 => Trick.Star,
             3 => Trick.Cloud,
             4 => Trick.Edge,
-            >= 5 => Order(seed, block)[step],
+            >= 5 when Old => Order(seed, block)[step],
+            >= 5 => Mixed(seed, block)[step],
             _ => Trick.None,
         };
+    }
+
+    /// A climb that began before version 0.10 (Climb.Rules 1): its floors from 51 on stay as they were. Set as a climb begins.
+    public static bool Old { get; set; }
+
+    /// 51 to 90: a trick of the block's own on five floors, one of the first four on the 3rd, the 5th and the 6th (its riddle).
+    /// 91 to 99: all eight, each once.
+    private static Trick[] Mixed(ulong seed, int block)
+    {
+        var old = Order(seed, block);
+        var r = new Rng(seed, block, Rng.Purpose("mixed"));
+        var order = new Trick[11];
+        if (block < 9)
+        {
+            foreach (int step in new[] { 1, 2, 7, 8, 9 })
+            {
+                order[step] = Trick.Edge + block - 4;
+            }
+            order[6] = old[6];
+            var others = Shuffled(r, [1, 2, 3, 4]).Where(t => t != (int)old[6]).ToArray();
+            (order[3], order[5]) = ((Trick)others[0], (Trick)others[1]);
+            return order;
+        }
+        // (the captain's place and the riddle are for the first four)
+        var first = Shuffled(r, [1, 2, 3, 4]).Where(t => t != (int)old[6]).ToArray();
+        var late = Shuffled(r, [5, 6, 7, 8]);
+        order[6] = old[6];
+        (order[1], order[2], order[3], order[7], order[8], order[9]) = ((Trick)late[0], (Trick)first[1], (Trick)late[1], (Trick)late[2], (Trick)first[2], (Trick)late[3]);
+        return order;
     }
 
     /// The last blocks mix the four: each of them on two floors, never the same twice running, and the riddle on the 6th is
@@ -369,6 +411,9 @@ internal static partial class TrickPlan
             Trick.Star => StarFit(s, seed, floor),
             Trick.Cloud => CloudFit(s, seed, floor),
             Trick.Edge => EdgeFit(s, seed, floor),
+            Trick.Belts => BeltsFit(s, seed, floor),
+            Trick.Ice => IceFit(s, seed, floor),
+            Trick.Blocks => BlocksFit(s, seed, floor),
             _ => true,
         };
         s.AsAtFirst();

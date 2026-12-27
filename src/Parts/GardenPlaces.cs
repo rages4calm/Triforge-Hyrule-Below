@@ -4,8 +4,6 @@ namespace HyruleBelow;
 
 internal sealed partial class Garden
 {
-    private enum Good { Potion, Arrows, Bombs, Heart }
-
     // room pixels on a boss's platform (Storeys.Roof leaves these places free)
     private static readonly (int X, int Y) s_bed = (344, 242), s_rug = (130, 392), s_keeper = (192, 370);
     private const int GapLeft = 232, GapRight = 264, GapTop = 420;
@@ -19,7 +17,7 @@ internal sealed partial class Garden
     private readonly List<IDisposable> _listening = new();
     private Person _keeper;
     private string _bubble;
-    private int _bubbleAge, _sleep = -1, _show = -1, _push, _spoken;
+    private int _bubbleAge, _sleep = -1, _show = -1, _from, _push, _spoken;
     private Good _shown;
     private bool _near;          // A belongs to something of ours, not to the game
     private double _moved;       // by how many minutes he slept the clock on
@@ -286,30 +284,6 @@ internal sealed partial class Garden
 
     // ---- the shop
 
-    private static (Good What, int Price)[] Goods(Floor floor)
-    {
-        var dice = floor.Random("shop");
-        int more = floor.Block * 5;
-        return
-        [
-            (Good.Potion, dice.Range(6, 9) * 10 + more),
-            dice.Chance(50) && Game.Items[ItemId.Bow].Level > 0 ? (Good.Arrows, dice.Range(3, 5) * 5 + more) : (Good.Bombs, dice.Range(4, 6) * 5 + more),
-            (Good.Heart, dice.Range(14, 18) * 10 + 2 * more),
-        ];
-    }
-
-    private static ModImage Picture(Good good) => Game.Items.ReceiptIcon(good switch
-    {
-        Good.Potion => ReceiptId.BottleWithRedPotion,
-        Good.Arrows => ReceiptId.TenArrows,
-        Good.Bombs => ReceiptId.TenBombs,
-        _ => ReceiptId.HeartContainer,
-    });
-
-    private static string Name(Good good) => good switch { Good.Potion => "Red potion", Good.Arrows => "Ten arrows", Good.Bombs => "Ten bombs", _ => "One more heart" };
-
-    private static bool Sold(Floor floor, int k) => (floor.Record.Notes.GetValueOrDefault("garden.sold") >> k & 1) != 0;
-
     private bool AtShop(Floor floor)
     {
         if (Close(floor, s_keeper.X - 14, s_keeper.Y - 14, 44, 32))
@@ -320,16 +294,15 @@ internal sealed partial class Garden
             }
             return true;
         }
-        var goods = Goods(floor);
         for (int k = 0; k < 3; k++)
         {
-            if (Sold(floor, k) || !Close(floor, s_rug.X + 4 + k * 32, s_rug.Y - 6, 32, 54))
+            if (Wares.At(floor, k) is not { } ware || !Close(floor, s_rug.X + 4 + k * 32, s_rug.Y - 6, 32, 54))
             {
                 continue;
             }
-            if (Asks(floor, Name(goods[k].What), s_rug.X + 20 + k * 32, s_rug.Y + 38))
+            if (Asks(floor, Wares.Name(ware.What), s_rug.X + 20 + k * 32, s_rug.Y + 38))
             {
-                Buy(floor, k, goods[k].What, goods[k].Price);
+                Buy(floor, k, ware.What, ware.Price);
             }
             return true;
         }
@@ -338,13 +311,7 @@ internal sealed partial class Garden
 
     private void Buy(Floor floor, int k, Good what, int price)
     {
-        string no = Game.Link.Rupees < price ? "I also like money." : what switch
-        {
-            Good.Potion => Bottle() == null ? "All your bottles are full." : null,
-            Good.Arrows => Game.Link.Arrows >= 30 ? "You carry enough arrows." : null,
-            Good.Bombs => Game.Link.Bombs >= 10 ? "You carry enough bombs." : null,
-            _ => Game.Link.MaxHealth >= 160 ? "More hearts would not fit." : null,
-        };
+        string no = Wares.Refusal(what) ?? (Game.Link.Rupees < price ? "I also like money." : null);
         if (no != null)
         {
             Game.Sound.PlayEffect(SoundEffect.Error);
@@ -352,33 +319,13 @@ internal sealed partial class Garden
             return;
         }
         Game.Link.Rupees -= price;
-        floor.Record.Notes["garden.sold"] = floor.Record.Notes.GetValueOrDefault("garden.sold") | 1 << k;
-        switch (what)
-        {
-            case Good.Potion:
-                Bottle().Content = BottleContent.RedPotion;
-                break;
-            case Good.Arrows:
-                Game.Link.Arrows += 10;
-                break;
-            case Good.Bombs:
-                Game.Link.Bombs += 10;
-                break;
-            default:
-                Game.Link.MaxHealth += 8;
-                Game.Memory.link_health_current = Game.Memory.link_health_capacity;
-                break;
-        }
-        (_shown, _show) = (what, 0);
+        Wares.Sell(floor, k);
+        string says = Wares.Take(what);
+        (_shown, _show, _from) = (what, 0, k);
         Game.Actors.AreHeld = true;
         Game.Sound.PlayEffect(SoundEffect.ItemGet);
-        Speak(s_thanks[_spoken++ % s_thanks.Length]);
+        Speak(says ?? s_thanks[_spoken++ % s_thanks.Length]);
         Tower.SaveSoon();
-    }
-
-    private static Bottle Bottle()
-    {
-        return Game.Items.Bottles.FirstOrDefault(b => b.Content == BottleContent.Empty) ?? Game.Items.Bottles.FirstOrDefault(b => b.Content == BottleContent.None);
     }
 
     // he holds up what he bought
@@ -386,7 +333,7 @@ internal sealed partial class Garden
     {
         Game.Link.Facing = Facing.Down;
         Game.Link.Pose = _shown == Good.Heart ? BodyPose.HoldingUpBothHands : BodyPose.HoldingUpOneHand;
-        var picture = Picture(_shown);
+        var picture = Wares.Picture(_shown);
         Game.Graphics.DrawWorldInFront(picture, 0, Game.Link.X + 8 - picture.Width / 2 - (_shown == Good.Heart ? 0 : 4), Game.Link.Y - picture.Height + 1, 3);
         if (++_show > 60)
         {
@@ -448,7 +395,7 @@ internal sealed partial class Garden
             }
             if (StandsOn(floor))
             {
-                Wares(floor);
+                Laid(floor);
                 Bubble(floor);
             }
             Lift(floor);
@@ -456,19 +403,18 @@ internal sealed partial class Garden
         Petals();
     }
 
-    private void Wares(Floor floor)
+    private void Laid(Floor floor)
     {
-        var goods = Goods(floor);
         for (int k = 0; k < 3; k++)
         {
             int x = s_rug.X + 20 + k * 32;
-            if (Sold(floor, k))
+            if (Wares.At(floor, k) is not { } ware || _show >= 0 && k == _from)   // (the next one comes when this one is put away)
             {
                 continue;
             }
-            var picture = Picture(goods[k].What);
+            var picture = Wares.Picture(ware.What);
             Game.Graphics.DrawWorld(picture, 0, floor.ToWorldX(x - picture.Width / 2), floor.ToWorldY(s_rug.Y + 16 - picture.Height));
-            var price = Numbers.Words(goods[k].Price.ToString(), Game.Link.Rupees >= goods[k].Price ? Numbers.White : 0xff9090f0);
+            var price = Numbers.Words(ware.Price.ToString(), Game.Link.Rupees >= ware.Price ? Numbers.White : 0xff9090f0);
             Game.Graphics.DrawWorld(price, 0, floor.ToWorldX(x - price.Width / 2), floor.ToWorldY(s_rug.Y + 21));
         }
     }

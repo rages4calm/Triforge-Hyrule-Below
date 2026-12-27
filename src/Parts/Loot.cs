@@ -7,14 +7,6 @@ namespace HyruleBelow;
 internal sealed class Loot : Part
 {
     private const string Mark = "chest.";
-    private static readonly (ItemId Item, ReceiptId Receipt, string Name, string Good)[] s_tools =
-    [
-        (ItemId.Lamp, ReceiptId.Lamp, "LANTERN", "A lantern. It lights lamps, and annoys anything with fur."),
-        (ItemId.Boomerang, ReceiptId.Boomerang, "BOOMERANG", "A boomerang. It stuns foes and brings back coins from over the edge."),
-        (ItemId.Hookshot, ReceiptId.Hookshot, "HOOKSHOT", "A hookshot. Aim at a chest across a gap and you are across, too."),
-        (ItemId.Bow, ReceiptId.BowAndArrows, "BOW", "A bow and 20 arrows. For everybody you would rather not meet."),
-    ];
-
     private readonly Dictionary<int, int> _extra = new();   // by floor: which of the room's chests is our first own one
     private readonly Random _dice = new();
     private LegChest _legs;
@@ -223,29 +215,20 @@ internal sealed class Loot : Part
 
     private static (ReceiptId, string) Supplies()
     {
-        return Game.Items[ItemId.Bow].Has ? (ReceiptId.TenArrows, "+10 ARROWS")
-            : Game.Link.Bombs > 0 ? (ReceiptId.ThreeBombs, "+3 BOMBS")
-            : (ReceiptId.TwentyRupees, "+20");
+        bool arrows = Game.Items[ItemId.Bow].Has && (Game.Link.Bombs > 5 || Game.Link.Arrows < 10);
+        return arrows ? (ReceiptId.TenArrows, "+10 ARROWS")
+            : (ReceiptId.ThreeBombs, "+3 BOMBS");
     }
 
     private (ReceiptId, string) Tool(Floor floor)
     {
-        int first = floor.Random("tool").Below(s_tools.Length);
-        for (int k = 0; k < s_tools.Length; k++)
+        if (Treasures.Of(floor) is { } find)
         {
-            var tool = s_tools[(first + k) % s_tools.Length];
-            if (Game.Items[tool.Item].Has)
-            {
-                continue;
-            }
-            if (tool.Item == ItemId.Bow)
-            {
-                Game.Link.Arrows = Math.Max(20, Game.Link.Arrows);
-            }
-            (_say, _sayAt) = (tool.Good, Tower.Frame + 30);
-            return (tool.Receipt, tool.Name);
+            find.Extra?.Invoke();
+            (_say, _sayAt) = (find.Good, Tower.Frame + 30);
+            return (find.Receipt, find.Name);
         }
-        (_say, _sayAt) = ("You have every tool already. So here is money.", Tower.Frame + 30);
+        (_say, _sayAt) = ("You have everything already. So here is money.", Tower.Frame + 30);
         return (ReceiptId.OneHundredRupees, "+100");
     }
 

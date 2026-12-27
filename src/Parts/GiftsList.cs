@@ -7,6 +7,12 @@ internal sealed partial class Gifts
 {
     public const string Chosen = "gifts.chosen";
 
+    /// How many he has paid for in a garden and not chosen yet (Climb.Notes).
+    public const string Owed = "gifts.owed";
+
+    /// A gift can be taken so often, each time it is stronger.
+    public const int Most = 3;
+
     private static readonly Card[] s_all =
     [
         new("wide", "WIDE CUT", ["EVERY THIRD", "CUT GOES", "ALL ROUND"], "cut"),
@@ -16,7 +22,33 @@ internal sealed partial class Gifts
         new("dash", "NO BRAKES", ["DASH RIGHT", "THROUGH FOES"], "dash"),
         new("catch", "NOT TODAY", ["ONE THROW", "PER FLOOR", "IS FORGIVEN"], "cut"),
         new("decoy", "DECOY", ["WHEN HURT,", "FOES CHASE", "A COPY"], "cut"),
+        new("orbit", "NIGHT LIGHT", ["A LIGHT RUNS", "ROUND YOU AND", "BURNS FOES"], "cut"),
+        new("boom", "LOUD EXIT", ["BEATEN FOES", "GO OFF WITH", "A BANG"], "cut"),
+        new("frost", "COLD STEEL", ["EVERY FIFTH", "HIT FREEZES", "A FOE"], "cut"),
+        new("anger", "BAD MOOD", ["FEW HEARTS?", "YOU HIT MUCH", "HARDER"], "cut"),
+        new("magnet", "MAGNET", ["COINS AND", "HEARTS COME", "TO YOU"], "cut"),
+        new("breath", "DEEP BREATH", ["YOUR MAGIC", "COMES BACK", "BY ITSELF"], "cut"),
+        new("leech", "SECOND HELPING", ["EVERY TENTH", "FOE GIVES", "A HEART"], "cut"),
     ];
+
+    // what the second and the third one of it add
+    private static readonly Dictionary<string, (string[] Two, string[] Three)> s_more = new()
+    {
+        ["wide"] = (["THE WAVE", "GOES WIDER"], ["THE WAVE GOES", "WIDER STILL"]),
+        ["beam"] = (["THE BEAM", "CUTS DEEPER"], ["THE BEAM IS", "AS GOOD AS", "A CUT"]),
+        ["spin"] = (["THE SPIN IS", "READY SOONER"], ["THE SPIN IS", "READY AT ONCE"]),
+        ["push"] = (["THEY FLY", "EVEN FARTHER"], ["THEY FLY OUT", "OF SIGHT"]),
+        ["dash"] = (["YOU SWEEP", "MORE FOES", "ASIDE"], ["NOBODY STAYS", "IN YOUR WAY"]),
+        ["catch"] = (["TWO THROWS", "PER FLOOR"], ["THREE THROWS", "PER FLOOR"]),
+        ["decoy"] = (["THE COPY", "STAYS LONGER"], ["THE COPY STAYS", "LONGER STILL"]),
+        ["orbit"] = (["TWO LIGHTS"], ["THREE LIGHTS"]),
+        ["boom"] = (["A BIGGER", "BANG"], ["THE BIGGEST", "BANG"]),
+        ["frost"] = (["EVERY FOURTH", "HIT, AND", "FOR LONGER"], ["EVERY THIRD", "HIT, AND", "FOR LONGER"]),
+        ["anger"] = (["AN EVEN WORSE", "MOOD"], ["THE WORST", "MOOD OF ALL"]),
+        ["magnet"] = (["IT PULLS FROM", "FARTHER AWAY"], ["IT PULLS FROM", "EVERYWHERE"]),
+        ["breath"] = (["MAGIC COMES", "BACK FASTER"], ["MAGIC COMES", "BACK FASTER", "STILL"]),
+        ["leech"] = (["EVERY EIGHTH", "FOE GIVES", "A HEART"], ["EVERY SIXTH", "FOE GIVES", "A HEART"]),
+    };
 
     private readonly List<string> _owned = new();
     private int _wait;
@@ -59,46 +91,76 @@ internal sealed partial class Gifts
         Record();
         Effects(floor);
         bool due = (floor.Kind is FloorKind.Captain or FloorKind.Boss && floor.Record.Open || floor.Kind == FloorKind.Garden && floor.LinkAt.Y > 220) && !floor.Record.Notes.ContainsKey(Chosen);
+        bool owed = !due && Tower.Climb.Notes.GetValueOrDefault(Owed) > 0;   // (paid for: also on another floor, if he left too soon)
+        due |= owed;
         _wait = due ? _wait + 1 : 0;
         // (a garden grows first, and what the boss left behind comes first)
-        if (_wait > (floor.Kind == FloorKind.Boss ? 150 : 60) && Game.Link.State == LinkState.Ground && Game.Link.SwordFrames == 0 && !Game.Link.IsDashing && _hop == 0
+        if (_wait > (owed ? 24 : floor.Kind == FloorKind.Boss ? 150 : 60) && Game.Link.State == LinkState.Ground && Game.Link.SwordFrames == 0 && !Game.Link.IsDashing && _hop == 0
             && !Tower.Part<Garden>().IsBusy && !Tower.Part<Prizes>().IsBusy && !Tower.Part<Voice>().IsSpeaking)
         {
             _wait = 0;
-            OfferHere(floor);
+            OfferHere(floor, owed);
         }
     }
 
     /// Three different gifts of this floor's own choice.
-    public void OfferHere(Floor floor)
+    public void OfferHere(Floor floor, bool bought = false)
     {
-        var chance = floor.Random("gifts");
-        // new ones first; a second time only what he has once
+        int number = Tower.Climb.Gifts.Count;
+        var chance = floor.Random(bought ? "gifts" + number : "gifts");
+        // two he has not and a stronger one of what he has: he can go for many or for a few good ones
         var left = s_all.Where(card => !Has(card.Id)).ToList();
-        var again = s_all.Where(card => Count(card.Id) == 1).Select(card => card with { Lines = ["THE SAME", "AGAIN, BUT", "STRONGER"] }).ToList();
+        var again = s_all.Where(card => Count(card.Id) is > 0 and < Most).Select(card => card with { Lines = Count(card.Id) == 1 ? s_more[card.Id].Two : s_more[card.Id].Three }).ToList();
         var cards = new List<Card>();
         while (cards.Count < 3 && left.Count + again.Count > 0)
         {
-            var from = left.Count > 0 ? left : again;
+            var from = left.Count == 0 || cards.Count == 2 && again.Count > 0 ? again : left;
             var card = chance.Of(from);
             from.Remove(card);
             cards.Add(card);
         }
         if (cards.Count == 0)
         {
-            floor.Record.Notes[Chosen] = 1;
+            Done();
+            if (bought)
+            {
+                Game.Link.Rupees += 300;
+                Tower.Announce("You have every gift three times. Here is your money.");
+            }
             return;
         }
         Offer(cards.ToArray(), card =>
         {
-            floor.Record.Notes[Chosen] = 1;
+            Done();
             Give(card.Id);
             Burst(Game.Link.X + 8, Game.Link.Y + 10, 14, 2.2f);
             Tower.Part<Numbers>().Show(card.Title, Numbers.Gold, Game.Link.X + 8, Game.Link.Y - 14);
         });
+
+        void Done()
+        {
+            if (bought)
+            {
+                Tower.Climb.Notes[Owed] = Math.Max(0, Tower.Climb.Notes.GetValueOrDefault(Owed) - 1);
+            }
+            else
+            {
+                floor.Record.Notes[Chosen] = 1;
+            }
+        }
     }
 
-    public override void Hit(Sprite target, DamageArgs blow) => Pushed(target, blow);
+    public override void Hit(Sprite target, DamageArgs blow)
+    {
+        Pushed(target, blow);
+        Chill(target, blow);
+    }
+
+    public override void Beaten(Sprite foe, Floor floor, bool pushed)
+    {
+        Bang(foe, pushed);
+        Feed(foe);
+    }
 
     public override void Hurt(DamageArgs blow)
     {

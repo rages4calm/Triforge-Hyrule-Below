@@ -117,6 +117,17 @@ internal sealed partial class Gifts
                 }
                 break;
             default:
+                if (s_signs.TryGetValue(id, out var sign))
+                {
+                    for (int y = 0; y < sign.Length; y++)
+                    {
+                        for (int x = 0; x < sign[y].Length; x++)
+                        {
+                            Dot(x + 1, y + (n - sign.Length) / 2, Ink(sign[y][x]));
+                        }
+                    }
+                    break;
+                }
                 Dot(6, 6, gold);
                 break;
         }
@@ -173,7 +184,7 @@ internal sealed partial class Gifts
                 SceneDecoy(px, t);
                 return true;
             default:
-                return false;
+                return SceneMore(px, card.Id, t);
         }
     }
 

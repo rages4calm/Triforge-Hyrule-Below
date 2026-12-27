@@ -47,6 +47,9 @@ internal static class Blows
     /// What a gift adds to every blow (1: nothing). Whoever changes it puts it back in Part.End.
     public static float Gift { get; set; } = 1;
 
+    /// What the sword's beam and the canes are worth: more with the gift.
+    public static float Beam { get; set; } = .5f;
+
     /// Of a hundred blows so many count twice.
     public static int Lucky { get; set; } = 10;
 
@@ -139,9 +142,12 @@ internal static class Blows
     /// The mod itself strikes a foe (a gift, a falling stone): worth so many cuts.
     public static void Strike(Sprite foe, float cuts)
     {
-        foe.Properties.Set(s_own, cuts);
+        Own(foe, cuts);
         foe.Damage(1);
     }
+
+    /// The next blow of our own on it is worth so many cuts.
+    public static void Own(Sprite foe, float cuts) => foe.Properties.Set(s_own, cuts);
 
     // ---- what it was
 
@@ -149,7 +155,7 @@ internal static class Blows
     public static float Worth(DamageArgs blow)
     {
         var stroke = Of(blow);
-        return stroke == Stroke.Other ? blow.Sprite.Properties.Get(s_own) : Worth(stroke);
+        return stroke == Stroke.Other ? blow.Sprite.Properties.Get(s_own) : stroke == Stroke.Beam ? Beam : Worth(stroke);
     }
 
     public static float Worth(Stroke stroke) => stroke switch
@@ -176,7 +182,8 @@ internal static class Blows
     /// For those who count whole blows. A half one counts when it is the second.
     public static int Whole(DamageArgs blow)
     {
-        float worth = Worth(blow) + s_half;
+        // (a great one with magic or silver would end a captain in two: against them it is worth three cuts at most)
+        float worth = Math.Min(3, Worth(blow)) + s_half;
         int whole = (int)worth;
         s_half = worth - whole;
         return whole;
@@ -276,6 +283,7 @@ internal static class Blows
         Gift = 1;
         Armour = 1;
         Lucky = 10;
+        Beam = .5f;
         s_half = 0;
         Array.Clear(s_button);
     }

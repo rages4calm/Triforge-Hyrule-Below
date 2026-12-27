@@ -10,6 +10,15 @@ internal static class LootPlaces
     private const int N = Storey.N;
     private static readonly Dictionary<(ulong, int), Drop> s_drops = new();
 
+    /// Another climb begins: its floors may be made by other rules.
+    public static void Forget()
+    {
+        lock (s_drops)
+        {
+            s_drops.Clear();
+        }
+    }
+
     /// Called once for every new storey, before anybody reads it.
     public static Storey Furnish(Storey s, ulong seed, int number, string[] looks)
     {
