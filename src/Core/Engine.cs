@@ -18,6 +18,7 @@ internal static class Engine
     private static object s_enemies;
     private static FieldInfo s_ownBank;
     private static Delegate s_fixed;
+    private static PropertyInfo s_frameTiles, s_frameColors;
 
     /// Null: everything is there. Else words for the player.
     public static string Problem { get; private set; } = "Hyrule Below is not ready yet.";
@@ -36,6 +37,8 @@ internal static class Engine
             s_enemies = host.GetField("Enemies", Any)?.GetValue(null) ?? host.GetProperty("Enemies", Any)?.GetValue(null) ?? throw new MissingMemberException("ModHost.Enemies");
             s_ownBank = s_enemies.GetType().GetField("SpriteOwnBank", Any) ?? throw new MissingMemberException("SpriteOwnBank");
             s_lamps = Type.GetType("Triforge.ZeldaGame.RoomStore, Triforge.Game")?.GetField("Torches", Any)?.GetValue(null) as Dictionary<int, ushort[]> ?? throw new MissingMemberException("RoomStore.Torches");
+            s_frameTiles = typeof(SpriteFrame).GetProperty("SpriteVram", Any) ?? throw new MissingMemberException("SpriteFrame.SpriteVram");
+            s_frameColors = typeof(SpriteFrame).GetProperty("Colours", Any) ?? throw new MissingMemberException("SpriteFrame.Colours");
             Problem = null;
         }
         catch (Exception e)
@@ -65,6 +68,9 @@ internal static class Engine
 
     /// One tile of such a look as 8 x 8 pixels (0xAABBGGRR; see-through ones stay as they were). On any thread.
     public static void Tile(ushort[] tiles, ushort[] colors, ushort word, uint[] into) => s_tile(tiles, colors, word, into);
+
+    /// All sprite tiles (video words from 0x4400 on) and the 128 sprite colours one of the game's pictures was made with.
+    public static (ushort[] Tiles, ushort[] Colors) TilesOf(SpriteFrame frame) => ((ushort[])s_frameTiles.GetValue(frame), (ushort[])s_frameColors.GetValue(frame));
 
     /// A room's lamps. The game takes them over from the room's definition only where a dungeon is entered, and the
     /// floors are made long after that: without this a floor he comes to by the stairs has none.

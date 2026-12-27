@@ -123,7 +123,11 @@ internal sealed class Platform
     /// This square comes up again, after some frames. Floor.Rise.
     public void Rise(int x, int y, int after)
     {
-        if (Missing.Contains((x, y)) && !_rising.Exists(r => r.X == x && r.Y == y))
+        if (_rising.Find(r => r.X == x && r.Y == y) is { } waits)
+        {
+            waits.Age = Math.Max(waits.Age, -after);   // (it comes sooner than it would have)
+        }
+        else if (Missing.Contains((x, y)))
         {
             _rising.Add(new Rising { X = x, Y = y, Age = -after });
         }

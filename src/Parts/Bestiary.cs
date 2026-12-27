@@ -158,8 +158,8 @@ internal static class Bestiary
     public static IEnumerable<FoeKind> In(int block, FoeRole role) => Kinds.Where(k => k.Role == role && k.Blocks.Contains(block));
 
     // two types of the game whose table has only plain numbers: 2, 4, 8, 16 for the four swords, the spin one step more
-    private const SpriteId PlainNumbers = SpriteId.Swamola;
-    private const SpriteId PlainNumbersAndStun = SpriteId.CannonTrooper;
+    internal const SpriteId PlainNumbers = SpriteId.Swamola;
+    internal const SpriteId PlainNumbersAndStun = SpriteId.CannonTrooper;
 
     /// As a climb starts: every weapon counts on every kind. (The engine knows blows that count for nothing, that make a
     /// blob or a fairy, that burn or freeze: a sword that does nothing has no place in a game about levels.)
