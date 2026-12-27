@@ -6,6 +6,9 @@ namespace HyruleBelow;
 /// the courtyard up to floor 1.
 internal sealed class Opening : Part
 {
+    /// A new climb begins with it. False: it is not shown.
+    public bool Play() => false;
+
     public override void Frame(Floor floor)
     {
         if (floor.Number != 0 || Game.Link.Facing != Facing.Up)

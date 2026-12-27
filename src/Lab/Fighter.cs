@@ -5,6 +5,8 @@ namespace HyruleBelow.Lab;
 /// HB_FIGHT=1: goes to the nearest foe and cuts. HB_MOVES=1: records Link's moves for the gifts' cards (frames 60 to 372).
 internal sealed class Fighter : Part
 {
+    public override bool OnStage => true;
+
     private int _rest;
 
     public override void Frame(Floor floor)

@@ -5,6 +5,8 @@ namespace HyruleBelow.Lab;
 /// HB_ROBOT=1: walks to every staircase; HB_FALLS=n: jumps into a hole once on every n-th floor; HB_TOP=n: finished there.
 internal sealed class Walker : Part
 {
+    public override bool OnStage => true;
+
     private const int Up = (int)Buttons.Up, Down = (int)Buttons.Down, Left = (int)Buttons.Left, Right = (int)Buttons.Right;
 
     private readonly HashSet<int> _fell = new();

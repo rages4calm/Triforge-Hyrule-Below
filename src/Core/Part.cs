@@ -16,6 +16,9 @@ internal abstract class Part
     /// The one tower: Tower.Here, Tower.Climb, Tower.View ...
     protected static Tower Tower => Tower.Now;
 
+    /// It goes on while a scene has the tower for itself (Tower.Stage): the voice, the hour outside.
+    public virtual bool OnStage => false;
+
     /// Once, as the mod loads. Nothing in here may change the normal game.
     public virtual void Load() { }
 

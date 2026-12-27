@@ -6,6 +6,8 @@ namespace HyruleBelow;
 /// and shown on the land, never in the rooms. Without such a mod the tower has a day of its own.
 internal sealed class Outside : Part
 {
+    public override bool OnStage => true;
+
     private readonly Random _dice = new();
     private (int X, int Y, int Size, uint Color)[] _lamps;
     private double _clock = -1;

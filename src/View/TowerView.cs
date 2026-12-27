@@ -186,7 +186,7 @@ internal sealed partial class TowerView(LandView land)
     {
         float k = _ql, wy = _land.TowerY + CamY + Vp - 256 + ry * k, x0 = _land.TowerX + CamX - 256 + (_left + .5f - 128) * k; var mips = Dark > .5f ? _land.DarkMips : _land.LightMips;
         LandView.Row(part, mips, 0, 0, x0, wy, k, 256); if (Air.Autumn > .01f || Air.White > .01f) Seasons(part, x0, wy, k); _land.Edge(part, x0, wy, k, _sea0, _sea1, _haze, 0);
-        for (int x = 0; x < part.Length; x++) { uint c = part[x]; int g = (int)((c & 255) * 77 + (c >> 8 & 255) * 150 + (c >> 16 & 255) * 29 >> 8); part[x] = LandView.Mix(LandView.Tint(LandView.Mix(c, LandView.Rgb(g, g, g), _grey), _tr, _tg, _tb), _haze, _hz); } if (_shadow > 0) Shadows(part, x0, wy, k);
+        for (int x = 0; x < part.Length; x++) { uint c = part[x]; int g = (int)((c & 255) * 77 + (c >> 8 & 255) * 150 + (c >> 16 & 255) * 29 >> 8); part[x] = LandView.Mix(LandView.Tint(LandView.Mix(c, LandView.Rgb(g, g, g), _grey), _tr, _tg, _tb), _haze, _hz); } if (_shadow > 0) Shadows(part, x0, wy, k); if (Night > .05f) NearLights(part, ry);
     }
 
     // between two floors: the picture without the upper one, and the one with it, mixed
