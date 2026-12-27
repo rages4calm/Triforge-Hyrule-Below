@@ -20,6 +20,7 @@ internal sealed class Loot : Part
     private LegChest _legs;
     private string _say;
     private int _sayAt;
+    private readonly Dictionary<int, ushort> _pots = new();   // by tile: what a pot still standing looks like; 0: lifted
     private Floor _opened;   // its picture from above still shows a closed chest
 
     /// How many chests of this floor he has not opened yet (the drop chest counts).
@@ -400,6 +401,7 @@ internal sealed class Loot : Part
             Tower.Announce(_say);
             _say = null;
         }
+        Pots(floor);
         // through the right hole he can see it: one hint, once per tower
         var drop = Tower.DropOf(floor.Block);
         if (drop.Low > 0 && floor.Number == drop.Low + 1 && !Tower.Climb.Notes.ContainsKey("loot.hint" + floor.Block))
@@ -413,8 +415,66 @@ internal sealed class Loot : Part
         }
     }
 
+    // where a pot was lifted the game leaves a grey plate: here the floor goes on
+    private void Pots(Floor floor)
+    {
+        var m = Game.Memory;
+        foreach (var (x, y) in floor.Storey.Pots)
+        {
+            int at = y * 64 + x;
+            if (!_pots.TryGetValue(at, out ushort pot))
+            {
+                _pots[at] = m.Get_dung_bg2(at);
+                continue;
+            }
+            if (pot == 0 || m.Get_dung_bg2(at) == pot)
+            {
+                continue;
+            }
+            _pots[at] = 0;
+            int up = m.vram_upload_offset >> 1;
+            for (int k = 0; k < 4; k++)
+            {
+                int tx = x + (k & 1), ty = y + (k >> 1), like = Like(floor.Storey, tx, ty);
+                if (like < 0)
+                {
+                    continue;
+                }
+                ushort word = m.Get_dung_bg2(like);
+                int tile = ty * 64 + tx, pos = tile * 2, to = (pos & 0x40) << 4 | (pos & 0x303f) >> 1 | (pos & 0xf80) >> 2;
+                m.Set_dung_bg2(tile, word);
+                m.Set_vram_upload_data(up++, (ushort)(to >> 8 | to << 8));
+                m.Set_vram_upload_data(up++, 0x100);
+                m.Set_vram_upload_data(up++, word);
+            }
+            m.Set_vram_upload_data(up, 0xffff);
+            m.vram_upload_offset = (ushort)(up * 2);
+            m.nmi_load_bg_from_vram = 1;
+        }
+    }
+
+    // a bare floor tile at the same place of the pattern (it repeats every four tiles)
+    private static int Like(Storey s, int x, int y)
+    {
+        for (int t = (y & 3) * 64 + (x & 3); t < 4096; t += (t & 63) + 4 < 64 ? 4 : 256 - (t & 60))
+        {
+            bool bare = (t & 63) is > 0 and < 63 && t is > 64 and < 4032;
+            for (int k = 0; k < 9 && bare; k++)
+            {
+                int n = t + (k / 3 - 1) * 64 + k % 3 - 1;
+                bare = s.M[n] == Storey.Floor && !s.Body.Contains(n) && !s.Rim.Contains(n) && !s.Lawn.Contains(n);
+            }
+            if (bare)
+            {
+                return t;
+            }
+        }
+        return -1;
+    }
+
     public override void Arrive(Floor floor, Way way)
     {
+        _pots.Clear();
         if (_opened != null && _opened != floor)
         {
             if (_opened.Platform == null)
