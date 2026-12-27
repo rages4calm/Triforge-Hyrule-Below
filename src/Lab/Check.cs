@@ -15,6 +15,8 @@ internal static class Check
         var lost = new Dictionary<string, int>();
         var tight = new Dictionary<string, int>();
         var tricks = new Dictionary<string, int>();
+        int normal = 0;
+        var alone = new HashSet<string>();   // the shapes of the floors without a boss or a captain
         var watch = Stopwatch.StartNew();
         for (int t = 0; t < towers; t++)
         {
@@ -77,9 +79,15 @@ internal static class Check
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f}: card {Storeys.Card(first + (ulong)t, f)} never fits");
                 }
+                if (f % 10 is not (0 or 5))
+                {
+                    normal++;
+                    alone.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(storey.M)));
+                }
                 below = storey;
             }
         }
+        Tower.Say($"SHAPES: {alone.Count} different ones on {normal} floors without a boss or captain");
         Tower.Say($"CHECK: {floors} floors, {bad} bad, most tries {most}, mean {watch.Elapsed.TotalMilliseconds / floors:F2} ms; {string.Join(", ", kinds.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"))}");
         Tower.Say($"CHECK: floors with a place he cannot walk away from: {string.Join(", ", lost.Select(k => $"{k.Key} {k.Value}"))}");
         Tower.Say($"CHECK: only a tight way between the stairs: {string.Join(", ", tight.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value} of {kinds[k.Key]}"))}");
