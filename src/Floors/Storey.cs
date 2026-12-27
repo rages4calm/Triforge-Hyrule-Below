@@ -13,6 +13,7 @@ internal sealed class Storey
     public readonly Dictionary<int, int> Seam = new();         // innermost tiles of the diagonal walls (the floor goes on under their inner half)
     public readonly List<(int SrcX, int SrcY, int W, int H, int X, int Y)> Stamps = new(); public readonly HashSet<int> Lawn = new();   // whole pieces of the overworld (pixels there, pixels here) on grass
     public readonly List<(int X, int Y)> Squares = new(), Gaps = new();   // on a star's floor: the squares that come and go (left upper corners in pixels), and those that are missing at first
+    public readonly List<(int X, int Y, string What)> Finds = new();   // special chests: "great" (4 x 3 tiles), "drop" (2 x 2, on an island nobody walks to); Whole() does not ask for them
     readonly bool[] _in = new bool[N * N], _deck = new bool[N * N]; readonly Dictionary<(int X, int Y, int Corner), int> _cut = new();   // corner: 0 NW, 1 NE, 2 SW, 3 SE of the inside, by its inside tile
 
     bool In(int x, int y) => x is >= 0 and < N && y is >= 0 and < N && (_in[y * N + x] || _deck[y * N + x]); bool Deck(int x, int y) => x is >= 0 and < N && y is >= 0 and < N && _deck[y * N + x];
