@@ -35,7 +35,7 @@ internal sealed class Platform
         _room = floor.Storey.Loose.Count > 0;
         _whole = _room || whole != stone ? whole : (uint[])stone.Clone();
         _garden = garden;
-        Grown = _room || floor.Record.Open;
+        Grown = _room || floor.IsGarden;
         Size = floor.Storey.Grain;
         // a floor whose second set of squares is not there at first
         foreach (var (x, y) in floor.Storey.Gaps)

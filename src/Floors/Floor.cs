@@ -96,10 +96,6 @@ internal sealed class Floor
             {
                 return Yard.Landing;
             }
-            if (Storey.Name == "garden")
-            {
-                return (256, 360);
-            }
             if (IsGarden)
             {
                 return (248, 392);
@@ -303,8 +299,7 @@ internal sealed class Floor
             "courtyard" => FloorKind.Courtyard,
             "star" => FloorKind.Star,
             "cloud" => FloorKind.Cloud,
-            "garden" => FloorKind.Garden,
-            _ => number == 100 ? FloorKind.Roof : number % 10 == 0 ? FloorKind.Boss : number % 10 == 5 ? FloorKind.Captain : number % 10 == 4 ? FloorKind.Treasure : FloorKind.Rooms,
+            _ => number == 95 ? FloorKind.Garden : number == 100 ? FloorKind.Roof : number % 10 == 0 ? FloorKind.Boss : number % 10 == 5 ? FloorKind.Captain : number % 10 == 4 ? FloorKind.Treasure : FloorKind.Rooms,
         };
     }
 }

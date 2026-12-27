@@ -26,7 +26,7 @@ internal sealed partial class Garden
     private float _fade = 1;
 
     /// Such a garden with everything in it stands here.
-    public static bool StandsOn(Floor floor) => floor is { Kind: FloorKind.Boss, IsGarden: true } && (floor.Platform?.Grown ?? true);
+    public static bool StandsOn(Floor floor) => floor is { IsGarden: true } && (floor.Platform?.Grown ?? true);
 
     /// He sleeps, buys or chooses a floor: nobody else should want something from him now.
     public bool IsBusy => _sleep >= 0 || _show >= 0 || _lines != null;
@@ -88,6 +88,14 @@ internal sealed partial class Garden
         if (StandsOn(floor))
         {
             Furnish(floor);
+        }
+    }
+
+    public override void Arrive(Floor floor, Way way)
+    {
+        if (floor.Kind == FloorKind.Garden && floor.Record.Notes.TryAdd("garden.hello", 1))
+        {
+            Tower.Announce("Floor 95. Last beds before the roof.");
         }
     }
 

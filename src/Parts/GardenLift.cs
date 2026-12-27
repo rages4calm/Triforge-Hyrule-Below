@@ -33,7 +33,7 @@ internal sealed partial class Garden
         }
         for (int n = 100; n > 0; n--)
         {
-            if (n != here && n % 10 == 0 && climb.Floors.TryGetValue(n, out var record) && record.Seen && record.Open && n < 100)
+            if (n != here && climb.Floors.TryGetValue(n, out var record) && record.Seen && (n == 95 || n % 10 == 0 && n < 100 && record.Open))
             {
                 stops.Add((n, $"Floor {n}, garden"));
             }

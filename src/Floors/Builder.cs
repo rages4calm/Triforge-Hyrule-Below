@@ -181,7 +181,7 @@ internal sealed class Builder
         Parts.Each("Define", part => part.Define(floor, room));
         var drawn = StoreyDraw.Read(storey, room);
         _tower.Part<Loot>().Seen(floor, drawn.Tiles);
-        bool open = floor.Record.Open;
+        bool open = floor.Record.Open || floor.IsGarden;
         return new Job { Floor = floor, Room = room, Picture = Task.Run(() => Picture(storey, drawn, open)) };
     }
 
