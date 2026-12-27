@@ -39,6 +39,7 @@ internal sealed class Duel : Part
             return;
         }
         _since = Tower.Frame;
+        _stay = _second = 0;
         // HB_WOUNDS=n: so many blows are done already
         if (Lab.Number("WOUNDS", 0) is > 0 and var wounds && floor.Record.Wounds < wounds)
         {
@@ -100,11 +101,16 @@ internal sealed class Duel : Part
         {
             pushed.X = floor.ToWorldX(397);
         }
-        if (Aim(floor) is { } aim)
+        bool all = !Lab.Has("PLAY") || floor.Plan.Goal is Goal.Foes or Goal.Captain or Goal.Boss || Tower.Frame - _since < 1500;   // (then he leaves them alone)
+        if (all && !(Lab.Has("PLAY") && floor.Record.Open && Tower.Frame - _since > 2400) && Aim(floor) is { } aim)
         {
             Robot.Keys = Hunt(floor, aim.X, aim.Y, aim.Wait);
         }
-        else if (Lab.Text("CLIMB") == "1")
+        else if (Lab.Has("PLAY") && Task(floor) is { } keys)
+        {
+            Robot.Keys = keys;
+        }
+        else if (Lab.Text("CLIMB") == "1" || Lab.Has("PLAY"))
         {
             Robot.Keys = Walk(floor, [(floor.Storey.Up.X + 1, Storeys.Top + 5)], true);
         }
@@ -114,6 +120,69 @@ internal sealed class Duel : Part
             Tower.Say($"frame {Tower.Frame}: STILL on floor {floor.Number} at {floor.LinkAt}: {string.Join(", ", Game.Actors.Sprites.Where(s => s.Exists).Select(s => $"{s.Name}#{s.Slot} {s.State} h{s.Health} at {s.X - floor.ToWorldX(0)},{s.Y - floor.ToWorldY(0)}"))}");
             Robot.Finished = true;
         }
+    }
+
+    // HB_PLAY=1: he plays like a person: beats the foes, then does what opens the stairs, takes a card, walks up
+    private int _stay, _second;
+
+    private int? Task(Floor floor)
+    {
+        var goals = Tower.Part<Goals>();
+        if (floor.Record.Open || goals.SetupOf(floor) is not { } set)
+        {
+            return null;
+        }
+        switch (floor.Plan.Goal)
+        {
+            case Goal.Lamps:
+                for (int k = 0; k < set.Lamps.Count; k++)
+                {
+                    int i = set.Order != null ? set.Order[k] : k;
+                    if (!goals.IsLit(i))
+                    {
+                        return Hunt(floor, set.Lamps[i].X * 8 + 8, set.Lamps[i].Y * 8 + 8, false);
+                    }
+                }
+                return 0;
+            case Goal.Key:
+                return goals.KeyPlace is { } key ? Walk(floor, [((key.X + 3) / 8, (key.Y + 3) / 8), (key.X / 8, key.Y / 8)], false) : 0;
+            case Goal.Switch when set.Block is { } from && goals.BlockPlace is { } at && Math.Abs(at.X - set.Target.X * 8) + Math.Abs(at.Y - set.Target.Y * 8) > 2:
+            {
+                int dx = Math.Sign(set.Target.X - from.X), dy = Math.Sign(set.Target.Y - from.Y);
+                var (lx, ly) = floor.LinkAt;
+                int bx = (int)at.X - dx * 16, by = (int)at.Y - dy * 16;
+                bool behind = Math.Abs(lx - bx) <= (dx == 0 ? 3 : 6) && Math.Abs(ly + 8 - by) <= (dy == 0 ? 3 : 8);
+                return behind ? dx > 0 ? Right : dx < 0 ? Left : dy > 0 ? Down : Up : Walk(floor, [(bx / 8, by / 8)], false);
+            }
+            case Goal.Switch when set.Plates.Count > 1 && set.Echo:
+            {
+                var plate = set.Plates[_second > 0 ? 1 : 0];
+                int keys = Walk(floor, [plate], false);
+                if (_second == 0 && keys == 0 && ++_stay > 100)
+                {
+                    _second = Tower.Frame;
+                }
+                if (_second > 0 && Tower.Frame - _second > 900)
+                {
+                    _second = _stay = 0;
+                }
+                return keys;
+            }
+            case Goal.Switch when set.Plates.Count > 0:
+                return Walk(floor, [set.Plates[^1]], false);
+            default:
+                return null;
+        }
+    }
+
+    public override void Always()
+    {
+        if (!On || Tower.Playing)
+        {
+            return;
+        }
+        // a choice, a text, a menu: A now and then
+        Robot.Keys = !Tower.Riding && Tower.Frame % 50 < 3 ? (int)Buttons.A : 0;
     }
 
     // the middle of what he strikes at, and whether it is better to keep away for now

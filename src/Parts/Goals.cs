@@ -34,6 +34,11 @@ internal sealed class Goals : Part
     private int _carrier = -1;
 
     /// What stands there for the goal; null: nothing.
+    /// What a robot (and a sign) may ask: does lamp i burn, where does the key lie, where is the block.
+    public bool IsLit(int i) => i < _lit.Length && _lit[i] > 0;
+    public (int X, int Y)? KeyPlace => _key;
+    public (float X, float Y)? BlockPlace => _gone ? null : (_bx, _by);
+
     public GoalSetup SetupOf(Floor floor) => _setups.TryGetValue(floor, out var setup) ? setup : null;
 
     public override void Begin(bool resumed) => Clear();
