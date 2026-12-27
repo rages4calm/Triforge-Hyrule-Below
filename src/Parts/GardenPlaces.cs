@@ -111,13 +111,31 @@ internal sealed partial class Garden
         Paint(floor, GardenArt.Bed, s_bed);
         Paint(floor, GardenArt.Rug, s_rug);
         Paint(floor, GardenArt.Plate, LiftAt(floor));
-        foreach (int tile in floor.Storey.Rim)
+        var storey = floor.Storey;
+        for (int y = Storeys.Top + 17; y < 62; y++)
         {
-            if (tile / 64 >= Storeys.Top + 14)
+            for (int x = 2; x < 62; x++)
             {
-                floor.Tile(tile, TileBehavior.Solid);
+                bool open = storey.M[y * 64 + x] is Storey.Air or Storey.Pit;
+                if (storey.Rim.Contains(y * 64 + x) || storey.Foot.Contains(y * 64 + x) || open && Beside(storey, x, y))
+                {
+                    floor.Tile(y * 64 + x, TileBehavior.Solid);
+                }
             }
         }
+    }
+
+    // two tiles or less from the platform
+    private static bool Beside(Storey storey, int x, int y)
+    {
+        for (int k = 0; k < 25; k++)
+        {
+            if (storey.M[(y + k / 5 - 2) * 64 + x + k % 5 - 2] == Storey.Floor)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void Paint(Floor floor, GardenArt.Pad pad, (int X, int Y) at)
@@ -276,7 +294,7 @@ internal sealed partial class Garden
         _ => ReceiptId.HeartContainer,
     });
 
-    private static string Name(Good good) => good switch { Good.Potion => "Red potion, bottle too", Good.Arrows => "Ten arrows", Good.Bombs => "Ten bombs", _ => "One more heart" };
+    private static string Name(Good good) => good switch { Good.Potion => "Red potion", Good.Arrows => "Ten arrows", Good.Bombs => "Ten bombs", _ => "One more heart" };
 
     private static bool Sold(Floor floor, int k) => (floor.Record.Notes.GetValueOrDefault("garden.sold") >> k & 1) != 0;
 
@@ -378,7 +396,7 @@ internal sealed partial class Garden
         }
         bool leans = floor.LinkAt.Y >= GapTop + 8 && (Tower.Held & Buttons.Down) != 0;
         _push = leans ? _push + 1 : 0;
-        if (Asks(floor, "Jump home", 256, GapTop - 16) || _push > 40)
+        if (Asks(floor, "Jump home", 256, GapTop - 16) || _push > 60)
         {
             Jump();
         }

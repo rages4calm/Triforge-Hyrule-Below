@@ -81,7 +81,7 @@ internal sealed class Journey : Trip
     {
         Frame++;
         Height = Heights != null ? Along(Heights, Frame) : From.Number + (To.Number - From.Number) * Gone(Part);
-        if (!_entered && Frame >= Length - UnderCover)
+        if (!_entered && Frame >= Length - UnderCover && Game.World.IsPlaying)   // (a pit may still have him)
         {
             Enter();
         }
