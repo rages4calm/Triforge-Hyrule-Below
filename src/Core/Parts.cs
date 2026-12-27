@@ -1,0 +1,110 @@
+using Triforge.Api;
+
+namespace HyruleBelow;
+
+/// All parts, in the order they are called. Every part is in the list already, so nobody has to touch it: fill the file.
+internal static class Parts
+{
+    public static readonly List<Part> All =
+    [
+        new CheatsLock(), new Files(), new Opening(), new Tour(), new Goals(), new Foes(), new Loot(), new Levels(),
+        new Gifts(), new Captain(), new Boss(), new Garden(), new Losing(), new Shadow(), new Outside(), new Numbers(),
+        new Hud(), new HeroPage(), new Tunes(), new Voice(),
+    ];
+
+    private static readonly HashSet<string> s_told = new();
+
+    /// How often a part has failed in this run (for the tests).
+    public static int Failures { get; private set; }
+
+    public static void Load()
+    {
+        foreach (var part in All)
+        {
+            Guard(part, "Load", part.Load);
+        }
+    }
+
+    /// The first reason against this climb, or null.
+    public static string Refusal(Climb climb)
+    {
+        foreach (var part in All)
+        {
+            string reason = null;
+            Guard(part, "Refuse", () => reason = part.Refuse(climb));
+            if (reason != null)
+            {
+                return reason;
+            }
+        }
+        return null;
+    }
+
+    /// Calls one hook of every part. (The two hooks of every frame have their own loops below: no garbage.)
+    public static void Each(string hook, Action<Part> call)
+    {
+        foreach (var part in All)
+        {
+            try
+            {
+                call(part);
+            }
+            catch (Exception e)
+            {
+                Failed(part, hook, e);
+            }
+        }
+    }
+
+    public static void Frame(Floor floor)
+    {
+        foreach (var part in All)
+        {
+            try
+            {
+                part.Frame(floor);
+            }
+            catch (Exception e)
+            {
+                Failed(part, "Frame", e);
+            }
+        }
+    }
+
+    public static void Always()
+    {
+        foreach (var part in All)
+        {
+            try
+            {
+                part.Always();
+            }
+            catch (Exception e)
+            {
+                Failed(part, "Always", e);
+            }
+        }
+    }
+
+    private static void Guard(Part part, string hook, Action call)
+    {
+        try
+        {
+            call();
+        }
+        catch (Exception e)
+        {
+            Failed(part, hook, e);
+        }
+    }
+
+    /// Once for each part and hook, with the place; the climb goes on without what failed.
+    public static void Failed(Part part, string hook, Exception e)
+    {
+        Failures++;
+        if (s_told.Add(part.GetType().Name + "." + hook))
+        {
+            Tower.Say($"PART FAILED: {part.GetType().Name}.{hook}: {e}");
+        }
+    }
+}

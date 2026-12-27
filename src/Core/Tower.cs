@@ -1,0 +1,529 @@
+using Triforge.Api;
+
+namespace HyruleBelow;
+
+/// The one shared object: the climb, the floor he is on, the view. It follows the game frame by frame and calls the parts.
+internal sealed class Tower
+{
+    public static Tower Now { get; } = new();
+
+    private static readonly string[] s_looks = Storeys.TenLooks.Split(',');
+
+    private readonly Floor[] _floors = new Floor[Rooms.Count];
+    private readonly List<IDisposable> _listening = new();
+    private readonly Sprite[] _beaten = new Sprite[16];   // by slot: told to the parts already
+    private Journey _next;
+    private (Floor Floor, int X, int Y)? _going;          // onto this floor without a ride, as soon as the game lets him
+    private int _goingFor;
+    private Way? _arriving;
+    private bool _left;
+    private bool _save;
+    private int _hurtAt = -1000;
+
+    private Tower() { }
+
+    /// The mod's own things: settings, the file's data, the log.
+    public ModContext Context { get; internal set; }
+
+    /// The climb that runs; null: none.
+    public Climb Climb { get; private set; }
+
+    public bool Climbing => Climb != null;
+
+    /// The floor he is on; null on the way between two floors and outside.
+    public Floor Here { get; private set; }
+
+    /// He stands on a floor and the player has him: no menu, no text, no stairs, no fall.
+    public bool Playing => Here != null && !_left && !Riding && Game.World.IsPlaying;
+
+    /// On the way between two floors: stairs, a pit, or a Journey.
+    public bool Riding => Trip != null || _next != null;
+
+    /// The way he is on; null: none.
+    public Trip Trip { get; private set; }
+
+    /// Frames since the climb began or was loaded, menus and rides too.
+    public int Frame { get; private set; }
+
+    /// How high the eye is: 0 on the lawn, 12 on floor 12, 11.5 between two floors.
+    public float Height { get; private set; }
+
+    /// The floor the eye is at now, falls and rides too: what the lift's display says. 0: the courtyard.
+    public int FloorShown => (int)MathF.Round(Height);
+
+    /// Everything that is drawn behind the rooms.
+    public Scene Scene { get; private set; }
+
+    /// The tower and the land as they are drawn: a part may add to View.Things each frame.
+    public TowerView View => Scene?.View;
+
+    public Builder Builder { get; private set; }
+
+    /// The player's buttons: down now, and pressed since the frame before. On a ride the game does not get them.
+    public Buttons Held { get; private set; }
+    public Buttons Pressed { get; private set; }
+
+    /// The floor whose room the game has loaded now.
+    internal Floor Shown { get; private set; }
+
+    /// Known without making it: null when nobody has asked for it yet.
+    internal Floor Known(int number) => _floors[number];
+
+    /// Any floor of this tower, 0 to 100; null outside of that. Its plan is there at once, its picture when it is asked for.
+    public Floor this[int number]
+    {
+        get
+        {
+            if (!Climbing || number < 0 || number >= Rooms.Count)
+            {
+                return null;
+            }
+            if (_floors[number] == null)
+            {
+                var storey = number == 0 ? Yard.Make() : Storeys.Make(Climb.Seed, number, s_looks);
+                var floor = _floors[number] = new Floor(this, number, storey);
+                Parts.Each("Plan", part => part.Plan(floor));
+            }
+            return _floors[number];
+        }
+    }
+
+    /// The part of this kind: Tower.Part<Levels>().
+    public T Part<T>() where T : Part
+    {
+        foreach (var part in Parts.All)
+        {
+            if (part is T found)
+            {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    /// A line in the mod's log.
+    public static void Say(string text) => Now.Context?.Log(text);
+
+    /// The lift's voice says a line: short, friendly, once per tower, never in the middle of a fight.
+    public void Announce(string text) => Part<Voice>()?.Announce(text);
+
+    // ---- a climb begins and ends
+
+    /// Starts a climb, new or saved. He is taken onto Climb.Floor as soon as he can walk about. False: it may not start,
+    /// and the player has been told why.
+    public bool Begin(Climb climb, bool resumed)
+    {
+        if (Climbing)
+        {
+            End();
+        }
+        string reason = Engine.Problem ?? Parts.Refusal(climb);
+        if (reason != null)
+        {
+            Say("no climb: " + reason);
+            Game.Sound.PlayEffect(SoundEffect.Error);
+            Game.Texts.Show(reason);
+            return false;
+        }
+        Climb = climb;
+        Frame = 0;
+        Height = climb.Floor;
+        _hurtAt = -1000;
+        // (this one stays until the program closes: the reason why nothing of it happens before a climb)
+        Game.Rules.Enemies.LetSpritesWorkAnywhere();
+        Engine.FixExplosions();
+        Scene = new Scene();
+        Builder = new Builder(this);
+        Listen();
+        Parts.Each("Begin", part => part.Begin(resumed));
+        var floor = this[climb.Floor];
+        Go(climb.Floor, floor.Entry.X, floor.Entry.Y);
+        return true;
+    }
+
+    /// The climb is over, by whatever way: everything is as it was before Begin. It does not move Link: take him out
+    /// first (or show the title). Called by itself when he is seen anywhere else, at the title and at a reset.
+    public void End()
+    {
+        if (!Climbing)
+        {
+            return;
+        }
+        for (int i = Parts.All.Count - 1; i >= 0; i--)
+        {
+            try
+            {
+                Parts.All[i].End();
+            }
+            catch (Exception e)
+            {
+                Parts.Failed(Parts.All[i], "End", e);
+            }
+        }
+        foreach (var token in _listening)
+        {
+            token.Dispose();
+        }
+        _listening.Clear();
+        Trip?.Stop();
+        Machine.ShowSprites();
+        Builder.Clear();
+        Array.Clear(_floors);
+        Array.Clear(_beaten);
+        Builder = null;
+        Scene = null;
+        Climb = null;
+        Here = Shown = null;
+        Trip = null;
+        _next = null;
+        _going = null;
+        _arriving = null;
+        _left = _save = false;
+    }
+
+    private void Listen()
+    {
+        var on = Game.Events;
+        _listening.Add(on.Input.Read.Subscribe(ReadButtons));
+        _listening.Add(on.Frame.Starting.Subscribe(_ => StairTrip.Glide()));
+        _listening.Add(on.Frame.Ended.Subscribe(_ => EachFrame()));
+        _listening.Add(on.World.RoomDrawn.Subscribe(e => RoomDrawn((int)e.Room.Id)));
+        _listening.Add(on.World.RoomReady.Subscribe(e => RoomReady((int)e.Room.Id)));
+        _listening.Add(on.Sprites.Damaging.Subscribe(Hit));
+        _listening.Add(on.Sprites.Died.Subscribe(e => Beaten(e.Sprite, false)));
+        _listening.Add(on.Player.Damaging.Subscribe(Hurt));
+        _listening.Add(on.Game.StateLoaded.Subscribe(_ => StateLoaded()));
+        _listening.Add(on.Game.Reset.Subscribe(_ => End()));
+        _listening.Add(on.Title.Shown.Subscribe(_ => End()));
+    }
+
+    private void ReadButtons(InputArgs input)
+    {
+        Pressed = input.Held & ~Held;
+        Held = input.Held;
+        if (Riding)
+        {
+            input.Held = Buttons.None;   // (no menu opens in the middle of a fall)
+        }
+    }
+
+    // ---- where he goes
+
+    /// The long way to another floor with our own picture (a fall, the lift, the castle's door). It begins with the next
+    /// frame. False: he is on a way already.
+    public bool Ride(Journey journey)
+    {
+        if (!Climbing || Riding || _going != null)
+        {
+            return false;
+        }
+        _next = journey;
+        return true;
+    }
+
+    /// Onto a floor at once, without a ride: a loaded file, the tests. x, y: where he stands, in room pixels.
+    public void Go(int floor, int x, int y)
+    {
+        _going = (this[floor], x, y);
+        _goingFor = 0;
+        Trip?.Stop();
+        Trip = null;
+        _next = null;
+        Here = null;
+    }
+
+    /// Writes the climb into the game file at the next moment he can act.
+    public void SaveSoon() => _save = true;
+
+    // true: he is there
+    private bool Going(int at)
+    {
+        var (floor, x, y) = _going.Value;
+        if (Shown == floor && at == floor.Number && _goingFor > 0)
+        {
+            _going = null;
+            Here = floor;
+            _left = false;
+            _arriving = Way.Load;
+            return true;
+        }
+        if (_goingFor == 0 && !Game.World.IsPlaying)
+        {
+            return Shown != null && at >= 0;
+        }
+        if (_goingFor++ % 120 == 0)
+        {
+            Shown = null;
+            Builder.Finish(floor, true);
+            Builder.Around(floor.Number);
+            Machine.WakeLink();
+            Game.World.Rooms.Enter(floor.Room, x + 8 >> 4, y + 8 >> 4);
+        }
+        return false;
+    }
+
+    private void RoomDrawn(int room)
+    {
+        int number = Rooms.FloorOf(room);
+        if (number < 0)
+        {
+            return;
+        }
+        var floor = this[number];
+        Builder.Finish(floor, true);
+        Shown = floor;
+        Array.Clear(_beaten);
+        var m = Game.Memory;
+        Machine.EmptyUpperLayer();
+        if (number == 0)
+        {
+            Machine.EmptyLowerLayer();
+        }
+        else
+        {
+            StoreyDraw.Tiles(floor.Storey, i => m.Get_dung_bg2(i), (i, tile) => m.Set_dung_bg2(i, tile));
+        }
+        Parts.Each("Drawn", part => part.Drawn(floor));
+    }
+
+    private void RoomReady(int room)
+    {
+        if (Rooms.FloorOf(room) is >= 0 and var number)
+        {
+            Parts.Each("Ready", part => part.Ready(this[number]));
+        }
+    }
+
+    // a save state holds no room of a mod: he goes onto the floor again, built from the climb
+    private void StateLoaded()
+    {
+        Climb.Helped = true;
+        int at = Rooms.FloorOf((int)(Game.World.Room ?? 0));
+        if (at < 0 || !Game.World.IsIndoors)
+        {
+            End();
+            return;
+        }
+        Builder.RoomsAgain();
+        var floor = this[at];
+        Shown = floor;
+        Go(at, floor.Entry.X, floor.Entry.Y);
+    }
+
+    // ---- every frame
+
+    private void EachFrame()
+    {
+        if (!Climbing)
+        {
+            return;
+        }
+        Machine.NoRoundWindow();
+        bool inside = Game.World.Here != null && Game.World.IsIndoors;
+        int at = inside ? Rooms.FloorOf((int)(Game.World.Room ?? 0)) : -1;
+        if (_going != null)
+        {
+            if (!Going(at))
+            {
+                Builder.Work();
+                return;
+            }
+        }
+        else if (at < 0 && Trip == null && Game.World.IsPlaying)
+        {
+            Say("he is out of the tower: the climb ends");
+            End();
+            return;
+        }
+        if (Shown == null)
+        {
+            return;
+        }
+        Frame++;
+        Climb.Frames++;
+        Machine.NoFloorNumber();
+        Machine.OpenSides(Shown);
+        Travel(at);
+        Builder.Work();
+        Look();
+        bool playing = Playing;
+        if (playing && _arriving is { } way)
+        {
+            _arriving = null;
+            Arrive(way);
+        }
+        if (playing)
+        {
+            Fallen();
+            Parts.Frame(Here);
+        }
+        Parts.Always();
+        if (!Climbing)
+        {
+            return;   // (a part has ended it)
+        }
+        Scene.Render();
+        Trip?.Paint(Scene);
+        Scene.Draw();
+        if (_save && Playing)
+        {
+            Write();
+        }
+    }
+
+    // stairs, pits and journeys: begins them, moves them on, ends them
+    private void Travel(int at)
+    {
+        var m = Game.Memory;
+        bool dungeon = Game.World.Module == GameModule.Dungeon;
+        bool stairs = dungeon && m.submodule_index == 14;
+        bool pit = dungeon && m.submodule_index == 7;
+        if (_next != null)
+        {
+            Leave(_next.Way);
+            (Trip, _next) = (_next, null);
+            ((Journey)Trip).Start(Here ?? Shown);
+            Here = null;
+        }
+        else if (Trip == null && Here != null && (stairs || pit))
+        {
+            Leave(stairs ? Way.Stairs : Frame - _hurtAt < 40 ? Way.Thrown : Way.Hole);
+            if (at >= 0 && at != Here.Number && (pit || m.subsubmodule_index == 2 && m.staircase_var1 < 9))
+            {
+                Trip = new StairTrip(Here, this[at], pit, Frame - _hurtAt < 40);
+                Here = null;
+            }
+        }
+        if (Trip != null && !Trip.Step())
+        {
+            Trip.Stop();
+            Here = Trip.To;
+            _arriving = Trip.Way;
+            _left = false;
+            Trip = null;
+        }
+        else if (Trip == null && _left && Game.World.IsPlaying)
+        {
+            _left = false;   // (he turned round on the first step)
+        }
+    }
+
+    private void Leave(Way way)
+    {
+        if (_left || Here == null)
+        {
+            return;
+        }
+        _left = true;
+        var floor = Here;
+        Parts.Each("Leave", part => part.Leave(floor, way));
+        if (way is Way.Hole or Way.Thrown)
+        {
+            Climb.Falls++;
+        }
+    }
+
+    private void Arrive(Way way)
+    {
+        var floor = Here;
+        Climb.Floor = floor.Number;
+        Climb.Highest = Math.Max(Climb.Highest, floor.Number);
+        floor.Record.Seen = true;
+        if (floor.IsGarden || floor.Number == 0)
+        {
+            Climb.Garden = floor.Number;
+        }
+        Builder.Around(floor.Number);
+        Parts.Each("Arrive", part => part.Arrive(floor, way));
+        SaveSoon();
+    }
+
+    private void Look()
+    {
+        Height = Trip?.Height ?? Shown.Number;
+        Scene.Clear(Frame);
+        Scene.Eye(Height);
+        if (Trip != null)
+        {
+            Trip.Look(Scene);
+            return;
+        }
+        Scene.Stand(Shown);
+        if (Game.World.Module == GameModule.Dungeon)
+        {
+            Shown.Platform?.Frame(View);
+        }
+    }
+
+    private void Write()
+    {
+        _save = false;
+        Climb.Counter++;
+        Parts.Each("Save", part => part.Save(Climb));
+        try
+        {
+            Part<Files>().Write(Climb);
+        }
+        catch (Exception e)
+        {
+            Parts.Failed(Part<Files>(), "Write", e);
+        }
+    }
+
+    // ---- blows and foes
+
+    private void Hit(DamageArgs blow)
+    {
+        if (Here != null && blow.Sprite is { } target)
+        {
+            Parts.Each("Hit", part => part.Hit(target, blow));
+        }
+    }
+
+    private void Hurt(DamageArgs blow)
+    {
+        if (Here == null || Riding)
+        {
+            blow.Cancel = true;   // nothing hurts him on the way
+            return;
+        }
+        Parts.Each("Hurt", part => part.Hurt(blow));
+        if (!blow.Cancel)
+        {
+            _hurtAt = Frame;
+        }
+    }
+
+    private void Beaten(Sprite foe, bool pushed)
+    {
+        if (Here == null || foe == null || foe.Slot is < 0 or > 15 || _beaten[foe.Slot] == foe)
+        {
+            return;
+        }
+        _beaten[foe.Slot] = foe;
+        Climb.Foes++;
+        var floor = Here;
+        Parts.Each("Beaten", part => part.Beaten(foe, floor, pushed));
+    }
+
+    // foes that went over an edge this frame
+    private void Fallen()
+    {
+        for (int slot = 0; slot < 16; slot++)
+        {
+            var state = (SpriteState)Game.Memory.Get_sprite_state(slot);
+            if (state is not (SpriteState.Falling or SpriteState.FallingDown))
+            {
+                continue;
+            }
+            foreach (var foe in Game.Actors.Sprites)
+            {
+                if (foe.Slot == slot && foe.ModType == null)
+                {
+                    Beaten(foe, true);
+                    break;
+                }
+            }
+        }
+    }
+}

@@ -1,8 +1,19 @@
 #!/bin/bash
-# tools/lab.sh NAME FRAMES [arguments]: one run of the tower without a window or sound, as fast as the PC can.
-# The pictures asked for with --SHOT=frame;frame;... are in runs/NAME/shots, the mod's own log is in runs/NAME/Mods/mods.log.
-# Build first (see README.md):  dotnet build HyruleBelow.csproj -c Release  and  dotnet build tools/lab/Lab.csproj -c Release
-cd "$(dirname "$0")/.." || exit 1; N=$1; F=$2; shift 2; P=runs/$N; mkdir -p "$P/Mods" "$P/saves"; cp -r .triforge/Mods/HyruleBelow "$P/Mods/"
-echo '{"display":{"aspectRatio":"16:9","tallerScreen":true},"newGameDefaults":{"openWorld":false}}' > "$P/settings.json"
-timeout "${T:-90}" .triforge/Lab/TriforgeEditor.exe "$P" .triforge/Game/Assets/zelda3_assets.dat "$F" "--OUT=$P/shots" --TF_TESTHERE=r:115:7:13:1 "$@" 2>&1 | tail -20
-grep "HyruleBelow\]" "$P/Mods/mods.log" | sed 's/^.*\[HyruleBelow\] //' | cut -c1-300 | tail -"${LOG:-25}"
+# tools/lab.sh NAME FRAMES [arguments]: one run of the mod's lab build, without a window or a sound, as fast as the PC can.
+# Build first: tools/build.sh lab. The arguments are in README.md. Results: runs/NAME (shots/, Mods/mods.log).
+#   DLL=FOLDER    another lab build to test (a folder with HyruleBelow.dll); else this folder's own
+#   HOME_LAB=DIR  where .triforge/Lab and .triforge/Game are, when this folder has none (a second worktree)
+#   WORK=FOLDER   where the run's folder goes (else runs/)      T=seconds, LOG=lines, MODS="FOLDER ..." other mods to load too
+cd "$(dirname "$0")/.." || exit 1
+D="$(pwd)"; N=$1; F=$2; shift 2
+UP="$D"; while [ "$UP" != "/" ] && [ ! -f "$UP/tower/gate.sh" ]; do UP="$(dirname "$UP")"; done
+[ -f "$UP/tower/gate.sh" ] && WAIT="bash $UP/tower/gate.sh"   # (at most three runs at a time on Crono's PC)
+B="${HOME_LAB:-$D}"; [ -d "$B/.triforge/Lab" ] || B="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+P="${WORK:-$D/runs}/$N"; case "$N" in ""|*..*|/*) echo "a plain name, please"; exit 1;; esac
+rm -rf "$P"; mkdir -p "$P/Mods/HyruleBelow" "$P/saves" "$P/shots"
+cp "${DLL:-$D/.triforge/LabMods/HyruleBelow}"/HyruleBelow.* "$P/Mods/HyruleBelow/" || exit 1
+for m in $MODS; do cp -r "$m" "$P/Mods/"; done
+echo '{"display":{"aspectRatio":"16:9","tallerScreen":true},"audio":{"volume":0},"newGameDefaults":{"openWorld":false}}' > "$P/settings.json"
+$WAIT timeout "${T:-100}" "$B/.triforge/Lab/TriforgeEditor.exe" "$P" "$B/.triforge/Game/Assets/zelda3_assets.dat" "$F" "--OUT=$P/shots" "--TF_TESTHERE=${PLACE:-r:115:7:13:1}" "$@" 2>&1 | tail -"${TAIL:-20}" | cut -c1-500
+grep "HyruleBelow\]" "$P/Mods/mods.log" | sed 's/^.*\[HyruleBelow\] //' | cut -c1-700 | tail -"${LOG:-30}"
+grep -iE "error|exception|refused|not loaded" "$P/Mods/mods.log" | grep -v "HyruleBelow\] " | head -5 | cut -c1-400

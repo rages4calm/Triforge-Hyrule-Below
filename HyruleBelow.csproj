@@ -8,14 +8,26 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NoWarn>$(NoWarn);CS0162;CS0414;CS0169</NoWarn>
+    <NoWarn>$(NoWarn);CS0162;CS0414;CS0169;CS0649</NoWarn>
+  </PropertyGroup>
+
+  <!-- -p:Lab=true: the build for the tests, with the switches and the robot of src\Lab, in a folder of its own -->
+  <PropertyGroup Condition="'$(Lab)' == 'true'">
+    <DefineConstants>$(DefineConstants);LAB</DefineConstants>
+    <IntermediateOutputPath>obj\Lab\</IntermediateOutputPath>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- the lab is a program of its own -->
     <Compile Remove="tools\**" />
     <None Remove="tools\**;docs\**" />
+    <!-- the switches and the robot are never in the mod itself -->
+    <Compile Remove="src\Lab\**" Condition="'$(Lab)' != 'true'" />
   </ItemGroup>
 
   <Import Project="Triforge.Mod.targets" />
+
+  <PropertyGroup Condition="'$(Lab)' == 'true'">
+    <OutputPath>$(MSBuildProjectDirectory)\.triforge\LabMods\HyruleBelow\</OutputPath>
+  </PropertyGroup>
 </Project>

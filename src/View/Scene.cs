@@ -1,0 +1,235 @@
+using Triforge.Api;
+
+namespace HyruleBelow;
+
+/// The picture behind and between the rooms: Hyrule far below, the tower's body, the clouds, for one height at a time.
+/// The Tower calls, each frame: Clear, Eye, then Stand (or the trip's own Look), Render, Draw.
+/// The view's pixels are the tower's: a room pixel plus the floor's OffX and OffY.
+internal sealed class Scene
+{
+    // the picture that is drawn, from the left upper corner of the game's own 256 x 224 (room for the wide screen's sides)
+    public const int Width = 576, Height = 256, Left = -160, Top = -8;
+    private const int Strip = 32;
+
+    // the tower's place on the land: beside the castle's front garden at the bottom, over the middle of Hyrule at the top
+    private const float TowerX = 2048, HighTowerY = 2900;
+    public const float LowTowerY = 1730;
+
+    /// How far under the middle of the picture everything runs together: standing, and on the way down beside the wall.
+    public const float Vanish = 170, VanishBeside = 70;
+
+    // layers of clouds: their height in floors, their size, how much of the sky they cover
+    private static readonly (float High, float Size, float Much)[] s_clouds = [(16, 7f, .16f), (31, 9f, .20f), (46, 12f, .30f)];
+
+    // how many times smaller the land is than the game's own picture, by floor: the storeys' true depth at first, then
+    // about the same share more on every floor, at the top all of Hyrule
+    private static readonly (float High, float Times)[] s_far =
+    [
+        (0, 1.08f), (1, 1.22f), (2, 1.37f), (4, 1.66f), (6, 1.95f), (8, 2.20f), (10, 2.42f), (15, 2.85f), (20, 3.22f), (30, 3.86f),
+        (40, 4.55f), (50, 5.30f), (60, 6.10f), (70, 6.98f), (80, 7.90f), (90, 8.82f), (100, 9.75f), (110, 10.6f),
+    ];
+
+    private readonly uint[] _pixels = new uint[Width * Height];
+    private int _shift;
+
+    public Scene()
+    {
+        Land = new LandView(World(0), World(0x40));
+        View = new TowerView(Land);
+    }
+
+    public LandView Land { get; }
+    public TowerView View { get; }
+
+    /// How far the wide camera has moved this frame's picture.
+    public int Shift => _shift;
+
+    /// The last picture (Width x Height, 0xAABBGGRR), for the tests.
+    public uint[] Pixels => _pixels;
+
+    private static uint[] World(int first)
+    {
+        var px = new uint[4096 * 4096];
+        for (int id = 0; id < 64; id++)
+        {
+            var area = Game.Graphics.AreaPicture((AreaId)(first + id), 0, 0, 32, 32).GetPixels();
+            for (int y = 0; y < 512; y++)
+            {
+                Array.Copy(area, y * 512, px, (id / 8 * 512 + y) * 4096 + id % 8 * 512, 512);
+            }
+        }
+        return px;
+    }
+
+    public void Clear(int frame)
+    {
+        View.Things.Clear();
+        View.Cloud = default;
+        View.Time = frame / 60f;
+        _shift = Machine.CameraShift();
+    }
+
+    /// After the game's camera was moved in this frame.
+    public void ShiftAgain() => _shift = Machine.CameraShift();
+
+    /// How far the land is, how thick the air, where the clouds hang: one formula from the lawn to the roof, climbing and
+    /// falling, so nothing jumps where a ride ends. Below floor 3 the land comes up to the game's own size and sharpness.
+    public void Eye(float h)
+    {
+        var v = View;
+        float near = Math.Clamp(h / 3, 0, 1);
+        float away = Smooth(h / 60);
+        float inside = Smooth((h - 29.5f) / 2.5f) * (1 - Smooth((h - 41) / 3));   // 31 to 40: in the middle of the clouds
+        float shut = Math.Clamp((v.Air.Cover - .22f) / .78f, 0, 1);
+        v.Depth = h < 1 ? v.F * .22f * Math.Max(0, h) : (Far(h) - 1) * v.F;
+        v.Haze = (.30f + .10f * inside) * near;
+        v.HazeMore = .30f * near;
+        v.Soft = near;
+        v.Grey = .14f * near;
+        v.Vp = Vanish;
+        Land.TowerX = TowerX;
+        Land.TowerY = LowTowerY * (1 - away) + HighTowerY * away;
+
+        var clouds = new List<(float High, float Size, float Much)>();
+        foreach (var (high, size, much) in s_clouds)
+        {
+            if (high < h - .3f)
+            {
+                clouds.Add((high, size, much + (high is 16 or 31 ? .30f * inside : 0)));
+            }
+        }
+        if (inside > 0)
+        {
+            clouds.Add((h - 3.1f, 8f, .30f * inside));
+            clouds.Add((h - 1.6f, 6.5f, .34f * inside));
+        }
+        clouds.Sort((a, b) => a.High.CompareTo(b.High));
+        v.Clouds = clouds.Select((c, i) => ((h - c.High) * v.Step, c.Size, c.Much + ((i == 0 ? .55f : i == 1 ? .80f : .96f) - c.Much) * shut)).ToArray();
+    }
+
+    /// He stands on a floor (or on its stairs): the picture lies exactly behind the game's room.
+    public void Stand(Floor floor)
+    {
+        View.Lift = 0;
+        View.Fade = 1;
+        View.Moving = floor.Number == 0;   // (out on the lawn everything is ours: the land itself is his floor)
+        Camera(Game.Camera.X - floor.ToWorldX(0) + floor.OffX, Game.Camera.Y - floor.ToWorldY(0) + floor.OffY);
+        Floors(floor.Number, floor.Number, false);
+    }
+
+    /// The eye over this place: the game's camera in pixels of the tower (a room pixel plus the floor's offset).
+    public void Camera(float x, float y)
+    {
+        View.CamX = x + 128 + _shift;
+        View.CamY = y + 113;
+    }
+
+    /// Between two floors: up is the higher one of the two the eye is between.
+    public void Between(float h, int up)
+    {
+        View.Moving = true;
+        View.Lift = (up - h) * View.Step;
+        View.Fade = Smooth((1 - (up - h) - .08f) / .84f);
+    }
+
+    /// The whole tower under height h, from floor "up" down: the next floors one by one, the others closer and closer
+    /// together down to the lawn, so nothing of it ever jumps into view. all: every floor; else, deep down, only some.
+    public void Floors(float h, int up, bool all)
+    {
+        const int near = 6;
+        var tower = Tower.Now;
+        var v = View;
+        v.Levels.Clear();
+        v.Stack.Clear();
+        if (up == 0)
+        {
+            v.Levels.Add(Air);
+            v.Stack.Add((0, v.Step));
+            return;
+        }
+        float step = v.Step, rest = v.Depth - near * step, bend = rest > 1 ? (h - near) * step / rest : 1;
+        float Down(int floor)
+        {
+            float k = h - floor;
+            return k <= near || rest <= 1 ? k * step : near * step + rest * (1 - MathF.Pow(1 - (k - near) / (h - near), bend));
+        }
+        var shown = new List<int>();
+        for (int f = up; f > 0; f--)
+        {
+            bool needed = up - f < near;
+            if (needed || (all || Builder.IsSample(f)) && tower[f].HasPicture)
+            {
+                shown.Add(f);
+            }
+        }
+        for (int i = 0; i < shown.Count; i++)
+        {
+            bool last = i + 1 == shown.Count;
+            float at = Down(shown[i]);
+            v.Levels.Add(tower[shown[i]].Level);
+            v.Stack.Add((at - Down(up), ((last ? v.Depth : Down(shown[i + 1])) - at) / (shown[i] - (last ? 0 : shown[i + 1]))));
+        }
+    }
+
+    // nothing at all: what lies under him on the lawn, above the land
+    private static readonly TowerView.Level s_air = TowerView.Make(new uint[512 * 512], new byte[4096]);
+
+    public static TowerView.Level Air => s_air;
+
+    public void Render() => View.Render(_pixels, Width, Height, Left, Top);
+
+    /// Gives the picture to the game, behind its room, for this frame.
+    public void Draw()
+    {
+        for (int k = 0; k < Height / Strip; k++)
+        {
+            var part = new uint[Width * Strip];   // (the game keeps it until it is drawn: a new one each time)
+            Array.Copy(_pixels, k * Strip * Width, part, 0, part.Length);
+            Game.Graphics.DrawBackdrop(new ModImage(Width, Strip, part), 0, Left + _shift, Top + k * Strip);
+        }
+    }
+
+    /// Puts a picture into this frame's view, size times as large, its left upper corner at a place of the screen
+    /// (the game's 256 x 224, the wide camera's shift not counted).
+    public void Put(uint[] picture, int width, int height, float x, float y, float size)
+    {
+        int wide = (int)(width * size), high = (int)(height * size);
+        for (int j = 0; j < high; j++)
+        {
+            for (int i = 0; i < wide; i++)
+            {
+                uint c = picture[Math.Min(height - 1, (int)((j + .5f) / size)) * width + Math.Min(width - 1, (int)((i + .5f) / size))];
+                int sx = (int)x + i - Left;
+                int sy = (int)y + j - Top;
+                if (c >> 24 != 0 && (uint)sx < Width && (uint)sy < Height)
+                {
+                    _pixels[sy * Width + sx] = c;
+                }
+            }
+        }
+    }
+
+    // a smooth curve through the points of s_far (their logarithms), without a bend at any of them
+    private static float Far(float h)
+    {
+        h = Math.Clamp(h, 0, 109.9f);
+        int i = 0;
+        while (s_far[i + 1].High <= h)
+        {
+            i++;
+        }
+        int last = s_far.Length - 1;
+        float Log(int j) => MathF.Log(s_far[Math.Clamp(j, 0, last)].Times);
+        float At(int j) => s_far[Math.Clamp(j, 0, last)].High;
+        float Slope(int j) => j == 0 ? (Log(1) - Log(0)) / (At(1) - At(0)) : j >= last ? (Log(j) - Log(j - 1)) / (At(j) - At(j - 1)) : (Log(j + 1) - Log(j - 1)) / (At(j + 1) - At(j - 1));
+        float wide = At(i + 1) - At(i), t = (h - At(i)) / wide, t2 = t * t, t3 = t2 * t;
+        return MathF.Exp((2 * t3 - 3 * t2 + 1) * Log(i) + (t3 - 2 * t2 + t) * wide * Slope(i) + (-2 * t3 + 3 * t2) * Log(i + 1) + (t3 - t2) * wide * Slope(i + 1));
+    }
+
+    /// 0 to 1 with a soft beginning and a soft end.
+    public static float Smooth(float x)
+    {
+        x = Math.Clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+}

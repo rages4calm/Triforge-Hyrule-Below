@@ -1,0 +1,69 @@
+using System.Diagnostics;
+using Triforge.Api;
+
+namespace HyruleBelow.Lab;
+
+/// The tests' switches: --HB_NAME=value on the command line, all of them in tools/README.md. Only in the lab build
+/// (-p:Lab=true). It drives the tower from outside: no part of the mod knows of it.
+internal static class Lab
+{
+    public static string Text(string name, string otherwise = "") => Game.Launch.Get("HB_" + name) is { Length: > 0 } value ? value : otherwise;
+    public static int Number(string name, int otherwise) => int.TryParse(Text(name), out int value) ? value : otherwise;
+    public static bool Has(string name) => Text(name) != "";
+
+    /// "120:7:-1,300:12:4:5" as numbers.
+    public static int[][] List(string name) => Text(name).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(entry => entry.Split(':').Select(int.Parse).ToArray()).ToArray();
+
+    public static void Load()
+    {
+        foreach (string pair in Text("FIX").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            Storeys.Fixed[int.Parse(pair.Split(':')[0])] = pair.Split(':')[1];   // 53:star
+        }
+        Parts.All.Add(new Switches());
+        Parts.All.Add(new Walker());
+        Parts.All.Add(new Fighter());
+        if (Has("CHECK"))
+        {
+            Check.Run();
+            return;
+        }
+        if (Text("BEGIN", "1") == "1")
+        {
+            Game.Events.Frame.Ended.Subscribe(_ => Start());
+        }
+        Game.Events.Input.Read.Subscribe(input => input.Held |= (Buttons)Robot.Keys);
+    }
+
+    private static int s_wait;
+    private static bool s_started;
+
+    // the climb begins by itself, half a second after Link stands somewhere
+    private static void Start()
+    {
+        if (s_started || !Game.World.IsPlaying || ++s_wait < 30)
+        {
+            return;
+        }
+        s_started = true;
+        Before.Take();
+        var climb = new Climb
+        {
+            Name = "LAB",
+            Seed = ulong.Parse(Text("SEED", "1")),
+            Floor = Number("FLOOR", 1),
+            Garden = Number("GARDEN", 0),
+            Level = Number("LEVEL", 1),
+        };
+        var watch = Stopwatch.StartNew();
+        bool begun = Tower.Now.Begin(climb, false);
+        Tower.Say($"LAB: the climb {(begun ? "begins" : "does NOT begin")} on floor {climb.Floor}, seed {climb.Seed}, {watch.Elapsed.TotalMilliseconds:F0} ms");
+    }
+}
+
+/// What the lab's runner reads: the robot's buttons, and whether the test is over.
+public static class Robot
+{
+    public static int Keys;
+    public static bool Finished;
+}

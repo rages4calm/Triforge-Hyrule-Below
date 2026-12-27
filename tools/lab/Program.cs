@@ -18,15 +18,24 @@ internal static class Lab
         public (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of) => (0, 0);
     }
     static bool Stop;
-    static System.Reflection.FieldInfo s_keys, s_done; static bool s_looked;   // a robot in the mod: the public static int Keys of its mod class
-    static int RobotKeys() { if (!s_looked) { s_looked = true; foreach (var m in AppDomain.CurrentDomain.GetAssemblies()) if (m.GetType("HyruleBelowMod")?.GetField("Keys") is { } k) { s_keys = k; s_done = m.GetType("HyruleBelowMod").GetField("Finished"); } } return s_keys == null ? 0 : (int)s_keys.GetValue(null); }
+    // the robot of a mod's lab build: HyruleBelow.Lab.Robot.Keys are its buttons, .Finished ends the run
+    static System.Reflection.FieldInfo s_keys, s_done; static bool s_looked;
+    static int RobotKeys()
+    {
+        if (!s_looked)
+        {
+            s_looked = true;
+            foreach (var m in AppDomain.CurrentDomain.GetAssemblies()) if (m.GetType("HyruleBelow.Lab.Robot") is { } robot) { s_keys = robot.GetField("Keys"); s_done = robot.GetField("Finished"); }
+        }
+        return s_keys == null ? 0 : (int)s_keys.GetValue(null);
+    }
     static string Get(string n, string d = "") => LaunchArgs.Get(n) ?? d;
 
     static int Main(string[] a)
     {
         LaunchArgs.Use(a.Skip(3)); var t = Stopwatch.StartNew(); int frames = int.Parse(a[2]);
         GameFolders.PlayProfile(Path.GetFullPath(a[0])); GameFolders.UseAssets(Path.GetFullPath(a[1]));
-        var runner = new GameRunner(new AudioOutput(), new AutoTest(false));
+        var runner = new GameRunner(new AudioOutput(), new AutoTest(false)); Rec.Open(Get("WAV"), Get("REC"));   // --WAV=FILE: the sound of the frames counted; --REC=FILE:FROM-TO: their pictures, raw RGB, one after the other
         GameHost.Services = new Services(); ModHost.Connect(); GameHost.Events = new Triforge.Engine.Settings.GameFileEvents(GameHost.Events);
         Triforge.Engine.Settings.SettingsStore.Applied += runner.ApplySettings;
         var cfg = GameStartup.LoadSettings(); GameStartup.LoadGame(cfg); runner.ApplySettings(); GameStartup.ConfigureGame(cfg); GameStartup.ApplyPictureShape(cfg);
@@ -36,20 +45,21 @@ internal static class Lab
         var hold = Get("HOLD").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(h => { var r = h.Split(':'); var f = r[0].Split('-'); return (From: int.Parse(f[0]), To: int.Parse(f[1]), Mask: int.Parse(r[1])); }).ToArray();
         int w = 256 + ZeldaRtl.Env.ppu.extraLeftRight * 2, h = cfg.ExtendY ? 240 : 224; var buf = new byte[w * h * 4]; bool all = Get("DRAW") == "1"; double draw = 0, run = 0; int drawn = 0, bad = 0; t.Restart();
         // the frames counted (shots, buttons, FRAMES) start once Link is at the place asked (TF_TESTHERE)
-        bool wait = LaunchArgs.Has("TF_TESTHERE"); int start = 0; while (wait && !EditorTest.IsReady && !EditorTest.HasFailed && start < 6000) { runner.RunFrame(0); start++; if (ZeldaRtl.RunFrameExceptionCount != bad && bad++ < 5) Console.WriteLine($"start frame {start}: {ZeldaRtl.LastRunFrameException}"); }
+        bool wait = LaunchArgs.Has("TF_TESTHERE"); int start = 0; while (wait && !EditorTest.IsReady && !EditorTest.HasFailed && start < 6000) { runner.RunFrame(0); Rec.Sound(false); start++; if (ZeldaRtl.RunFrameExceptionCount != bad && bad++ < 5) Console.WriteLine($"start frame {start}: {ZeldaRtl.LastRunFrameException}"); }
         if (wait) Console.WriteLine($"lab: {(EditorTest.IsReady ? "there" : "NOT there")} after {start} frames, {t.ElapsedMilliseconds} ms"); t.Restart();
         for (int f = 1; f <= frames && !Stop; f++)
         {
             if (s_done != null && (bool)s_done.GetValue(null)) { Console.WriteLine($"lab: finished at frame {f}"); frames = f; break; }
-            int keys = RobotKeys(); foreach (var x in hold) if (f >= x.From && f <= x.To) keys |= x.Mask;
-            double t0 = t.Elapsed.TotalMilliseconds; int before = ZeldaRtl.RunFrameExceptionCount; runner.RunFrame(keys); double t1 = t.Elapsed.TotalMilliseconds; run += t1 - t0;
+            if (f == 120 && Get("BANK") is { Length: > 0 } bank) { if (bank == "out") Misc.LoadOverworldSongs(); else Misc.LoadCreditsSongs(); } int keys = RobotKeys(); foreach (var x in hold) if (f >= x.From && f <= x.To) keys |= x.Mask;
+            double t0 = t.Elapsed.TotalMilliseconds; int before = ZeldaRtl.RunFrameExceptionCount; runner.RunFrame(keys); Rec.Sound(true); double t1 = t.Elapsed.TotalMilliseconds; run += t1 - t0;
             if (ZeldaRtl.RunFrameExceptionCount != before && bad++ < 5) Console.WriteLine($"frame {f}: {ZeldaRtl.LastRunFrameException}");
-            if (all || shots.Contains(f)) { Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); draw += t.Elapsed.TotalMilliseconds - t1; drawn++; }
+            bool rec = Rec.Wants(f); if (all || rec || shots.Contains(f)) { Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); draw += t.Elapsed.TotalMilliseconds - t1; drawn++; }
+            if (rec) Rec.Picture(buf, w, h);
             if (shots.Contains(f)) { Directory.CreateDirectory(dir); Png.Write(Path.Combine(dir, $"f{f}.png"), buf, w, h); }
         }
         if (dir != ".") { Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); Directory.CreateDirectory(dir); Png.Write(Path.Combine(dir, "last.png"), buf, w, h); }
         Console.WriteLine($"lab: boot {boot} ms, {frames} frames in {t.ElapsedMilliseconds} ms ({run / Math.Max(1, frames):F2} ms a frame, picture {draw / Math.Max(1, drawn):F2} ms), {w}x{h}, module {Ram.main_module_index:X}/{Ram.submodule_index:X} room {Ram.dungeon_room_index:X} link {Ram.link_x_coord},{Ram.link_y_coord}, errors {ZeldaRtl.RunFrameExceptionCount}");
-        try { ModLoader.UnloadAll(); } catch (Exception e) { Console.WriteLine("unload: " + e.Message); }
+        Rec.Close(w, h); try { ModLoader.UnloadAll(); } catch (Exception e) { Console.WriteLine("unload: " + e.Message); }
         return ZeldaRtl.RunFrameExceptionCount == 0 ? 0 : 1;
     }
 }
@@ -82,5 +92,20 @@ internal static class Png
             for (int x = 0; x < w; x++) { int i = x * c; px[y * w + x] = type switch { 0 => 0xff000000u | (uint)line[i] * 0x10101, 2 => 0xff000000u | (uint)(line[i + 2] << 16 | line[i + 1] << 8 | line[i]), 3 => (uint)((tr != null && line[i] < tr.Length ? tr[line[i]] : 255) << 24 | pal[line[i] * 3 + 2] << 16 | pal[line[i] * 3 + 1] << 8 | pal[line[i] * 3]), 4 => (uint)line[i + 1] << 24 | (uint)line[i] * 0x10101, _ => (uint)(line[i + 3] << 24 | line[i + 2] << 16 | line[i + 1] << 8 | line[i]) }; }
         }
         return (w, h, px);
+    }
+}
+
+// pictures and sound of a scene, frame for frame (735 samples a frame at 44100: exactly 60 frames a second), nothing audible
+internal static class Rec
+{
+    const int Rate = 44100, Each = Rate / 60; static FileStream s_wav, s_pic; static int s_from, s_to, s_n; static string s_name; static readonly short[] s_block = new short[Each * 2]; static byte[] s_row = [];
+    public static void Open(string wav, string rec) { if (wav != "") { s_wav = File.Create(wav); s_wav.Write(new byte[44]); } if (rec != "") { int c = rec.LastIndexOf(':'); s_name = rec[..c]; var r = rec[(c + 1)..].Split('-'); (s_from, s_to) = (int.Parse(r[0]), int.Parse(r[1])); s_pic = new FileStream(s_name, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 20); } }
+    public static bool Wants(int f) => s_pic != null && f >= s_from && f <= s_to;
+    public static void Sound(bool keep) { if (s_wav == null) return; ZeldaRtl.RenderAudio(s_block, Each, 2); Audio.DiscardUnusedAudioFrames(); if (keep) { var b = new byte[s_block.Length * 2]; Buffer.BlockCopy(s_block, 0, b, 0, b.Length); s_wav.Write(b); } }
+    public static void Picture(byte[] bgrx, int w, int h) { if (s_row.Length != w * h * 3) s_row = new byte[w * h * 3]; for (int i = 0, o = 0; o < s_row.Length; i += 4) { s_row[o++] = bgrx[i + 2]; s_row[o++] = bgrx[i + 1]; s_row[o++] = bgrx[i]; } s_pic.Write(s_row); s_n++; }
+    public static void Close(int w, int h)
+    {
+        if (s_pic != null) { s_pic.Dispose(); File.WriteAllText(s_name + ".txt", $"{w} {h} {s_from} {s_n}"); Console.WriteLine($"rec: {s_n} pictures {w}x{h} from frame {s_from}"); } if (s_wav == null) return;
+        int data = (int)s_wav.Length - 44; s_wav.Position = 0; using var b = new BinaryWriter(s_wav); b.Write("RIFF"u8); b.Write(36 + data); b.Write("WAVEfmt "u8); b.Write(16); b.Write((short)1); b.Write((short)2); b.Write(Rate); b.Write(Rate * 4); b.Write((short)4); b.Write((short)16); b.Write("data"u8); b.Write(data); Console.WriteLine($"wav: {data / 4 / (double)Rate:F2} s");
     }
 }

@@ -1,0 +1,274 @@
+using Triforge.Api;
+
+namespace HyruleBelow;
+
+/// One floor of the tower that is climbed now: Tower.Now[number]. Its plan is there at once, its picture and its room
+/// when the builder has made them (or at the moment they are asked for).
+///
+/// Three ways to say where something is:
+///  - a tile: 0-4095, y * 64 + x, 8 x 8 pixels each (the storey's own map);
+///  - a room pixel: 0-511, from the room's left upper corner (everything in here that takes x and y);
+///  - a world pixel: what Link and the sprites use (Game.Link.X). ToWorldX and ToWorldY give them.
+internal sealed class Floor
+{
+    private readonly Tower _tower;
+    private readonly Dictionary<int, TileBehavior?> _changed = new();
+    private TowerView.Level _level;
+    private bool[] _stand;
+
+    public Floor(Tower tower, int number, Storey storey)
+    {
+        _tower = tower;
+        Number = number;
+        Storey = storey;
+        Room = Rooms.Of(number);
+        if (number == 0)
+        {
+            (OffX, OffY) = (Yard.OffX, Yard.OffY);
+        }
+        foreach (var (x, y) in storey.Foes)
+        {
+            Plan.Places.Add((x * 8, y * 8));
+        }
+        Kind = KindOf(number, storey);
+    }
+
+    /// 0: the courtyard, 1 to 100.
+    public int Number { get; }
+
+    /// 0 for the floors 1-10 (and the courtyard), 1 for 11-20 ... 9 for 91-100.
+    public int Block => Math.Max(0, Number - 1) / 10;
+
+    /// 1 to 10 inside its block; 0: the courtyard.
+    public int Step => Number == 0 ? 0 : (Number - 1) % 10 + 1;
+
+    public FloorKind Kind { get; }
+
+    /// The building: walls, pits, stairs, torches, as tiles. Pure data.
+    public Storey Storey { get; }
+
+    public RoomId Room { get; }
+
+    /// What the parts put here.
+    public FloorPlan Plan { get; } = new();
+
+    /// What is known and saved of it.
+    public FloorRecord Record => _tower.Climb.Of(Number);
+
+    /// A place to rest: a floor that always was one, or a boss's platform since he is beaten.
+    public bool IsGarden => Kind == FloorKind.Garden || Kind == FloorKind.Boss && Record.Open;
+
+    /// Its picture for the view (from the floors above, in a fall). Built now when it is missing.
+    public TowerView.Level Level
+    {
+        get
+        {
+            if (_level == null)
+            {
+                _tower.Builder.Finish(this);
+            }
+            return _level;
+        }
+    }
+
+    public bool HasPicture => _level != null;
+
+    /// The open platform's squares and its garden; null on a floor with walls all round.
+    public Platform Platform { get; internal set; }
+
+    /// The room as it was given to the game; null: not yet.
+    public RoomDefinition Definition { get; internal set; }
+
+    /// Where this room lies against the tower's rooms: a room pixel plus this is a pixel of the tower (the view's CamX,
+    /// Things ...). Only the courtyard is somewhere else.
+    public int OffX { get; }
+    public int OffY { get; }
+
+    /// Link's own place here (left upper corner of his body), in room pixels.
+    public (int X, int Y) LinkAt => (Game.Link.X - ToWorldX(0), Game.Link.Y - ToWorldY(0));
+
+    /// Where he stands when he comes by a door, a lift or a loaded file: below the stairs down, in a garden in the middle.
+    public (int X, int Y) Entry
+    {
+        get
+        {
+            if (Number == 0)
+            {
+                return Yard.Landing;
+            }
+            if (Storey.Name == "garden")
+            {
+                return (256, 360);
+            }
+            if (IsGarden)
+            {
+                return (240, 456);
+            }
+            return (Storey.Down.X * 8 + 8, 120);
+        }
+    }
+
+    public int ToWorldX(int x) => Game.World.Rooms[Room].WorldX(0) + x;
+    public int ToWorldY(int y) => Game.World.Rooms[Room].WorldY(0) + y;
+
+    /// Can Link stand with his body's left upper corner here?
+    public bool Stand(int x, int y)
+    {
+        return StandTile(x >> 3, y >> 3) && StandTile(x + 7 >> 3, y >> 3) && StandTile(x >> 3, y + 7 >> 3) && StandTile(x + 7 >> 3, y + 7 >> 3);
+    }
+
+    /// The nearest place where he can stand.
+    public (int X, int Y) NearestStand(int x, int y)
+    {
+        if (Stand(x, y))
+        {
+            return (x, y);
+        }
+        (int X, int Y) best = Entry;
+        int least = int.MaxValue;
+        for (int ty = 0; ty < 63; ty++)
+        {
+            for (int tx = 0; tx < 63; tx++)
+            {
+                int dx = tx * 8 - x;
+                int dy = ty * 8 - y;
+                int far = dx * dx + dy * dy;
+                if (far < least && StandTile(tx, ty))
+                {
+                    least = far;
+                    best = (tx * 8, ty * 8);
+                }
+            }
+        }
+        return best;
+    }
+
+    /// The same by tiles: his body's left upper tile. (His feet's box: Link.Y + 8, as the game takes it for walls.)
+    public bool StandTile(int x, int y)
+    {
+        if (_stand == null)
+        {
+            _ = Level;
+        }
+        return (uint)x < 63 && (uint)y < 63 && _stand[y * 64 + x];
+    }
+
+    /// What a tile does from now on and at every later visit; null: again what the room's own tile does.
+    public void Tile(int tile, TileBehavior? behavior)
+    {
+        _changed[tile] = behavior;
+        Game.World.Tiles.SetInRoom(Room, tile & 63, tile >> 6, behavior ?? KindFor(tile));
+        if (_tower.Shown == this)
+        {
+            Machine.SetTileKind(tile, (byte)(behavior ?? KindFor(tile) ?? (TileBehavior)_kinds[tile]));
+        }
+    }
+
+    /// Opens or shuts a staircase (up or down). A shut one is a wall; what is seen of it is the caller's.
+    public void OpenStairs(bool up, bool open)
+    {
+        if (up ? !Storey.HasUp : !Storey.HasDown)
+        {
+            return;
+        }
+        var (x, y) = up ? Storey.Up : Storey.Down;
+        for (int ty = y - 1; ty < y + 4; ty++)
+        {
+            for (int tx = x; tx < x + 4; tx++)
+            {
+                Tile(ty * 64 + tx, open ? null : TileBehavior.Solid);
+            }
+        }
+    }
+
+    /// A square of 32 x 32 pixels of the platform falls away (left upper corner, a multiple of 8). Only on open platforms.
+    public void Break(int x, int y) => Platform?.Break(x, y);
+
+    /// Such a square comes up again (after some frames).
+    public void Rise(int x, int y, int after = 0) => Platform?.Rise(x, y, after);
+
+    /// The garden grows over the platform from this place on. Record.Open is set, so it stays.
+    public void Grow(int x, int y) => Platform?.Grow(x, y);
+
+    /// This floor's own random numbers for a purpose ("foes"): the same tower gives the same numbers, whatever others take.
+    public Rng Random(string purpose) => new(_tower.Climb.Seed, Number, Rng.Purpose(purpose));
+
+    // ---- for the builder and the platform
+
+    private byte[] _kinds = new byte[4096];   // what the game's own tiles do, as it drew them
+
+    internal IEnumerable<KeyValuePair<int, TileBehavior?>> Changed => _changed;
+
+    internal void Built(TowerView.Level level, byte[] kinds)
+    {
+        _level = level;
+        _kinds = kinds;
+    }
+
+    /// What a tile does when nobody has changed it; null: what the game's own tile does.
+    internal TileBehavior? KindFor(int tile)
+    {
+        if (Number == 0)
+        {
+            return Yard.Kind(Storey, tile);
+        }
+        int x = tile & 63, y = tile >> 6;
+        bool Over((int X, int Y) stairs) => x - stairs.X is >= 0 and < 4;
+        if (y == Storeys.Top - 1 && (Over(Storey.Up) || Over(Storey.Down)))
+        {
+            return null;
+        }
+        if (Storey.M[tile] is Storey.Air or Storey.Pit || Storey.Rim.Contains(tile) || Storey.Foot.Contains(tile) && _kinds[tile] == 0)
+        {
+            return TileBehavior.Pit;
+        }
+        if (Storey.Solid.Contains(tile) && HasGarden)
+        {
+            return TileBehavior.Solid;
+        }
+        return StoreyDraw.Own(Storey, tile) ? (TileBehavior)_kinds[tile] : null;
+    }
+
+    // trees and hedges stand here: always, or on a platform once the garden has grown
+    private bool HasGarden => Platform?.Grown ?? true;
+
+    /// Works out again where he can stand.
+    internal void Restand()
+    {
+        var free = new bool[4096];
+        for (int t = 0; t < 4096; t++)
+        {
+            free[t] = Number == 0
+                ? Yard.Kind(Storey, t) == TileBehavior.Floor
+                : Storey.M[t] == Storey.Floor && !Storey.Rim.Contains(t) && !(HasGarden && Storey.Solid.Contains(t)) && !Storey.Body.Contains(t) && _kinds[t] is 0 or 0x22 or 0x3a or 0x3b;
+        }
+        var stand = new bool[4096];
+        for (int y = 0; y < 63; y++)
+        {
+            for (int x = 0; x < 63; x++)
+            {
+                int t = y * 64 + x;
+                stand[t] = free[t] && free[t + 1] && free[t + 64] && free[t + 65];
+            }
+        }
+        _stand = stand;
+    }
+
+    internal void ForgetPicture()
+    {
+        _level = null;
+        Platform = null;
+    }
+
+    private static FloorKind KindOf(int number, Storey storey)
+    {
+        return storey.Name switch
+        {
+            "courtyard" => FloorKind.Courtyard,
+            "star" => FloorKind.Star,
+            "cloud" => FloorKind.Cloud,
+            "garden" => FloorKind.Garden,
+            _ => number == 100 ? FloorKind.Roof : number % 10 == 0 ? FloorKind.Boss : number % 10 == 5 ? FloorKind.Captain : number % 10 == 4 ? FloorKind.Treasure : FloorKind.Rooms,
+        };
+    }
+}
