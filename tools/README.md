@@ -20,6 +20,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_RIDE=frame:floor:frames:how,...` | a journey: how 0 straight through the floors, 1 along the outer wall, 2 unseen like the lift |
 | `HB_WANTALL=frame` | makes all hundred pictures (before a great fall) |
 | `HB_LOSE=frame` | out of hearts |
+| `HB_RUPEES=n`, `HB_AT=frame:x:y,...` | rupees at the start; Link is put there on the same floor (room pixels) |
 | `HB_HOLD=from:to:buttons,...` | holds buttons (B 1, Y 2, Select 4, Start 8, Up 16, Down 32, Left 64, Right 128, A 256, X 512, L 1024, R 2048) |
 | `HB_SKY=frame:hour:weather:snow:season,...` | the world's clock and weather: 0 clear, 1 cloudy, 2 rain, 3 storm, 4 snow, 5 fog, 6 blizzard; snow 0-100; season 0 spring to 3 winter |
 | `HB_LIGHT=frame:night:dusk:dark,...` | the light by hand, 0-100 each; dark 100 = the Dark World. Clouds are the same in every run |
