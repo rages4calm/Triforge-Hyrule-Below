@@ -7,10 +7,36 @@ internal static class Check
 {
     public static void Run()
     {
+        TrickPlan.Old = Lab.Number("RULES", Climb.NewestRules) < 2;
         TrickPlan.Debug = Lab.Has("WHY") ? Tower.Say : null;
         ulong first = ulong.Parse(Lab.Text("SEED", "1"));
         int towers = Lab.Number("CHECK", 10), bad = 0, floors = 0, most = 0;
         var looks = Storeys.TenLooks.Split(',');
+        // HB_PRINT=1: a number for every floor instead, to compare two builds (HB_RULES=1: a climb from before 0.10)
+        if (Lab.Has("PRINT"))
+        {
+            for (int t = 0; t < towers; t++)
+            {
+                var line = new System.Text.StringBuilder();
+                for (int f = 1; f <= 100; f++)
+                {
+                    var s = LootPlaces.Furnish(Storeys.Make(first + (ulong)t, f, looks), first + (ulong)t, f, looks);
+                    uint h = 17;
+                    void Add(int v) => h = h * 16777619 ^ (uint)v;
+                    for (int i = 0; i < 4096; i++)
+                    {
+                        Add((int)s.At(i & 63, i >> 6));
+                    }
+                    foreach (var (x, y) in s.Torches.Select(k => (k.X, k.Y)).Concat(s.Pots.Select(k => (k.X, k.Y))).Concat(s.Chests.Select(k => (k.X, k.Y))).Concat(s.Foes.Select(k => (k.X, k.Y))))
+                    {
+                        Add(x * 64 + y);
+                    }
+                    line.Append(' ').Append(f).Append(':').Append(s.Name).Append('/').Append(s.Trick).Append('/').Append(h.ToString("X8"));
+                }
+                Tower.Say($"PRINT {first + (ulong)t}{line}");
+            }
+            return;
+        }
         var kinds = new Dictionary<string, int>();
         var lost = new Dictionary<string, int>();
         var tight = new Dictionary<string, int>();

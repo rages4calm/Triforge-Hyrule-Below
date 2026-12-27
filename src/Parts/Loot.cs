@@ -240,6 +240,7 @@ internal sealed class Loot : Part
         if (Treasures.Of(floor) is { } find)
         {
             find.Extra?.Invoke();
+            Game.Link.Magic = Math.Max(Game.Link.Magic, 128);   // (most of them want some: he can try it at once)
             (_say, _sayAt) = (find.Good, Tower.Frame + 30);
             return (find.Receipt, find.Name);
         }
@@ -396,6 +397,8 @@ internal sealed class Loot : Part
     {
         if (_say != null && Tower.Frame >= _sayAt)
         {
+            Treasures.Later?.Invoke();
+            Treasures.Later = null;
             Tower.Announce(_say);
             _say = null;
         }

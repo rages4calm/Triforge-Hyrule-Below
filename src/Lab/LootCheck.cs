@@ -8,6 +8,7 @@ internal sealed class LootCheck : Part
 {
     public override void Begin(bool resumed)
     {
+        Treasures.Only = Lab.Number("FIND", -1);   // HB_FIND=k: the chests hold the k-th find; HB_USE=frame: he takes it in hand
         // HB_FREED=1: all the captives are free; HB_BLUE=jar,lamp: blue treasures he has; HB_MODE=1 Walk, 2 One Breath
         if (Lab.Has("FREED"))
         {
@@ -67,6 +68,15 @@ internal sealed class LootCheck : Part
                         Robot.Keys |= 1;
                     }
                 }
+            }
+        }
+        if (Treasures.Only >= 0 && Tower.Frame == Lab.Number("USE", -1))
+        {
+            var find = Treasures.At(Treasures.Only);
+            Tower.Say($"FIND {find.Name}: has {find.Has()}, shield {Game.Memory.link_shield_type}, armour {Game.Memory.link_armor}, magic {Game.Link.Magic}, arrows {Game.Link.Arrows}");
+            if (Enum.TryParse<ItemId>(find.Receipt.ToString().Replace("BowAndArrows", "Bow").Replace("BowAndSilverArrows", "Bow"), out var id))
+            {
+                Game.Items[id].Equip();
             }
         }
         foreach (string entry in Lab.Text("LOOTGO").Split(',', StringSplitOptions.RemoveEmptyEntries))

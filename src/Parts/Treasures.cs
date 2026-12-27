@@ -10,6 +10,7 @@ internal static class Treasures
 
     private static bool Item(ItemId id) => Game.Items[id].Has;
 
+    // (the fire shield comes with the small one's receipt: with its own the game says it is the mirror shield)
     private static readonly Find[] s_all =
     [
         new(0, "LANTERN", ReceiptId.Lamp, () => Item(ItemId.Lamp), "A lantern. It lights lamps, and annoys anything with fur."),
@@ -21,7 +22,7 @@ internal static class Treasures
         new(1, "BOTTLE", ReceiptId.Bottle, () => Game.Items.Bottles.Count(b => b.Content != BottleContent.None) >= 2, "One more bottle. The seller will like you even more."),
         new(2, "FIRE ROD", ReceiptId.FireRod, () => Item(ItemId.FireRod), "A fire rod. It lights lamps from across the room. And foes."),
         new(2, "ICE ROD", ReceiptId.IceRod, () => Item(ItemId.IceRod), "An ice rod. For foes who need to cool down."),
-        new(2, "FIRE SHIELD", ReceiptId.FireShield, () => Game.Memory.link_shield_type >= 2, "A better shield. Fireballs are now somebody else's problem."),
+        new(2, "FIRE SHIELD", ReceiptId.FightersShield, () => Game.Memory.link_shield_type >= 2, "A better shield. Fireballs are now somebody else's problem.", () => Later = () => Game.Memory.link_shield_type = Math.Max(Game.Memory.link_shield_type, (byte)2)),
         new(3, "BLUE MAIL", ReceiptId.BlueMail, () => Game.Memory.link_armor >= 1, "A blue tunic. It hurts a quarter less, and it suits you."),
         new(3, "CANE", ReceiptId.CaneOfSomaria, () => Item(ItemId.CaneOfSomaria), "A cane that makes blocks. The builders left it behind."),
         new(4, "BOMBOS", ReceiptId.Bombos, () => Item(ItemId.Bombos), "A medallion. The whole room gets warm."),
@@ -35,9 +36,20 @@ internal static class Treasures
         new(8, "RED MAIL", ReceiptId.RedMail, () => Game.Memory.link_armor >= 2, "A red tunic. It hurts half as much. You will still notice."),
     ];
 
+    /// To be done once he has put the thing away.
+    internal static Action Later { get; set; }
+
+    /// For the tests: only this one.
+    internal static int Only { get; set; } = -1;
+    internal static Find At(int k) => s_all[k];
+
     /// What this floor's chest gives; null: he has everything there is so far.
     public static Find Of(Floor floor)
     {
+        if (Only >= 0)
+        {
+            return s_all[Only];
+        }
         // no lesser one after the better one, no silver arrows without a bow
         var left = s_all.Where(find => find.From <= floor.Block && !find.Has()).ToList();
         if (!Item(ItemId.Bow))

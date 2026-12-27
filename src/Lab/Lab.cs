@@ -71,6 +71,7 @@ internal static class Lab
             Floor = Number("FLOOR", 1),
             Garden = Number("GARDEN", 0),
             Level = Number("LEVEL", 1),
+            Rules = Number("RULES", Climb.NewestRules),
         };
         var watch = Stopwatch.StartNew();
         bool begun = Tower.Now.Begin(climb, false);
