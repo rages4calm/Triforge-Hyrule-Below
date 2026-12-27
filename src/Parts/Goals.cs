@@ -8,11 +8,14 @@ namespace HyruleBelow;
 /// GoalsPlan.cs works out what stands where, GoalsArt.cs holds the pictures.
 internal sealed class Goals : Part
 {
-    private const int Patience = 4 * 60 * 60, Burns = 20 * 60, Late = 5 * 60;
+    private const int Burns = 20 * 60, Late = 5 * 60;
 
     /// For the tests: 1 the order below, 2 the block through the hole, 3 the echo, on every floor. All: this goal everywhere.
     public int Riddle;
     public Goal? All;
+
+    /// After so many frames on a floor its stairs open by themselves.
+    public int Patience = 4 * 60 * 60;
 
     private readonly ConditionalWeakTable<Floor, GoalSetup> _setups = new();
     private readonly List<(int X, int Y, ActorPicture Look)> _trail = new();
@@ -84,7 +87,7 @@ internal sealed class Goals : Part
         var record = floor.Record;
         _open = record.Open || floor.Plan.Goal == Goal.Open;
         _gateUp = _open ? GoalsArt.GateSteps * 3 : 0;
-        _gateDown = 24;
+        _gateDown = Tower.Trip is { Way: Way.Stairs } ? 0 : 24;   // (it shuts once he has come out)
         floor.OpenStairs(true, _open);
         floor.OpenStairs(false, false);
         var setup = SetupOf(floor);
@@ -551,9 +554,9 @@ internal sealed class Goals : Part
     {
         bool here = Tower.Here == floor, visit = here || Tower.Here == null && Tower.Shown == floor;
         float deep = (Tower.Height - floor.Number) * Tower.View.Step;
-        if (!here && Tower.Here != null && deep < 1)
+        if (!here && deep < 1 && (Tower.Here != null || !visit && Tower.Trip is not { Way: Way.Stairs } || deep < -7))
         {
-            return;
+            return;   // (a floor above him)
         }
         var s = floor.Storey;
         bool open = floor.Record.Open || floor.Plan.Goal == Goal.Open;
@@ -578,7 +581,7 @@ internal sealed class Goals : Part
         }
         if (floor.Number > 1 && s.HasDown)
         {
-            int step = here ? Math.Clamp(9 - _gateDown / 2, 0, 9) : visit ? 9 : 0;
+            int step = here ? Math.Clamp(9 - _gateDown / 2, 0, 9) : Tower.Trip is { Way: Way.Stairs } && deep < 1 ? 9 : 0;
             Put(GoalsArt.Gate[step], s.Down.X * 8 + 4, s.Down.Y * 8 + 7);
         }
         if (s.HasUp && s.Up != s.Down)
