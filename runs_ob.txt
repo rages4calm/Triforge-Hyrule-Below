@@ -1,4 +1,0 @@
-lab: there after 899 frames, 216 ms
-lab: boot 238 ms, 1200 frames in 12373 ms (10.22 ms a frame, picture 1.41 ms), 426x240, module 7/0 room 34EC link 6384,40296, errors 0
-loaded: Hyrule Below 0.1.0
-LAB: the climb begins on floor 0, seed 7, 385 ms
