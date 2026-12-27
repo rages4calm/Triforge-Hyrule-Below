@@ -16,10 +16,6 @@ internal static class Lab
 
     public static void Load()
     {
-        foreach (string pair in Text("FIX").Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            Storeys.Fixed[int.Parse(pair.Split(':')[0])] = pair.Split(':')[1];   // 53:star
-        }
         Parts.All.Add(new Switches());
         Parts.All.Add(new GoalSwitches());
         Parts.All.Add(new Walker());

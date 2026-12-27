@@ -58,14 +58,19 @@ internal static class Check
                     Tower.Say($"TIGHT tower {first + (ulong)t} floor {f} ({storey.Name}), before its loot: {!Storeys.Make(first + (ulong)t, f, looks).Roomy()}, finds {string.Join(" ", storey.Finds)}");
                 }
                 // who falls down here must be able to go on from wherever he lands
-                if (storey.Pockets() > 0 && storey.Name is not ("star" or "cloud"))
+                if (storey.Pockets() > 0)
                 {
                     lost[storey.Name] = lost.GetValueOrDefault(storey.Name) + 1;
                 }
                 if (storey.Trick != Trick.None)
                 {
-                    string trick = storey.Trick + (storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count + storey.Winds.Count > 0 ? storey.IsRiddle ? " riddle" : "" : " MISSING");
+                    bool there = storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count + storey.Winds.Count + storey.Bells.Count > 0;
+                    string trick = storey.Trick + (!there ? " MISSING" : storey.IsRiddle ? " riddle" : "");
                     tricks[trick] = tricks.GetValueOrDefault(trick) + 1;
+                    if (!there)
+                    {
+                        Tower.Say($"MISSING tower {first + (ulong)t} floor {f} ({storey.Name}): {storey.Trick}");
+                    }
                 }
                 if (storey.Tries > 30)
                 {

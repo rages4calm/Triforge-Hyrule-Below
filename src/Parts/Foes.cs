@@ -53,7 +53,7 @@ internal sealed class Foes : Part
 
     public override void Plan(Floor floor)
     {
-        if (floor.Kind is FloorKind.Rooms or FloorKind.Star or FloorKind.Cloud)
+        if (floor.Kind == FloorKind.Rooms)
         {
             floor.Plan.Foes.AddRange(FoePlan.Make(floor.Storey, floor.Number, Tower.Climb.Seed));
         }
@@ -373,7 +373,7 @@ internal sealed class Foes : Part
         var below = Tower[floor.Number - 1];
         int x = foe.X - floor.ToWorldX(0), y = foe.Y - floor.ToWorldY(0);
         // (not onto a rest place, not where a captain or a boss waits, and not a crowd)
-        if (below.Kind is FloorKind.Rooms or FloorKind.Star or FloorKind.Cloud && below.Record.Waiting.Count < 4)
+        if (below.Kind == FloorKind.Rooms && below.Record.Waiting.Count < 4)
         {
             var (sx, sy) = below.NearestStand(x + floor.OffX - below.OffX, y + floor.OffY - below.OffY);
             below.Record.Waiting.Add(new WaitingFoe { Kind = (int)foe.GameType, X = sx, Y = sy });

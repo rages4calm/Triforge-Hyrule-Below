@@ -198,20 +198,6 @@ internal sealed class Switches : Part
                 floor.Grow(bloom[1], bloom[2]);
             }
         }
-        foreach (var star in Lab.List("STAR"))
-        {
-            if (star[0] == n)
-            {
-                Tower.Part<Tour>().Swap(floor);
-            }
-        }
-        foreach (var bell in Lab.List("CLOUD"))   // frame:frames
-        {
-            if (bell[0] == n)
-            {
-                Tower.Part<Tour>().Ring(bell[1]);
-            }
-        }
         foreach (string foe in Lab.Text("SPAWN").Split(',', StringSplitOptions.RemoveEmptyEntries))   // frame:kind:x:y
         {
             var w = foe.Split(':');

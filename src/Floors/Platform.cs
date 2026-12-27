@@ -2,7 +2,7 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// A floor whose squares fall and come up again: an open platform (a boss's, a star's, a cloud's: squares of 32 x 32 pixels,
+/// A floor whose squares fall and come up again: an open platform (a boss's: squares of 32 x 32 pixels,
 /// and a garden can grow over it) or a room with a trick (Storey.Squares, of Storey.Grain pixels each).
 /// Its floor's picture and what its tiles do for Link always change together.
 internal sealed class Platform
@@ -47,7 +47,7 @@ internal sealed class Platform
         _changed.Clear();
     }
 
-    public static bool IsOne(Storey storey) => storey.Name is "roof" or "star" or "cloud" || storey.Loose.Count > 0;
+    public static bool IsOne(Storey storey) => storey.Name == "roof" || storey.Loose.Count > 0;
 
     /// The side of a square, in pixels.
     public int Size { get; }

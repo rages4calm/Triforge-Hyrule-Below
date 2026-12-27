@@ -12,10 +12,6 @@ internal enum FloorKind
     Boss,
     /// a rest place from the beginning (95)
     Garden,
-    /// floor and sky change places
-    Star,
-    /// two platforms, a bridge of cloud
-    Cloud,
     /// 0: the castle's lawn before the door
     Courtyard,
     /// 100

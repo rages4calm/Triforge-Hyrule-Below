@@ -64,6 +64,7 @@ internal sealed partial class TowerView(LandView land)
 
     public void Render(uint[] px, int W, int H, int left, int top)
     {
+        if (Levels.Count == 0) return;   // (the one frame after a save state, before a floor is there)
         int stack = Levels.Count; if (_down.Length < stack) (_down, _tall) = (new float[stack + 8], new float[stack + 8]); for (int i = 0; i < stack; i++) (_down[i], _tall[i]) = Stack.Count == stack ? Stack[i] : (i * Step, Step);
         _px = px; bool fresh = _way == null || _w != W || _h != H || _left != left || _top != top || _vp != Vp; (_w, _h, _left, _top, _vp, _w2, _h2) = (W, H, left, top, Vp, W / 2 + 2, H / 2 + 2);
         if (fresh)
@@ -79,7 +80,7 @@ internal sealed partial class TowerView(LandView land)
         var all = new ParallelOptions { MaxDegreeOfParallelism = Threads }; int bands = (_h2 + 7) / 8;
         _mist = MistColor();
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Parallel.For(0, 8 + bands, all, i => { if (i < 8) Reach(i * Turn / 8, (i + 1) * Turn / 8); else Below(_soft, (i - 8) * 8, Math.Min(_h2, (i - 7) * 8)); }); long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Night2(); long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
-        Parallel.For(0, (H + 7) / 8, all, i => Rows(i * 8, Math.Min(H, i * 8 + 8))); if (Things.Count > 0) Place(); if (Cloud.Wide > 0 && !Moving && Levels.Count > 0) Bridge(); if (Cumuli.Count > 0) Drifting(); if (Air.Rain > .01f || Air.Snow > .01f) Falling(); long t3 = System.Diagnostics.Stopwatch.GetTimestamp(); Cost[0] += t1 - t0; Cost[1] += t2 - t1; Cost[2] += t3 - t2;
+        Parallel.For(0, (H + 7) / 8, all, i => Rows(i * 8, Math.Min(H, i * 8 + 8))); if (Things.Count > 0) Place(); if (Cumuli.Count > 0) Drifting(); if (Air.Rain > .01f || Air.Snow > .01f) Falling(); long t3 = System.Diagnostics.Stopwatch.GetTimestamp(); Cost[0] += t1 - t0; Cost[1] += t2 - t1; Cost[2] += t3 - t2;
     }
 
     // how far the tower reaches from the vanishing point in every direction: beyond it a sight line meets only the land

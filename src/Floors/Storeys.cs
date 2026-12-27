@@ -25,7 +25,7 @@ internal static partial class Storeys
 
     public static Storey Make(ulong seed, int floor, string[] looks)
     {
-        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return TrickPlan.Last(Arena(p, true)); if (floor == 95) return Roof(p with { B = p.A }, p with { A = p.B });   // the roof, and the last garden before it: a boss's platform, but nobody has to fall there first
+        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (floor == 100) return TrickPlan.Last(Arena(p, true)); if (floor == 95) return Roof(p with { B = p.A }, p with { A = p.B });   // the roof, and the last garden before it: a boss's platform, but nobody has to fall there first
         if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) { var a = Arena(p, false, floor == 5 ? 0 : (int)((seed + (ulong)section) % 3)); a.Trick = TrickPlan.Of(seed, floor); TrickPlan.Arena(a, seed, floor); return a; }   // (the first captain has the plain one)
         if (TrickPlan.Own(seed, floor, (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }) is { } own) { own.AsAtFirst(); return own; }
         int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, TrickPlan.CardFor(seed, floor, card, t)); if (s != null && s.Whole(out _) && (t > 14 || s.Roomy()) && s.Pockets() == 0 && s.Foes.RemoveAll(k => !s.Reached[k.Y * 64 + k.X]) >= 0 && s.Foes.Count >= 3 && (t > 56 || TrickPlan.Fit(s, seed, floor))) { s.Tries = t + 1; return s; } if (t > 64) throw new Exception($"no storey {seed}/{floor} {p}"); }
@@ -47,25 +47,6 @@ internal static partial class Storeys
     static Storey Arena(Section p, bool roof = false, int form = 0)   // (floor 100 is the roof: no stairs up)
     {
         var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 6).Way(28, Top + 10, 8, 8); int lx = 16, ly = 20; if (form == 1) { s.Open(20, Top + 18, 24, 30).Open(14, Top + 24, 36, 18); lx = 22; } else if (form == 2) { s.Open(22, Top + 18, 20, 30).Open(16, Top + 21, 32, 24).Open(11, Top + 25, 42, 16); lx = 19; ly = 23; } else s.Open(14, Top + 18, 36, 30); s.Walls(); if (roof) { s.StairsDown(p.B, Top); s.Up = s.Down; } else { s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); } foreach (int y in new[] { Top + ly, Top + 64 - ly }) foreach (int x in new[] { lx, 62 - lx }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
-    }
-
-    public static readonly Dictionary<int, string> Fixed = new();
-    // a platform whose squares change places at the star: # always there, a there at first, b after the star, * the star, c where a chest is
-    public static readonly string[] StarPlan = ["...#####...", "ccc..a..ccc", "ccc..a..ccc", ".b...a...b.", ".b..***..b.", ".bbb***bbb.", "....***....", ".....a.....", "...aaaaa..."];
-    public static readonly (int X, int Y) Star = (256, (Top + 18) * 8 + 22 * 8);   // the star tile's middle, in pixels
-    static Storey StarFloor(Section p)
-    {
-        var s = new Storey { Look = p.Look, Name = "star" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 6).Way(28, Top + 10, 8, 8); const int x0 = 10, y0 = Top + 18; for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) if (StarPlan[j][i] != '.') s.Open(x0 + i * 4, y0 + j * 4, 4, 4); s.Walls(); for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) if (StarPlan[j][i] != '.') s.Grass(x0 + i * 4, y0 + j * 4, 4, 4);
-        s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); for (int k = 0; k < 4; k++) s.Lawn.Remove((y0 + 21 + k / 2) * 64 + 31 + k % 2); s.Piece(2, 0x1f, 31, y0 + 21); foreach (int x in new[] { 15, 47 }) { s.Chests.Add((x, y0 + 7)); s.Put(x, y0 + 7, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((y0 + 7 + k / 2) * 64 + x + k % 2); } s.Ledge();
-        for (int j = 0; j < 9; j++) for (int i = 0; i < 11; i++) { char c = StarPlan[j][i]; if (c is 'a' or 'b') s.Squares.Add(((x0 + i * 4) * 8, (y0 + j * 4) * 8)); if (c == 'b') s.Gaps.Add(((x0 + i * 4) * 8, (y0 + j * 4) * 8)); }
-        return s;
-    }
-    // a gatehouse, and before it two platforms far out over the land with only sky between them
-    public const int CloudY = 392;
-    static Storey Clouds(Section p)
-    {
-        var s = new Storey { Look = p.Look, Name = "cloud" }; s.Hall(8, Top + 4, 48, 10).Way(14, Top + 14, 6, 8).Way(44, Top + 14, 6, 8); foreach (int x in new[] { 4, 40 }) s.Open(x, Top + 22, 20, 26); s.Walls(); foreach (int x in new[] { 4, 40 }) s.Grass(x, Top + 22, 20, 26); s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); s.Hole(28, Top + 4, 8, 10, true);
-        foreach (int y in new[] { Top + 24, Top + 44 }) foreach (int x in new[] { 10, 52 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((y + k / 2) * 64 + x + k % 2); } s.Chests.Add((47, Top + 44)); s.Put(47, Top + 44, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((Top + 44 + k / 2) * 64 + 47 + k % 2); s.Ledge(); return s;
     }
 
     static Storey Try(ulong seed, int floor, Section p, int t, int card)

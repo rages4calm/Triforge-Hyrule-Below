@@ -11,6 +11,7 @@ internal static class Paths
     {
         var ways = new int[4096];
         Array.Fill(ways, -1);
+        var ball = InTheWay ?? Tower.Now.Part<Wind>()?.BallCell;
         var open = new PriorityQueue<int, int>();
         foreach (var (x, y) in goals)
         {
@@ -29,7 +30,7 @@ internal static class Paths
             foreach (int d in new[] { -1, 1, -64, 64 })
             {
                 int j = i + d;
-                if (j is < 0 or > 4095 || !floor.StandTile(j & 63, j >> 6) || InTheWay is { } it && Math.Abs((j & 63) - it.X) < 2 && Math.Abs((j >> 6) - it.Y) < 2)
+                if (j is < 0 or > 4095 || !floor.StandTile(j & 63, j >> 6) || ball is { } it && Math.Abs((j & 63) - it.X) < 2 && Math.Abs((j >> 6) - it.Y) < 2)
                 {
                     continue;
                 }

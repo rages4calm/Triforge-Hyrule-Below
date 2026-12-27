@@ -63,6 +63,7 @@ internal sealed class Tower
     public TowerView View => Scene?.View;
 
     public Builder Builder { get; private set; }
+    internal Plans Plans { get; private set; }
 
     /// The player's buttons: down now, and pressed since the frame before. On a ride the game does not get them.
     public Buttons Held { get; private set; }
@@ -85,7 +86,7 @@ internal sealed class Tower
             }
             if (_floors[number] == null)
             {
-                var storey = number == 0 ? Yard.Make() : LootPlaces.Furnish(Storeys.Make(Climb.Seed, number, s_looks), Climb.Seed, number, s_looks);
+                var storey = number == 0 ? Yard.Make() : Plans[number];
                 var floor = _floors[number] = new Floor(this, number, storey);
                 Parts.Each("Plan", part => part.Plan(floor));
             }
@@ -147,6 +148,7 @@ internal sealed class Tower
         Game.Rules.Enemies.LetSpritesWorkAnywhere();
         Engine.FixExplosions();
         Scene = new Scene();
+        Plans = new Plans(climb.Seed, s_looks, climb.Floor);
         Builder = new Builder(this);
         Listen();
         Parts.Each("Begin", part => part.Begin(resumed));
@@ -195,9 +197,11 @@ internal sealed class Tower
         Trip?.Stop();
         Machine.ShowSprites();
         Builder.Clear();
+        Plans.Stop();
         Array.Clear(_floors);
         Array.Clear(_beaten);
         Builder = null;
+        Plans = null;
         Scene = null;
         Climb = null;
         Here = Shown = null;

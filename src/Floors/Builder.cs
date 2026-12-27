@@ -126,7 +126,15 @@ internal sealed class Builder
             {
                 break;
             }
-            var floor = _tower.Known(f) ?? Timed("plan", () => _tower[f]);
+            var floor = _tower.Known(f);
+            if (floor == null)
+            {
+                if (!_tower.Plans.IsReady(f))
+                {
+                    continue;   // (it is still being thought out)
+                }
+                floor = Timed("plan", () => _tower[f]);
+            }
             if (!floor.HasPicture)
             {
                 if (_jobs.Count < (_all ? 3 : 1) && !_jobs.Exists(j => j.Floor == floor))

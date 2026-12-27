@@ -13,7 +13,7 @@ internal static class LootPlaces
     /// Called once for every new storey, before anybody reads it.
     public static Storey Furnish(Storey s, ulong seed, int number, string[] looks)
     {
-        if (number is < 1 or > 99 || s.Name is "star" or "cloud" or "garden" or "roof" or "arena")
+        if (number is < 1 or > 99 || s.Name is "roof" or "arena")
         {
             return s;
         }
@@ -59,16 +59,12 @@ internal static class LootPlaces
             for (int k = 0; k < 4; k++)
             {
                 int low = block * 10 + steps[(first + k) % 4];
-                if (Storeys.Fixed.ContainsKey(low) || Storeys.Fixed.ContainsKey(low + 1))
-                {
-                    continue;
-                }
-                var under = Storeys.Make(seed, low, looks);
-                var over = Storeys.Make(seed, low + 1, looks);
-                if (under.Winds.Count + over.Winds.Count > 0)
+                if (TrickPlan.Of(seed, low) == Trick.Edge || TrickPlan.Of(seed, low + 1) == Trick.Edge)
                 {
                     continue;   // (platforms in the wind are laid out by hand: no hole more)
                 }
+                var under = Storeys.Make(seed, low, looks);
+                var over = Storeys.Make(seed, low + 1, looks);
                 var places = new List<Drop>();
                 for (int y = Storeys.Top + 14; y < 54; y++)
                 {

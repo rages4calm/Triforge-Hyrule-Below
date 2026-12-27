@@ -302,8 +302,6 @@ internal sealed class Floor
         return storey.Name switch
         {
             "courtyard" => FloorKind.Courtyard,
-            "star" => FloorKind.Star,
-            "cloud" => FloorKind.Cloud,
             _ => number == 95 ? FloorKind.Garden : number == 100 ? FloorKind.Roof : number % 10 == 0 ? FloorKind.Boss : number % 10 == 5 ? FloorKind.Captain : number % 10 == 4 ? FloorKind.Treasure : FloorKind.Rooms,
         };
     }

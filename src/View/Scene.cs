@@ -64,7 +64,6 @@ internal sealed class Scene
     public void Clear(int frame)
     {
         View.Things.Clear();
-        View.Cloud = default;
         View.Time = frame / 60f;
         _shift = Machine.CameraShift();
     }

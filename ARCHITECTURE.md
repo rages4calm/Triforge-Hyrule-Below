@@ -18,7 +18,7 @@ src/Lab/                switches, robot, checks: only in the lab build
 
 A part is a class in `src/Parts/` that overrides hooks of `Part`. All parts are in the list already (`Core/Parts.cs`): fill your file, make more files beside it if you like, do not touch other parts' files or the list. A part that throws is named once in the log (`PART FAILED: Foes.Ready: …`) and the climb goes on; the lab's report counts it.
 
-Parts are called in the order of the list: CheatsLock, Files, Opening, Tour, Goals, Foes, Loot, Levels, Gifts, Captain, Boss, Garden, Losing, Shadow, Outside, Numbers, Hud, HeroPage, Tunes, Voice. `End` goes backwards.
+Parts are called in the order of the list in `Core/Parts.cs`: first those that carry the climb (CheatsLock, Files, Opening, the endings), then the tricks (Crumble, Star, Ferry, Wind), then goals, foes, loot, levels and gifts, captain and boss, the gardens, losing, and at the end what draws (Shadow, Outside, Numbers, Hud, HeroPage, Tunes, Voice). `End` goes backwards.
 
 | Hook | When | What it may do |
 |---|---|---|
@@ -149,6 +149,12 @@ The lab is the game without window and sound; it starts a climb by itself. All s
 What a trick puts into a storey (all in `Trick.cs`): `Square(x, y, tiles, kind)` = tiles that come and go together, kind 1 there at first, 2 missing at first (a star swaps 1 and 2), 3 brittle; `Stars`, `Ferries`, `Answer` (the riddle's solution), `IsRiddle` (the stairs open by `Goal.Trick`: count in `floor.Plan.Done`, whole at `floor.Plan.Count`). `Explore` = steps to every place by all means (foot, star, ferry): what stands on a floor must be reachable this way. `IsFirm` = nothing under his feet comes or goes: every plate, lamp, key and chest needs that. In the game `floor.Break(x, y)`, `floor.Rise(x, y, after)` let squares fall and come back; `floor.Platform.Restore()` puts all back as at first.
 
 The steps of a block: 1 meet the trick, 2 use it, 3 trick and foes, 4 treasure (no trick), 5 captain, 6 riddle, 7 the trick against the foes, 8 the brave floor, 9 everything at once, 10 the boss and the garden.
+
+**Star** (21 to 29, and mixed in from 51). A square is firm (0), there at first (1) or missing at first (2); a step on a star changes 1 and 2, in a wave of 0.16 frames per pixel, and both sets overlap for a moment. `StarFit` cuts strips across an ordinary plan so that the stairs can only be reached by swapping; `Trap` is floor 27, `Board` the brave floor (`Storey.Restless`, 216 frames for a beat, 60 of them a warning), `StarArena` the captain's platform, `StarOwn` the riddle with three lights (note `star.lights`). `Solve` and `Flood` prove over place and state that every floor can be done and that he always gets back to a star. `Storey.StandIn(x, y, state)`: where one can stand; state 2 means both sets.
+
+**Cloud** (31 to 39, and as a guest later). Docks, bells (`Storey.Bells`; `Way` -1 is the captain's bell) and rides (`Storey.Skyways`: `Path` with one point per pixel, `Stands` = a bridge, `Storms`). `Parts/Ferry.cs`: a cloud is away, comes (56 frames), waits (130), rides, lies, goes; it moves him with the game's own drag and lends the tiles under it as floor. `Ferry.Carries(x, y)` tells other parts that a place is held by a cloud. Riddle lights: note `cloud.lights`. `View/CloudBridge.cs` draws the puffs (`TowerView.Cumuli`, anew each frame) and the mist (`Level.Mist`) that makes what lies below a cloud floor sky.
+
+**Edge** (41 to 49, and later). A gatehouse with both stairs, then platforms without outer walls: pier, well (wide), ring, mill, vee (middle), meander, isles, comb, ladder (narrow), windfield (the riddle). `Storey.Winds` (one direction; two in turn on steps 8 and 9 and for the captain; four for the riddle), `Breaks` (stone windbreaks) and `Lee(wind)`, the map of calm tiles: ask `Lee` for everything that has to do with shelter. `Parts/Wind.cs` runs the gusts, pushes him and small foes, leads flyers back over the floor and plays the riddle (`Cock`, `Basket`, `Plates`, `Roll`). `Until`, `Direction`, `IsCalm`: what the wind does now. A captain who can only be beaten by the edge is moved with `Captain.Shove`: the game itself treats holes as walls for him.
 
 ## Bosses
 
