@@ -177,7 +177,26 @@ internal sealed class Scene
 
     public static TowerView.Level Air => s_air;
 
-    public void Render() => View.Render(_pixels, Width, Height, Left, Top);
+    /// Laid over the next picture, at a place on the screen (its upper edge is 0): the display on a ride.
+    public List<(ModImage Picture, int X, int Y)> Over { get; } = new();
+
+    public void Render()
+    {
+        View.Render(_pixels, Width, Height, Left, Top);
+        foreach (var (picture, x, y) in Over)
+        {
+            var px = picture.GetPixels();
+            for (int k = 0; k < px.Length; k++)
+            {
+                int sx = x - Left + k % picture.Width, sy = y - (Game.Graphics.View.Current.Taller ? 8 : 0) - Top + k / picture.Width;
+                if (px[k] >> 24 != 0 && (uint)sx < Width && (uint)sy < Height)
+                {
+                    _pixels[sy * Width + sx] = px[k];
+                }
+            }
+        }
+        Over.Clear();
+    }
 
     /// Gives the picture to the game, behind its room, for this frame.
     public void Draw()

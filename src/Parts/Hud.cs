@@ -109,26 +109,24 @@ internal sealed class Hud : Part
         {
             return;
         }
-        if (Tower.Riding || Tower.Here == null)
-        {
-            Place(null);
-            Game.Graphics.DrawHud(FloorPlate(), 0, _x, _y);   // (the display rolls; the rest waits)
-            return;
-        }
-        if (!Tower.Playing)
+        bool ride = Tower.Riding || Tower.Here == null;
+        if (!ride && !Tower.Playing)
         {
             return;
         }
         var climb = Tower.Climb;
         var row = GiftRow(GiftShelf.Of(climb));
         Place(row);
-        Game.Graphics.DrawHud(FloorPlate(), 0, _x, _y);
-        Game.Graphics.DrawHud(LevelPlate(climb.Level, climb.Xp * (PlateWidth - 8) / Levels.Need(climb.Level), Tower.Part<Levels>().IsRising), 0, _x, _y + Height);
+        Draw(FloorPlate(), 0);
+        Draw(LevelPlate(climb.Level, climb.Xp * (PlateWidth - 8) / Levels.Need(climb.Level), Tower.Part<Levels>().IsRising), Height);
         if (row != null)
         {
-            Game.Graphics.DrawHud(row, 0, _x, _y - row.Height);
+            Draw(row, -row.Height);
         }
-        FoeBar();
+        if (!ride)
+        {
+            FoeBar();
+        }
     }
 
     // the lower left corner of the picture as it is now; on a touch screen (its cross is there) under the magic
@@ -138,6 +136,20 @@ internal sealed class Hud : Part
         int over = row?.Height ?? 0;
         (_x, _y) = Game.Controls.ByTouch ? (22, 62 + over) : (Margin - view.Sides, (view.Taller ? 240 : 224) - Margin - 2 * Height);
         _part.Area = new Box(_x, _y - over, PlateWidth, 2 * Height + over);
+    }
+
+    // The game's HUD layer ends at the old picture's sides, so this is drawn in front of the room instead, where the player
+    // has the display. down: from its floor plate.
+    private void Draw(ModImage picture, int down)
+    {
+        var at = _part.Place;
+        int over = _y - _part.Area.Y;
+        int y = at.Y + over + down;
+        Game.Graphics.DrawScreenInFront(picture, at.X + Machine.CameraShift(), y - (Game.Graphics.View.Current.Taller ? 8 : 0));
+        if (Tower.Riding)
+        {
+            Tower.Scene?.Over.Add((picture, at.X, y));   // (on a ride the game shows no sprites: into the view itself)
+        }
     }
 
     // the gifts on a plate of their own over it, three in a row
