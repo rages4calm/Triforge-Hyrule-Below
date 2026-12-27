@@ -169,6 +169,7 @@ internal sealed class Scene
             v.Levels.Add(levels != null ? levels(shown[i]) : tower[shown[i]].Level);
             v.Stack.Add((at - Down(up), ((last ? v.Depth : Down(shown[i + 1])) - at) / (shown[i] - (last ? 0 : shown[i + 1]))));
         }
+        v.EndStairwells();
     }
 
     // nothing at all: what lies under him on the lawn, above the land
