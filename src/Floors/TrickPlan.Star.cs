@@ -565,6 +565,15 @@ internal static partial class TrickPlan
         return places;
     }
 
+    // before the gatehouse there is open air under a hole, no pit (which would be shaded as if it had walls)
+    private static void OpenHoles(Storey s, bool open)
+    {
+        for (int t = 28 * N; open && t < N * N; t++)
+        {
+            s.M[t] = s.M[t] == Storey.Pit ? Storey.Air : s.M[t];
+        }
+    }
+
     // ---- the trick turned on the foes: they all stand on one great field, and the star lies before it
 
     private static Storey Trap(ulong seed, int floor, Storeys.Section q)
@@ -593,6 +602,7 @@ internal static partial class TrickPlan
         s.StairsUp(q.B, Storeys.Top);
         s.StairsDown(q.A, Storeys.Top);
         s.Ledge();
+        OpenHoles(s, open);
         // the field with everybody on it, in one piece or left and right of a firm middle; and what comes when it is gone: a
         // bridge from bank to bank
         s.Grain = 16;
@@ -662,6 +672,7 @@ internal static partial class TrickPlan
         s.StairsUp(q.B, Storeys.Top);
         s.StairsDown(q.A, Storeys.Top);
         s.Ledge();
+        OpenHoles(s, open);
         bool Whole((int X, int Y) c)
         {
             for (int k = 0; k < 16; k++)
@@ -909,6 +920,7 @@ internal static partial class TrickPlan
         s.StairsUp(q.B, Storeys.Top);
         s.StairsDown(q.A, Storeys.Top);
         s.Ledge();
+        OpenHoles(s, true);
         for (int k = 0; k < kind.Length; k++)
         {
             var (a, b, x, y) = s_bridges[k];
