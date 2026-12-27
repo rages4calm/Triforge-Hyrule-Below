@@ -31,6 +31,7 @@ internal static class Lab
         Parts.All.Add(new Mage());
         Parts.All.Add(new BossTests());
         Parts.All.Add(new ArtSheet());
+        Parts.All.Add(new Grounds());
         if (Has("CHECK"))
         {
             Check.Run();

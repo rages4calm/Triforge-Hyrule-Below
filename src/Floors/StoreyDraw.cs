@@ -132,7 +132,7 @@ internal static class StoreyDraw
     }
 
     /// Tiles the view draws instead of the game: the slanted walls' two edges, the ends of a wall's front, a garden, squares that come and go.
-    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Ends.ContainsKey(tile) || s.Lawn.Contains(tile) || s.Loose.Contains(tile);
+    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Ends.ContainsKey(tile) || s.Lawn.Contains(tile) || s.Loose.Contains(tile) || s.Kind[tile] is Storey.Belt or Storey.Frozen;
 
     /// The tiles the game drew, finished: the pits' rims, and nothing where there is open air.
     public static void Tiles(Storey s, Func<int, ushort> get, Action<int, ushort> set, bool cut = true)
@@ -247,6 +247,8 @@ internal static class StoreyDraw
         }
         TrickArt.Stars(s, px);
         TrickArt.BlocksAtFirst(s, px);
+        TrickArt.Belts(s, px);
+        TrickArt.Ice(s, px);
         return px;
     }
 

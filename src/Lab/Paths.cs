@@ -1,3 +1,5 @@
+using Triforge.Api;
+
 namespace HyruleBelow.Lab;
 
 /// Ways over a floor, and the place with the best view.
@@ -38,7 +40,7 @@ internal static class Paths
                 {
                     continue;
                 }
-                int cost = ways[i] + (IsEdge(floor.Storey, j & 63, j >> 6) ? 12 : 1);
+                int cost = ways[i] + (IsEdge(floor.Storey, j & 63, j >> 6) ? 12 : 1) + Slips(floor.Storey, j & 63, j >> 6);
                 if (ways[j] < 0 || cost < ways[j])
                 {
                     ways[j] = cost;
@@ -47,6 +49,38 @@ internal static class Paths
             }
         }
         return ways;
+    }
+
+    // a belt that runs over an edge, and ice near one: a wide way round it
+    private static int Slips(Storey storey, int x, int y)
+    {
+        if (storey.Runs.TryGetValue(y * 64 + x, out int way))
+        {
+            var (dx, dy) = way switch { 0 => (0, -1), 1 => (0, 1), 2 => (-1, 0), _ => (1, 0) };
+            return Enumerable.Range(1, 6).Any(k => IsEdge(storey, x + dx * k, y + dy * k)) ? 12 : 2;
+        }
+        return storey.Kind[y * 64 + x] == Storey.Frozen
+            && (IsEdge(storey, x - 3, y) || IsEdge(storey, x + 3, y) || IsEdge(storey, x, y - 3) || IsEdge(storey, x, y + 3)) ? 8 : 0;
+    }
+
+    /// On ice he goes on sliding: what to press so that he comes to run the way he wants to (across that way he brakes).
+    public static int OnIce(int keys)
+    {
+        var m = Game.Memory;
+        if (m.link_flag_moving == 0)
+        {
+            return keys;
+        }
+        const int up = (int)Buttons.Up, down = (int)Buttons.Down, left = (int)Buttons.Left, right = (int)Buttons.Right;
+        if ((keys & (up | down)) == 0 && m.swimcoll_var7[0] > 0x50)
+        {
+            keys |= m.swimcoll_var11[0] == 1 ? up : down;
+        }
+        if ((keys & (left | right)) == 0 && m.swimcoll_var7[1] > 0x50)
+        {
+            keys |= m.swimcoll_var11[1] == 1 ? left : right;
+        }
+        return keys;
     }
 
     public static bool IsEdge(Storey storey, int x, int y)

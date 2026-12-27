@@ -263,6 +263,10 @@ internal sealed class Floor
         {
             return TileBehavior.Pit;
         }
+        if (Storey.Carries(tile) is > 0 and var carries)
+        {
+            return (TileBehavior)carries;   // (a belt, ice)
+        }
         if (Storey.Solid.Contains(tile) && HasGarden)
         {
             return TileBehavior.Solid;

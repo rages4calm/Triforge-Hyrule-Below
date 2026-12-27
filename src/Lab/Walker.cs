@@ -76,7 +76,7 @@ internal sealed class Walker : Part
             Robot.Keys = WalkTo(floor, stairs, lx, ly) is not 0 and var keys ? keys : Guides.ToOrb(floor, stairs, places => WalkTo(floor, places, lx, ly)) ?? 0;
             return;
         }
-        Robot.Keys = Next(floor, lx, ly);
+        Robot.Keys = Paths.OnIce(Next(floor, lx, ly));
     }
 
     private int WalkTo(Floor floor, IReadOnlyList<(int X, int Y)> places, int lx, int ly)
