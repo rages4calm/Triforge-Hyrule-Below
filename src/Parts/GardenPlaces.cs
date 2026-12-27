@@ -323,7 +323,7 @@ internal sealed partial class Garden
         if (Wares.Swap(what) is { } full && (_swap != k || Tower.Frame - _swapAt > 600))
         {
             (_swap, _swapAt) = (k, Tower.Frame);
-            Speak($"Your bottles are full. Ask again and the {Wares.Inside(full)} goes out.");
+            Speak($"A again: swap your {Wares.Inside(full)}.");
             return;
         }
         _swap = -1;

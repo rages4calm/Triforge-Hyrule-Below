@@ -97,6 +97,16 @@ internal sealed class LootCheck : Part
                 var (x, y) = up.NearestStand(drop.HoleX * 8 + drop.HoleW * 4 - 8, (drop.HoleY + drop.HoleH + 1) * 8);
                 Tower.Go(up.Number, x, y);
             }
+            else if (w[1] == "up")   // one floor up; "below": the picture of the floor under him, as he sees it from up there
+            {
+                var (x, y) = Tower[here.Number + 1].Entry;
+                Tower.Go(here.Number + 1, x, y);
+            }
+            else if (w[1] == "below" && Tower[here.Number - 1] is { } low)
+            {
+                File.WriteAllBytes(Path.Combine(Game.Launch.Get("OUT"), $"below_{low.Number}_{Tower.Frame}.raw"), System.Runtime.InteropServices.MemoryMarshal.AsBytes<uint>(low.Level.Px).ToArray());
+                Tower.Say($"BELOW {low.Number} ({low.Storey.Name}, {low.Storey.Trick}, changes {low.Platform != null}): taken {low.Record.Taken:X}, chests {string.Join(" ", low.Storey.Chests)}");
+            }
             else if (w[1] == "drop" && drop.Low > 0)
             {
                 Tower.Go(drop.Low, (drop.X + drop.W / 2 - 1) * 8, (drop.Y + 3) * 8);

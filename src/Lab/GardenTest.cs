@@ -22,6 +22,18 @@ internal sealed class GardenTest : Part
         {
             Game.Memory.link_health_current = 4;
         }
+        if (Lab.Has("FULL") && Tower.Frame is > 5 and < 12)   // HB_FULL=1: green, red, fairy, fairy in his bottles
+        {
+            BottleContent[] full = [BottleContent.GreenPotion, BottleContent.RedPotion, BottleContent.Fairy, BottleContent.Fairy];
+            for (int k = 0; k < 4; k++)
+            {
+                Game.Items.Bottles[k].Content = full[k];
+            }
+        }
+        if (Lab.Has("FULL") && Tower.Frame % 50 == 0)
+        {
+            Tower.Say($"BOTTLES {Tower.Frame}: {string.Join(" ", Game.Items.Bottles.Select(b => b.Content))}, rupees {Game.Link.Rupees}");
+        }
         foreach (var at in Lab.List("AT"))
         {
             if (at[0] == Tower.Frame)
