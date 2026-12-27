@@ -9,7 +9,7 @@ namespace HyruleBelow;
 internal sealed class Boss : Part
 {
     // (a floor's own first; Moldorm stands in for the ones that are missing)
-    private static readonly BossFight[] s_fights = [new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight()];
+    private static readonly BossFight[] s_fights = [new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight(), new BlindFight(), new VitreousFight()];
 
     private const int Rim = 32;                                               // one square
     private const int Left = 96, Top = 208, Columns = 10, Rows = 8;           // the platform of a roof, in squares
