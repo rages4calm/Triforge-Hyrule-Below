@@ -134,10 +134,11 @@ internal sealed class Scene
 
     /// The whole tower under height h, from floor "up" down: the next floors one by one, the others closer and closer
     /// together down to the lawn, so nothing of it ever jumps into view. all: every floor; else, deep down, only some.
-    public void Floors(float h, int up, bool all)
+    /// levels: the floors' pictures, when it is not the tower that is climbed now.
+    public void Floors(float h, int up, bool all, Func<int, TowerView.Level> levels = null)
     {
         const int near = 6;
-        var tower = Tower.Now;
+        levels ??= f => Tower.Now[f] is { HasPicture: true } floor ? floor.Level : null;
         var v = View;
         v.Levels.Clear();
         v.Stack.Clear();
@@ -157,7 +158,7 @@ internal sealed class Scene
         for (int f = up; f > 0; f--)
         {
             bool needed = up - f < near;
-            if (needed || (all || Builder.IsSample(f)) && tower[f].HasPicture)
+            if (needed || (all || Builder.IsSample(f)) && levels(f) != null)
             {
                 shown.Add(f);
             }
@@ -166,7 +167,7 @@ internal sealed class Scene
         {
             bool last = i + 1 == shown.Count;
             float at = Down(shown[i]);
-            v.Levels.Add(tower[shown[i]].Level);
+            v.Levels.Add(levels(shown[i]));
             v.Stack.Add((at - Down(up), ((last ? v.Depth : Down(shown[i + 1])) - at) / (shown[i] - (last ? 0 : shown[i + 1]))));
         }
     }

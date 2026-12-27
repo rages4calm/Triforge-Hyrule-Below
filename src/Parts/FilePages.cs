@@ -97,12 +97,15 @@ internal sealed class TextPage(string title, string text, params string[] answer
     }
 }
 
-/// A new file: the tower, or the normal adventure? Up is the tower, down is the ground.
-internal sealed class NewFilePage(string name, string reason, bool tell) : FilePage
+/// A new file: the tower, or the normal adventure? Up is the tower, down is the ground, and the picture goes there.
+internal sealed class NewFilePage(string name, ulong seed, string reason, bool tell) : FilePage
 {
-    private const uint White = 0xFFF8F8F8, Gold = 0xFF58D0F8, Grey = 0xFFB0A8A0;
+    private const uint White = 0xFFF8F8F8, Gold = 0xFF58D0F8, Grey = 0xFFB8B0A8;
 
-    private bool _tower = true, _telling;
+    private readonly Dictionary<string, ModImage> _texts = new();
+    private FileView _view;
+    private bool _tower = true, _telling, _noView;
+    private int _frame;
 
     /// The words about a profile of its own were read.
     public Action Told { get; init; }
@@ -111,7 +114,21 @@ internal sealed class NewFilePage(string name, string reason, bool tell) : FileP
 
     public override void Update(ScreenInput input)
     {
-        if (input.Frame < 15)
+        _frame = input.Frame;
+        if (_frame == 2 && _view == null)
+        {
+            try
+            {
+                _view = new FileView(seed);
+            }
+            catch (Exception e)
+            {
+                _noView = true;   // (the question is asked without its picture)
+                Tower.Say("no picture for the question: " + e);
+            }
+        }
+        _view?.Move(_tower);
+        if (_frame < 15)
         {
             return;   // (the button that ended the name)
         }
@@ -124,7 +141,7 @@ internal sealed class NewFilePage(string name, string reason, bool tell) : FileP
             }
             Answer(false);
         }
-        else if (input.IsPressed(Buttons.Up | Buttons.Down) && !_telling)
+        else if (!_telling && (input.IsPressed(Buttons.Up) && !_tower || input.IsPressed(Buttons.Down) && _tower || input.IsPressed(Buttons.Select)))
         {
             _tower = !_tower;
             Game.Sound.PlayEffect((SoundEffect)0x220);
@@ -155,32 +172,64 @@ internal sealed class NewFilePage(string name, string reason, bool tell) : FileP
 
     public override void Draw(Canvas canvas)
     {
-        int middle = canvas.Width / 2;
-        canvas.FillRect(0, 0, canvas.Width, canvas.Height, new Color(10, 16, 44));
+        int middle = canvas.Width / 2, high = canvas.Height;
+        var upper = (X: middle - 124, Y: 26, W: 248, H: 62);
+        var lower = (X: middle - 124, Y: high - 76, W: 248, H: 62);
+        var words = (X: middle - 134, Y: 16, W: 268, H: high - 32);
+        var pixels = _view?.Render();
+        int left = -(canvas.Width - 256) / 2 - Scene.Left, top = -(high - 224) / 2 - Scene.Top;
+        float light = _noView ? 1 : Math.Clamp((_frame - 4) / 24f, 0, 1);
+        canvas.DrawPixels(canvas.Width, high, (x, y) =>
+        {
+            uint c = pixels == null ? 0xFF2C1008 : pixels[(y + top) * Scene.Width + x + left] | 0xFF000000;
+            float part = light;
+            bool Inside((int X, int Y, int W, int H) box) => x >= box.X && x < box.X + box.W && y >= box.Y && y < box.Y + box.H;
+            if (_telling)
+            {
+                part *= Inside(words) ? .28f : .6f;
+            }
+            else if (Inside(upper))
+            {
+                part *= _tower ? .42f : .30f;
+            }
+            else if (Inside(lower))
+            {
+                part *= _tower ? .30f : .42f;
+            }
+            int k = (int)(part * 256);
+            return 0xFF000000 | (c >> 16 & 255) * (uint)k >> 8 << 16 | (c >> 8 & 255) * (uint)k >> 8 << 8 | (c & 255) * (uint)k >> 8;
+        }, 0, 0);
         if (_telling)
         {
-            Write(canvas, "One thing first", middle, 24, Gold);
-            WriteLines(canvas, "There is an adventure in this profile already. Mods and save states are shared by all its files. The tower is best played in a profile of its own: in the launcher, press Install at Hyrule Below and choose A new profile.", middle, 52, 236, White);
-            Write(canvas, "A: climb here anyway", middle, canvas.Height - 52, Gold);
-            Write(canvas, "B: back", middle, canvas.Height - 32, Grey);
+            Write(canvas, "One thing first", middle, 26, Gold);
+            WriteLines(canvas, "There is an adventure in this profile already. Mods and save states are shared by all files of a profile. The tower is best played in one of its own: in the launcher, press Install at Hyrule Below and choose A new profile.", middle, 50, 244, White);
+            Write(canvas, "A: climb here anyway", middle, high - 58, Gold);
+            Write(canvas, "B: back", middle, high - 38, White);
             return;
         }
-        Write(canvas, name + ", where to?", middle, 14, White);
-        Choice(canvas, middle, 44, "Hyrule Below", reason == null ? "Climb the tower" : null, _tower);
-        if (reason != null)
+        Write(canvas, name + ", where to?", middle, 6, White);
+        Frame(canvas, _tower ? upper : lower);
+        Write(canvas, "Hyrule Below", middle, upper.Y + 6, _tower ? Gold : Grey, 2);
+        Write(canvas, "A Link to the Past", middle, lower.Y + 6, _tower ? Grey : Gold, 2);
+        Write(canvas, "The normal adventure", middle, lower.Y + 41, _tower ? Grey : White);
+        if (reason == null)
         {
-            WriteLines(canvas, reason, middle, 80, 236, _tower ? White : Grey);
+            Write(canvas, "Climb the tower", middle, upper.Y + 41, _tower ? White : Grey);
         }
-        Choice(canvas, middle, canvas.Height - 92, "A Link to the Past", "The normal adventure", !_tower);
+        else
+        {
+            WriteLines(canvas, reason, middle, upper.Y + 66, 250, White);
+        }
     }
 
-    private static void Choice(Canvas canvas, int middle, int y, string title, string words, bool chosen)
+    // a golden frame that breathes
+    private void Frame(Canvas canvas, (int X, int Y, int W, int H) box)
     {
-        canvas.FillRect(middle - 126, y - 6, 252, 66, chosen ? new Color(40, 56, 120) : new Color(16, 24, 60));
-        Write(canvas, title, middle, y, chosen ? Gold : Grey, 2);
-        if (words != null)
-        {
-            Write(canvas, words, middle, y + 36, chosen ? White : Grey);
-        }
+        double glow = .75 + .25 * Math.Sin(_frame * .09);
+        var gold = new Color((int)(248 * glow), (int)(208 * glow), (int)(88 * glow));
+        canvas.FillRect(box.X, box.Y, box.W, 2, gold);
+        canvas.FillRect(box.X, box.Y + box.H - 2, box.W, 2, gold);
+        canvas.FillRect(box.X, box.Y, 2, box.H, gold);
+        canvas.FillRect(box.X + box.W - 2, box.Y, 2, box.H, gold);
     }
 }
