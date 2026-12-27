@@ -169,7 +169,7 @@ internal sealed partial class Storey
     }
 
     // could he stand here while the star's squares are so (0: as at first, 1: swapped)?
-    private bool StandIn(int x, int y, int state)
+    public bool StandIn(int x, int y, int state)
     {
         for (int k = 0; k < 4; k++)
         {
@@ -178,7 +178,7 @@ internal sealed partial class Storey
             {
                 return false;
             }
-            bool there = Kind[t] switch { 0 => M[t] == Floor && !Rim.Contains(t), 1 => state == 0, 2 => state == 1, _ => true };
+            bool there = Kind[t] switch { 0 => M[t] == Floor && !Rim.Contains(t), 1 => state != 1, 2 => state != 0, _ => true };   // (2: on a restless floor both are there for a moment)
             if (!there)
             {
                 return false;
@@ -197,7 +197,7 @@ internal sealed partial class Storey
         const int all = N * N, ride = 40;
         var far = new int[all];
         Array.Fill(far, -1);
-        int states = Stars.Count > 0 ? 2 : 1, wide = roomy ? 2 : 1;
+        int states = Restless ? 3 : Stars.Count > 0 ? 2 : 1, wide = roomy ? 2 : 1;
         bool Fits(int x, int y, int state)
         {
             for (int k = 0; k < wide * wide; k++)
@@ -242,6 +242,10 @@ internal sealed partial class Storey
                 int i = x + (k == 0 ? -1 : k == 1 ? 1 : 0), j = y + (k == 2 ? -1 : k == 3 ? 1 : 0);
                 // (the squares swap at the moment his feet come onto the star: it lies on firm ground, so he stands in both)
                 Come(i, j, states == 2 && Star(i, j) && !Star(x, y) ? 1 - state : state, step + 1);
+            }
+            for (int k = 0; k < 3 && states == 3; k++)
+            {
+                Come(x, y, k, step + 6);   // (he waits for the next change)
             }
             foreach (var (a, b) in Ferries)
             {

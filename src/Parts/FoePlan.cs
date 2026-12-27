@@ -48,7 +48,7 @@ internal static class FoePlan
     public static List<PlannedFoe> Make(Storey storey, int floor, ulong seed)
     {
         var plan = new List<PlannedFoe>();
-        if (!HasFoes(floor))
+        if (!HasFoes(floor) || storey is { IsRiddle: true, Trick: Trick.Star })   // (on the riddle's isles is no room for a fight)
         {
             return plan;
         }
@@ -58,6 +58,11 @@ internal static class FoePlan
         // the ones that need the most room first
         foreach (var (kind, elite) in wanted.OrderByDescending(w => w.Kind.Room).ThenByDescending(w => w.Kind.Danger))
         {
+            // where the floor itself is the danger: five at most, and two that fly
+            if (storey.Restless && (plan.Count >= 5 || kind.Gait == FoeGait.Flies && plan.Count(p => (Foe.Of(p.Kind)).Gait == FoeGait.Flies) >= 2))
+            {
+                continue;
+            }
             if (ground.Place(kind, Step(floor), chance) is { } at)
             {
                 plan.Add(new PlannedFoe { Kind = (int)kind.Id, X = at.X * 8, Y = at.Y * 8, Elite = elite });
@@ -186,7 +191,7 @@ internal static class FoePlan
             // on a star's floor squares come and go: nobody starts on one (on brittle stones they may)
             for (int t = 0; t < N * N; t++)
             {
-                if (storey.Kind[t] is not (1 or 2))
+                if (storey.Kind[t] is not (1 or 2) || storey.IsTrap && storey.Kind[t] == 1)   // (or the star is his weapon there)
                 {
                     continue;
                 }
@@ -272,6 +277,10 @@ internal static class FoePlan
             if (kind.Gait == FoeGait.Flies)
             {
                 worth -= hole;                       // they live over the holes
+            }
+            else if (_storey.IsTrap && kind.CanFall)
+            {
+                worth += _storey.Kind[y * N + x] == 1 ? 30 : 0;
             }
             else if (step == 7 && kind.CanFall)
             {

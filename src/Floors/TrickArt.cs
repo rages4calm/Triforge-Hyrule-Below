@@ -31,12 +31,12 @@ internal static partial class TrickArt
         }
         switch (s.Kind[first])
         {
-            case 1 or 2: Swapped(s, px, x, y, s.Kind[first]); break;
+            case 1 or 2: Swapped(s, map, px, x, y); break;
             case 3: Brittle(s, map, px, x, y, 0); break;
         }
     }
 
-    static partial void Swapped(Storey s, uint[] px, int x, int y, byte set);
+    static partial void Swapped(Storey s, byte[] map, uint[] px, int x, int y);
 
     /// The picture on the sign for this trick's riddle: ten lines of ten letters, the inks of GoalsArt. null: the crumbling field's.
     public static string[] IconOf(Trick trick) => trick switch { Trick.Star => s_starIcon, Trick.Cloud => s_cloudIcon, Trick.Edge => s_windIcon, _ => null };
