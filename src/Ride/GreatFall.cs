@@ -146,6 +146,7 @@ internal sealed class GreatFall : Trip
                 sound.PlayEffect(SoundEffect.BigFlap);
                 break;
             case Act.Ride:
+                _camY = _how is Start_.Chickens or Start_.Walked ? Math.Max(_camY, 288) : _camY;   // (where the roof's end left the eye)
                 Tower.Part<Voice>().Hush();
                 sound.PlayMusic(MusicTrack.Shop);   // (the lift's tune)
                 LiftSign.Ring();
