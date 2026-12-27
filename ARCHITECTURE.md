@@ -133,3 +133,6 @@ Begun: `Losing` (the fall; not yet the purse on the floor), `Tour` (star floor a
 
 Empty: `Goals` (all stairs are open, only floor 1's stairs down are shut), `Loot`, `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.
 Empty: `Goals` (all stairs are open), `Loot`, `Captain`, `Garden` (only petals). `Yard.cs`, the courtyard, is a bare field.
+`Loot` is whole for the demo: a chest's content is in `Plan.Loot` as `chest.WHAT` (same order as `Storey.Chests`, then `Storey.Finds`: the great chest and the drop chest; `Whole()` does not ask for those), `Loot.Left(floor)` counts what he has not opened, `Floor.Landing` is where a fall ends (the drop chest's island catches him).
+
+Empty: `Goals` (all stairs are open), `Captain`, `Garden` (only petals), `HeroPage`. `Yard.cs`, the courtyard, is a bare field.

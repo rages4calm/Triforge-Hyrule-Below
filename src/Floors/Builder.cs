@@ -178,6 +178,7 @@ internal sealed class Builder
         room.HoleDestination = Rooms.Of(number - 1);
         Parts.Each("Define", part => part.Define(floor, room));
         var drawn = StoreyDraw.Read(storey, room);
+        _tower.Part<Loot>().Seen(floor, drawn.Tiles);
         bool open = floor.Record.Open;
         return new Job { Floor = floor, Room = room, Picture = Task.Run(() => Picture(storey, drawn, open)) };
     }
