@@ -74,6 +74,16 @@ The order on one staircase: `Leave` → `Drawn` → `Ready` → `Arrive` → `Fr
 
 Saved as JSON in the game file: `Version`, `Rules`, `Name`, `Seed`, `Floor`, `Highest`, `Garden`, `Level`, `Xp`, `Gifts`, `Floors`, `Purse`, `Frames`, `Falls`, `Losses`, `Foes`, `Helped`, `Link`, `Counter` and `Notes`. Keep your own numbers in `Climb.Notes["mypart.what"]` or `floor.Record.Notes["mypart.what"]`: no new property needed.
 
+### Files
+
+`Files` owns everything around a game file; no part does anything there itself.
+
+- A new file asks "Hyrule Below or A Link to the Past?" (`FilePages.cs`, its picture `FileView.cs`). A reason from `Refuse` is shown there. The normal adventure stays exactly the game without the mod.
+- A file of the tower starts straight on `Climb.Floor`, at `floor.Entry`. **`Begin(resumed)` comes while the file loads**, before any room: do not read the game's memory there. A new climb that shall start elsewhere sets `Climb.Floor` in its `Begin` (the opening: 100).
+- It is written at every arrival, with the game's own save, at the title and as the program closes, twice (`saves/mods/HyruleBelow/fileN.json`, `climbN.json`); the higher `Counter` wins. Hearts, rupees, items and everything else in the game's own block come with it by themselves (`Climb.Link`). `Save(climb)` must not read the game's memory: at the title it is empty.
+- A save state, a death or another mod's travel: `End`, then `Begin(true)`, and he stands at his floor's `Entry` again. A loaded state sets `Helped`.
+- The story's step stays 1 in these files, the world he sees is the one after the rain (`WorldStepRule`).
+
 ### Journey
 
 ```csharp

@@ -138,8 +138,7 @@ internal sealed class Scene
     public void Floors(float h, int up, bool all, Func<int, TowerView.Level> levels = null)
     {
         const int near = 6;
-        var own = Tower.Now;
-        levels ??= f => up - f < near ? own[f].Level : own.Known(f) is { HasPicture: true } floor ? floor.Level : null;
+        var tower = Tower.Now;
         var v = View;
         v.Levels.Clear();
         v.Stack.Clear();
@@ -159,7 +158,7 @@ internal sealed class Scene
         for (int f = up; f > 0; f--)
         {
             bool needed = up - f < near;
-            if (needed || (all || Builder.IsSample(f)) && levels(f) != null)
+            if (needed || (all || Builder.IsSample(f)) && (levels != null || tower[f].HasPicture))
             {
                 shown.Add(f);
             }
@@ -168,7 +167,7 @@ internal sealed class Scene
         {
             bool last = i + 1 == shown.Count;
             float at = Down(shown[i]);
-            v.Levels.Add(levels(shown[i]));
+            v.Levels.Add(levels != null ? levels(shown[i]) : tower[shown[i]].Level);
             v.Stack.Add((at - Down(up), ((last ? v.Depth : Down(shown[i + 1])) - at) / (shown[i] - (last ? 0 : shown[i + 1]))));
         }
     }
