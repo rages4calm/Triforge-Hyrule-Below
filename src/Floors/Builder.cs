@@ -242,7 +242,8 @@ internal sealed class Builder
         bool platform = Platform.IsOne(storey);
         bool garden = !platform || open;
         var px = StoreyDraw.Picture(storey, drawn, _world, garden);
-        var level = TowerView.Make(px, storey.M, Enumerable.Range(0, 4096).Where(i => StoreyDraw.Own(storey, i)));
+        var level = TowerView.Make(px, storey.M, StoreyDraw.Ours(storey));
+        level.Bays = storey.Well.Bays;
         if (!platform)
         {
             return new Made(level, drawn, null, null, null);

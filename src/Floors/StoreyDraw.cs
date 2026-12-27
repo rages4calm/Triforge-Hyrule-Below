@@ -131,8 +131,11 @@ internal static class StoreyDraw
         return [Word(0), Word(2), Word(1), Word(3)];
     }
 
-    /// Tiles the view draws instead of the game: the slanted walls' two edges, the ends of a wall's front, a garden, squares that come and go.
-    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Ends.ContainsKey(tile) || s.Lawn.Contains(tile) || s.Loose.Contains(tile) || s.Kind[tile] is Storey.Belt or Storey.Frozen;
+    /// Tiles the view draws instead of the game: the slanted walls' two edges, the ends of a wall's front, the wall beside the stairs, a garden, squares that come and go.
+    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Ends.ContainsKey(tile) || s.Well.Wall.Contains(tile) || s.Lawn.Contains(tile) || s.Loose.Contains(tile) || s.Kind[tile] is Storey.Belt or Storey.Frozen;
+
+    /// All tiles that only the view draws: those, and the stairwells behind the wall.
+    public static IEnumerable<int> Ours(Storey s) => Enumerable.Range(0, 4096).Where(i => Own(s, i) || s.Well.Roof.Contains(i));
 
     /// The tiles the game drew, finished: the pits' rims, and nothing where there is open air.
     public static void Tiles(Storey s, Func<int, ushort> get, Action<int, ushort> set, bool cut = true)
@@ -240,6 +243,7 @@ internal static class StoreyDraw
             Corner(tile, (x, y) => way switch { 0 => x + y > 8, 1 => x < y - 1, 2 => x > y + 1, _ => x + y < 6 }, i => px[i] = grown ? Grass : floor[i]);
         }
         Ends(s, px);
+        s.Well.Paint(px);
         Torches(s, drawn, px);
         foreach (var (x, y) in s.Squares)
         {

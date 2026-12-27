@@ -164,6 +164,7 @@ internal sealed partial class Storey
     public Storey Island(int x, int y, int w, int h) { for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) Set(i, j, Floor); return this; }
 
     public Storey Piece(int family, int id, int x, int y, int size = 0) { Pieces.Add((family, id, x, y, size)); return this; }
+    Stairwell _well; public Stairwell Well => _well ??= new Stairwell(this);   // what is seen behind the stairs (ask when the storey is finished)
     public Storey StairsUp(int x, int wallTop) { Up = (x, wallTop); HasUp = true; return Piece(2, 0x38, x, wallTop); }
     public Storey StairsDown(int x, int wallTop) { Down = (x, wallTop); HasDown = true; return Piece(2, 0x39, x, wallTop); }
 }

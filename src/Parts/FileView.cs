@@ -20,7 +20,12 @@ internal sealed class FileView
         {
             var storey = Storeys.Make(seed, f, looks);
             var drawn = StoreyDraw.Read(storey, StoreyDraw.Define(storey));
-            _levels[f] = Task.Run(() => TowerView.Make(StoreyDraw.Picture(storey, drawn, world, true), storey.M, Enumerable.Range(0, 4096).Where(i => StoreyDraw.Own(storey, i))));
+            _levels[f] = Task.Run(() =>
+            {
+                var level = TowerView.Make(StoreyDraw.Picture(storey, drawn, world, true), storey.M, StoreyDraw.Ours(storey));
+                level.Bays = storey.Well.Bays;
+                return level;
+            });
         }
     }
 
