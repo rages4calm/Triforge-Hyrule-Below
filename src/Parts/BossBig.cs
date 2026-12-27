@@ -88,14 +88,17 @@ internal sealed class BossBig(BossArt art)
             }
             s_spots[(width, height, color)] = px;
         }
-        Lay(floor, px, width, height, (int)MathF.Round(x) - width / 2, (int)MathF.Round(y) - height / 2, seen);
+        Lay(floor, px, width, height, (int)MathF.Round(x) - width / 2, (int)MathF.Round(y) - height / 2, seen, color != Shade);
     }
 
-    /// A picture flat on the floor (left upper corner): what reaches over the edge or a hole is cut off.
-    public static void Lay(Floor floor, uint[] px, int width, int height, int left, int top, int seen)
+    /// A picture flat on the floor (left upper corner): what reaches over the edge or a hole is cut off;
+    /// inside: it stops before the rim (ice and water lie on the stone, a shadow falls on the rim too).
+    public static void Lay(Floor floor, uint[] px, int width, int height, int left, int top, int seen, bool inside = false)
     {
         var map = floor.Storey.M;
-        bool On(int x, int y) => (uint)x < 512 && (uint)y < 512 && map[(y >> 3) * 64 + (x >> 3)] == Storey.Floor;
+        bool Stone(int x, int y) => (uint)x < 512 && (uint)y < 512 && map[(y >> 3) * 64 + (x >> 3)] == Storey.Floor;
+        bool Open(int x, int y) => (uint)x < 512 && (uint)y < 512 && map[(y >> 3) * 64 + (x >> 3)] is Storey.Air or Storey.Pit;
+        bool On(int x, int y) => Stone(x, y) && !(inside && (Open(x, y + 8) || Open(x - 6, y) || Open(x + 6, y)));
         bool whole = true;
         for (int y = top; whole && y < top + height + 7; y += 8)
         {

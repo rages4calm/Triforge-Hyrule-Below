@@ -219,7 +219,7 @@ internal sealed partial class KholdstareFight
         {
             int left = Lasts - place.Age, seen = Math.Min(170, place.Age * 24);
             // (before it melts it gets thin)
-            BossBig.Lay(floor, place.Px, Sheet, Sheet, place.X - Sheet / 2, place.Y - Sheet / 2, left < 90 ? seen * (left + 20) / 110 : seen);
+            BossBig.Lay(floor, place.Px, Sheet, Sheet, place.X - Sheet / 2, place.Y - Sheet / 2, left < 90 ? seen * (left + 20) / 110 : seen, true);
         }
         foreach (var fall in _falls)
         {
