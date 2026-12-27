@@ -225,7 +225,7 @@ internal sealed class Foes : Part
     }
 
     /// Nothing carries here: a hole or the open air (room pixels).
-    public static bool IsOpen(Floor floor, int x, int y) => floor.Storey.At(x >> 3, y >> 3) is Storey.Air or Storey.Pit;
+    public static bool IsOpen(Floor floor, int x, int y) => floor.Storey.At(x >> 3, y >> 3) is Storey.Air or Storey.Pit && !Ferry.Carries(x, y);
 
     // how each one looks, for the way down
     private void Remember()

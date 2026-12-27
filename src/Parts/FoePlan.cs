@@ -80,7 +80,7 @@ internal static class FoePlan
         float limit = mildest + (worst - mildest) * s_danger[step - 1] + 0.5f;
 
         // the first kind is a small one or a flyer: it fills the floor; the others are what makes it hard
-        var small = fighters.Where(k => k.Role is FoeRole.Small or FoeRole.Flyer && k.Danger <= limit).ToList();
+        var small = fighters.Where(k => k.Role is FoeRole.Small or FoeRole.Flyer && k.Danger <= limit && !(k.Role == FoeRole.Flyer && storey is { IsRiddle: true, Lights.Count: > 0 })).ToList();   // (no flyers where he has to find his way by cloud)
         var hard = fighters.Where(k => k.Role is FoeRole.Soldier or FoeRole.Shooter or FoeRole.Big && k.Danger <= limit).ToList();
         var chosen = new List<FoeKind>();
         if (small.Count > 0)

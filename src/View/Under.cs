@@ -20,7 +20,7 @@ internal sealed partial class TowerView
             for (int y = ya; y < yb; y++) for (int x = xa; x < xb; x++)
             {
                 int u = (int)((x + .5f - x0) * q), v = (int)((y + .5f - y0) * q); if ((uint)u >= t.W || (uint)v >= t.H) continue; uint c = t.Px[v * t.W + u]; if (c >> 24 == 0) continue; float rx = x + _left + .5f - 128, ry = y + _top + .5f - 112 - Vp;
-                if (l0 != null && (!Moving || t.Behind) && t.Z > .5f && (Solid(l0, rx, ry, 0) || t.Z > Slab && Solid(l0, rx, ry, Slab))) continue; c = t.Dim > 0 ? LandView.Mix(c, t.Color, t.Dim) | 0xff000000 : c; _px[y * _w + x] = t.Seen < 256 ? LandView.Mix(_px[y * _w + x], c, t.Seen) | 0xff000000 : c;
+                if (l0 != null && (!Moving || t.Behind) && t.Z > .5f && (Solid(l0, rx, ry, 0) || t.Z > Slab && Solid(l0, rx, ry, Slab))) continue; c = t.Dim > 0 ? LandView.Mix(c, t.Color, t.Dim) | 0xff000000 : c; if (l0 is { Mist: > 0 } && t.Z > .5f) c = Misted(c, rx, ry, l0.Mist * (Moving ? Fade : 1)); _px[y * _w + x] = t.Seen < 256 ? LandView.Mix(_px[y * _w + x], c, t.Seen) | 0xff000000 : c;
             }
         }
         bool Solid(Level l, float rx, float ry, float z) { float k = 1 + z / F; int fx = (int)MathF.Floor(CamX + rx * k), fy = (int)MathF.Floor(CamY + Vp + ry * k); return Foot(l, fx, fy) == 1; }

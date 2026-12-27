@@ -114,7 +114,11 @@ internal sealed class Duel : Part
             return;
         }
         bool all = !Lab.Has("PLAY") || floor.Plan.Goal is Goal.Foes or Goal.Captain or Goal.Boss || Tower.Frame - _since < 1500;   // (then he leaves them alone)
-        if (all && !(Lab.Has("PLAY") && floor.Record.Open && Tower.Frame - _since > 2400) && Aim(floor) is { } aim)
+        if (Lab.Has("PLAY") && Guides.OnACloud(floor) is { } sails)
+        {
+            Robot.Keys = sails;
+        }
+        else if (all && !(Lab.Has("PLAY") && floor.Record.Open && Tower.Frame - _since > 2400) && Aim(floor) is { } aim)
         {
             Robot.Keys = Hunt(floor, aim.X, aim.Y, aim.Wait);
         }
