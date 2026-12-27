@@ -43,7 +43,7 @@ internal sealed class GoalSetup
         return rng.Of(all.Where(g => g != before).ToArray());
     }
 
-    public static GoalSetup Make(Floor floor, Floor below, ref Goal goal, int riddle)
+    public static GoalSetup Make(Floor floor, Storey below, ref Goal goal, int riddle)
     {
         var s = floor.Storey;
         var r = floor.Random("goals");
@@ -69,12 +69,12 @@ internal sealed class GoalSetup
             for (int k = 0; k < 3; k++)
             {
                 int what = (first + k) % 3;
-                if (what == 0 && m.Lights(s, below.Storey, far, r))
+                if (what == 0 && m.Lights(s, below, far, r))
                 {
                     goal = Goal.Lamps;
                     return m;
                 }
-                if (what == 1 && m.Drop(s, below.Storey, far, r))
+                if (what == 1 && m.Drop(s, below, far, r))
                 {
                     goal = Goal.Switch;
                     return m;

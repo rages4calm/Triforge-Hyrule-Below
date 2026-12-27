@@ -129,7 +129,7 @@ internal sealed class Builder
             var floor = _tower.Known(f);
             if (floor == null)
             {
-                if (!_tower.Plans.IsReady(f))
+                if (!_tower.Plans.IsReady(f) || f > 0 && !_tower.Plans.IsReady(f - 1))
                 {
                     continue;   // (it is still being thought out)
                 }

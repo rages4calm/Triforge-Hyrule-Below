@@ -308,9 +308,42 @@ internal static partial class TrickPlan
             2 => Trick.Star,
             3 => Trick.Cloud,
             4 => Trick.Edge,
-            >= 5 => (Trick)(1 + (new Rng(seed, block, Rng.Purpose("tricks")).Below(4) + step) % 4),   // (until these blocks have their own)
+            >= 5 => Order(seed, block)[step],
             _ => Trick.None,
         };
+    }
+
+    /// The last blocks mix the four: each of them on two floors, never the same twice running, and the riddle on the 6th is
+    /// another one in each block.
+    private static Trick[] Order(ulong seed, int block)
+    {
+        var riddles = Shuffled(new Rng(seed, 5, Rng.Purpose("riddles")), [1, 2, 3, 4]);
+        var r = new Rng(seed, block, Rng.Purpose("tricks"));
+        int riddle = riddles[(block - 5) % 4];
+        int[] steps = [1, 2, 3, 5, 6, 7, 8, 9];
+        while (true)
+        {
+            var all = Shuffled(r, [1, 1, 2, 2, 3, 3, 4, 4]);
+            if (all[4] == riddle && Enumerable.Range(1, 7).All(k => all[k] != all[k - 1]))
+            {
+                var order = new Trick[11];
+                for (int k = 0; k < 8; k++)
+                {
+                    order[steps[k]] = (Trick)all[k];
+                }
+                return order;
+            }
+        }
+    }
+
+    private static int[] Shuffled(Rng r, int[] of)
+    {
+        for (int k = of.Length - 1; k > 0; k--)
+        {
+            int other = r.Below(k + 1);
+            (of[k], of[other]) = (of[other], of[k]);
+        }
+        return of;
     }
 
     /// A storey of the trick's own for this floor (its riddle on the 6th, a showpiece); null: one of the ordinary plans.

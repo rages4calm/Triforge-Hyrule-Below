@@ -86,7 +86,7 @@ internal sealed class Tower
             }
             if (_floors[number] == null)
             {
-                var storey = number == 0 ? Yard.Make() : Plans[number];
+                var storey = StoreyOf(number);
                 var floor = _floors[number] = new Floor(this, number, storey);
                 Parts.Each("Plan", part => part.Plan(floor));
             }
@@ -121,6 +121,9 @@ internal sealed class Tower
             Part<Voice>()?.Announce(text);
         }
     }
+
+    /// The plan of a floor, without the floor itself.
+    internal Storey StoreyOf(int number) => number == 0 ? Yard.Make() : Plans[number];
 
     // ---- a climb begins and ends
 

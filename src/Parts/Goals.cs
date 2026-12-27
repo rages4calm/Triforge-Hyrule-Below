@@ -73,7 +73,7 @@ internal sealed class Goals : Part
         }
         if (floor.Kind == FloorKind.Rooms && goal != Goal.Open)
         {
-            var setup = GoalSetup.Make(floor, Tower[floor.Number - 1], ref goal, Riddle);
+            var setup = GoalSetup.Make(floor, Tower.StoreyOf(floor.Number - 1), ref goal, Riddle);
             _setups.Add(floor, setup);
             var taken = setup.Lamps.Concat(setup.Plates).ToList();
             if (setup.Block is { } block)
