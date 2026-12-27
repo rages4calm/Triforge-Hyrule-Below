@@ -33,6 +33,7 @@ internal static partial class Guides
         }
         var (lx, ly) = floor.LinkAt;
         int sx = (lx + 4) / 8, sy = (ly + 12) / 8;
+        var block = Tower.Now.Part<Goals>().BlockPlace;
         int[] back = new int[2 * n], cost = new int[2 * n];
         Array.Fill(back, -1);
         Array.Fill(cost, int.MaxValue);
@@ -42,7 +43,7 @@ internal static partial class Guides
         void Come(int x, int y, int state, int from)
         {
             int node = state * n + y * 64 + x;
-            if (x is < 1 or > 61 || y is < 1 or > 61 || !s.StandIn(x, y, state))
+            if (x is < 1 or > 61 || y is < 1 or > 61 || !s.StandIn(x, y, state) || from >= 0 && block is { } b && Math.Abs(b.X / 8 - x) < 2 && Math.Abs(b.Y / 8 - y) < 2)
             {
                 return;
             }

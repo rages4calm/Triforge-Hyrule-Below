@@ -130,6 +130,10 @@ internal sealed class Duel : Part
         else if (Lab.Has("PLAY") && Task(floor) is { } keys)
         {
             Robot.Keys = keys;
+            if (Lab.Has("TELL") && Tower.Frame % 120 == 0)
+            {
+                Tower.Say($"TASK {floor.Plan.Goal}: keys {keys}, he is at {floor.LinkAt}, block {goals_()?.BlockPlace}, target {goals_()?.SetupOf(floor)?.Target}");
+            }
         }
         else if (Lab.Text("CLIMB") == "1" || Lab.Has("PLAY"))
         {
@@ -150,6 +154,7 @@ internal sealed class Duel : Part
 
     // HB_PLAY=1: he plays like a person: beats the foes, then does what opens the stairs, takes a card, walks up
     private int _stay, _second;
+    private static Goals goals_() => Tower.Part<Goals>();
 
     private int? Task(Floor floor)
     {
