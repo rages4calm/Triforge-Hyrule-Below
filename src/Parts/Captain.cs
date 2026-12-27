@@ -54,6 +54,7 @@ internal sealed class Captain : Part
         public int PushFor;
         public int Over;
         public bool Recoils;
+        public bool Answers;            // struck: as soon as he stands again he whirls his ball
         public ModImage Picture;        // how he looked when he went over the edge
         public int RimX, RimY;          // the last place that carried him
         public int OutX, OutY;          // from there to where he hangs: -1, 0, 1
@@ -61,6 +62,7 @@ internal sealed class Captain : Part
     }
 
     private const int HangsFor = 120, ClimbsFor = 22, ForTheClimb = 3;
+    private const int Whirls = 2;   // the engine's state of the iron-ball soldier: the ball flies around him, then at Link
 
     private readonly List<Body> _bodies = new();
     private Rank _rank;
@@ -239,6 +241,13 @@ internal sealed class Captain : Part
             (body.PushX, body.PushY) = (x * far / 9f, y * far / 9f);
         }
         body.Recoils = foe.RecoilTimer > 0;
+        if (body.Answers && !body.Recoils)
+        {
+            // cut and step back: whoever stays gets the ball
+            body.Answers = false;
+            foe.AiState = Whirls;
+            foe.Timer = 36;
+        }
         foe.RecoilX = foe.RecoilY = 0;
         int footX = foe.X - floor.ToWorldX(0), footY = foe.Y - floor.ToWorldY(0);
         if (floor.Stand(footX, footY))
@@ -306,7 +315,13 @@ internal sealed class Captain : Part
         float deep = 10 * Math.Min(1, body.Age / 8f);
         bool slips = body.Age % 40 is > 26 and < 32;
         int x = body.RimX + body.OutX * 15, y = body.RimY + body.OutY * 15 + (slips ? 2 : 0);
-        ShowBelow(body.Picture, x, y, deep + (slips ? 2 : 0));
+        // his legs kick; and he says so
+        int kick = body.Age / 4 % 4 is 0 ? 1 : body.Age / 4 % 4 is 2 ? -1 : 0;
+        ShowBelow(body.Picture, x + (body.OutX == 0 ? kick : 0), y + (body.OutX == 0 ? 0 : kick), deep + (slips ? 2 : 0));
+        if (body.Age is 12 or 70)
+        {
+            Tower.Part<Numbers>().Show("HELP!", Numbers.White, floor.ToWorldX(x + 8), floor.ToWorldY(y - 6));
+        }
         ShowHands(floor, body);
         if (Struck(floor, x, y))
         {
@@ -361,6 +376,7 @@ internal sealed class Captain : Part
             Now(body, Doing.Fights);
             Put(floor, body, body.BackX, body.BackY);
             Game.Sound.PlayEffect(SoundEffect.Land);
+            Tower.Part<Numbers>().Show("HA!", Numbers.Gold, floor.ToWorldX(body.BackX + 8), floor.ToWorldY(body.BackY - 8));
         }
     }
 
@@ -377,9 +393,9 @@ internal sealed class Captain : Part
     // two gloves on the rim
     private static void ShowHands(Floor floor, Body body)
     {
-        const uint dark = 0xff181018, skin = 0xff70b0f8;   // 0xAABBGGRR
+        const uint dark = 0xff181018, skin = 0xff98d0ff;   // 0xAABBGGRR
         s_hand ??= new ModImage(5, 4, [0, dark, dark, dark, 0, dark, skin, skin, skin, dark, dark, skin, skin, skin, dark, 0, dark, dark, dark, 0]);
-        int x = body.RimX + 6 + body.OutX * 7, y = body.RimY + 7 + body.OutY * 7;
+        int x = body.RimX + 6 + body.OutX * 7 - Math.Sign(body.OutX), y = body.RimY + 6 + body.OutY * 7 - Math.Sign(body.OutY);
         for (int side = -1; side < 2; side += 2)
         {
             Game.Graphics.DrawWorld(s_hand, 0, floor.ToWorldX(x + (body.OutX == 0 ? side * 6 : 0)), floor.ToWorldY(y + (body.OutX == 0 ? 0 : side * 6)));
@@ -394,7 +410,16 @@ internal sealed class Captain : Part
         {
             return;
         }
+        bool ball = _rank.Id == SpriteId.BallAndChainTrooper;
+        if (ball && (body.Answers || foe.AiState == Whirls) && Blows.Of(blow) != Stroke.Bomb)
+        {
+            // the ball around him turns every blade
+            blow.Cancel = true;
+            Game.Sound.PlayEffect(SoundEffect.Clank);
+            return;
+        }
         int whole = Blows.Whole(blow);
+        body.Answers = ball && whole > 0;
         foe.Health = 200;
         blow.Amount = whole > 0 ? 1 : 0;
         if (Blows.Of(blow) is Stroke.Spin or Stroke.Dash or Stroke.Hammer or Stroke.Bomb)
@@ -446,6 +471,7 @@ internal sealed class Captain : Part
         Now(body, Doing.Gone);
         Game.Sound.PlayEffect(SoundEffect.Fall);
         Tower.Part<Foes>().ShowFall(body.Picture, floor.Number - 1, x, y, 12);
+        Tower.Part<Numbers>().Show("AAAAH", Numbers.White, floor.ToWorldX(x + 8), floor.ToWorldY(y - 6));
         _floor.Record.Wounds = Math.Max(_floor.Record.Wounds, _bodies.Exists(b => b.Doing != Doing.Gone) ? _rank.Blows / _rank.Count : _rank.Blows);
         Tower.Say($"floor {floor.Number}: {_rank.Name} lets go");
         Won(floor);
