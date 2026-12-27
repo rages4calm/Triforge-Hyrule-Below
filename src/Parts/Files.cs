@@ -235,7 +235,7 @@ internal sealed class Files : Part
         {
             if (Tower.Begin(climb, climb.Counter > 0, true))
             {
-                Aim(Tower[climb.Floor]);
+                Aim(Tower.Bound.Value);
                 return;
             }
         }
@@ -247,10 +247,10 @@ internal sealed class Files : Part
     }
 
     // The game itself puts him there: a file that loads goes to its starting point, and ours leads into the tower.
-    private void Aim(Floor floor)
+    private void Aim((Floor Floor, int X, int Y) to)
     {
-        Point("kEntranceData_", _entrance, floor);
-        Point("kStartingPoint_", _start, floor);
+        Point("kEntranceData_", _entrance, to.Floor, (to.X, to.Y));
+        Point("kStartingPoint_", _start, to.Floor, (to.X, to.Y));
         var m = Game.Memory;
         m.which_starting_point = (byte)_start;
         m.death_var4 = 1;       // by the starting point, not by the last door
@@ -259,10 +259,9 @@ internal sealed class Files : Part
     }
 
     // One row of the game's own tables, for a room with the whole of it as the camera's bounds.
-    private static void Point(string table, int row, Floor floor)
+    private static void Point(string table, int row, Floor floor, (int X, int Y) place)
     {
         int room = (int)floor.Room;
-        var place = floor.Entry;
         int left = (room & 15) * 512, top = (room >> 4 & 0x7F) * 512;                          // where the room is, in the world's pixels
         int cameraX = Math.Clamp(place.X - 128, 0, 256), cameraY = Math.Clamp(place.Y - 112, 0, 272);
         int right = place.X >= 256 ? 1 : 0, lower = place.Y >= 256 ? 1 : 0;                    // the quarter he is in

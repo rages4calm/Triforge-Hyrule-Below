@@ -151,20 +151,22 @@ internal sealed class Tower
         Listen();
         Parts.Each("Begin", part => part.Begin(resumed));
         // a new climb begins with the opening
-        if (!resumed && climb.Floor == 0 && Part<Opening>().Play())
+        if (resumed || climb.Floor != 0 || !Part<Opening>().Play())
         {
-            return true;
+            var floor = this[climb.Floor];
+            Go(climb.Floor, floor.Entry.X, floor.Entry.Y);
         }
-        var floor = this[climb.Floor];
-        Go(climb.Floor, floor.Entry.X, floor.Entry.Y);
         if (loading)
         {
-            Builder.Finish(floor, true);
-            Builder.Around(floor.Number);
-            _goingFor = 1;   // (he is on the way already)
+            Builder.Finish(_going.Value.Floor, true);
+            Builder.Around(_going.Value.Floor.Number);
+            _goingFor = 1;   // (the file that loads brings him there: see Files.Aim)
         }
         return true;
     }
+
+    /// Where he is going without a ride: right after Begin the place where the climb begins or goes on.
+    public (Floor Floor, int X, int Y)? Bound => _going;
 
     /// The climb is over, by whatever way: everything is as it was before Begin. It does not move Link: take him out
     /// first (or show the title). Called by itself when he is seen anywhere else, at the title and at a reset.
