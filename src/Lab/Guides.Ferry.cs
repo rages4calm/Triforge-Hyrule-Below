@@ -169,6 +169,11 @@ internal static partial class Guides
                 return Tower.Now.Frame % 24 < 2 ? place.Key : Tower.Now.Frame % 24 < 5 ? (int)Buttons.B : 0;   // (pushing on he slides round the post)
             }
         }
-        return walk([.. places.Select(p => (p.X, p.Y)).Where(p => Part(floor, p.X, p.Y) == here)]);
+        int going = walk([.. places.Select(p => (p.X, p.Y)).Where(p => Part(floor, p.X, p.Y) == here)]);
+        if (Lab.Has("TELL") && Tower.Now.Frame % 120 == 0)
+        {
+            Tower.Say($"CLOUD to the bell: keys {going}, piece {here}, places {string.Join(" ", places.Select(p => $"{p.X},{p.Y}:{Part(floor, p.X, p.Y)}"))}");
+        }
+        return going;
     }
 }

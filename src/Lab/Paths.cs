@@ -12,6 +12,10 @@ internal static class Paths
         var ways = new int[4096];
         Array.Fill(ways, -1);
         var ball = InTheWay ?? Tower.Now.Part<Wind>()?.BallCell;
+        if (ball == null && Tower.Now.Part<Goals>()?.BlockPlace is { } block)
+        {
+            ball = ((int)block.X / 8, (int)block.Y / 8);
+        }
         var open = new PriorityQueue<int, int>();
         foreach (var (x, y) in goals)
         {

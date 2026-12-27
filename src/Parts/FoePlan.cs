@@ -254,6 +254,10 @@ internal static class FoePlan
             {
                 return false;
             }
+            if (kind.Role == FoeRole.Trap && kind.Moves && ReachesBrittle(x, y))
+            {
+                return false;   // (he cannot wait on stones that fall, so nothing may push him about there)
+            }
             int apart = kind.Room >= 5 ? 9 : closer > 0 || kind.Role is FoeRole.Small or FoeRole.Flyer ? 4 : 6;
             foreach (var (tx, ty) in _taken)
             {
@@ -299,6 +303,21 @@ internal static class FoePlan
                 worth += Math.Min(_way[y * N + x], 40) * 0.1f;
             }
             return worth;
+        }
+
+        // brittle stones close by, or further off in one line with it: along that it comes for him
+        private bool ReachesBrittle(int x, int y)
+        {
+            const int near = 8, far = 16;
+            for (int t = 0; t < N * N; t++)
+            {
+                int dx = Math.Abs((t & 63) - x), dy = Math.Abs((t >> 6) - y);
+                if (_storey.Kind[t] == 3 && (dx <= near && dy <= near || dx <= far && dy <= 2 || dy <= far && dx <= 2))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private bool Stand(int x, int y) => (uint)x < N && (uint)y < N && _stand[y * N + x];
