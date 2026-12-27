@@ -255,6 +255,8 @@ internal sealed class Switches : Part
 
     // ---- how long our part of a frame takes
 
+    private double _part;
+
     private void Measure()
     {
         if (!Tower.Climbing)
@@ -264,6 +266,12 @@ internal sealed class Switches : Part
         double ms = _watch.Elapsed.TotalMilliseconds;
         _measured++;
         _sum += ms;
+        _part += ms;
+        if (Lab.Has("MEAN") && Tower.Frame % 120 == 0)
+        {
+            Tower.Say($"MEAN {Tower.Frame}: {_part / 120:F1} ms a frame{(Tower.Riding ? $", riding at {Tower.Height:F1}" : "")}");
+            _part = 0;
+        }
         if (Tower.Frame > 90 && ms > 30)
         {
             var pauses = GC.GetGCMemoryInfo(GCKind.Any).PauseDurations;
