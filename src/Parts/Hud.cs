@@ -97,7 +97,7 @@ internal sealed class Hud : Part
                 life += foe.Health;
             }
         }
-        if (first != null)
+        if (first != null && !Tower.Part<Boss>().IsDying)
         {
             _bossMost = Math.Max(_bossMost, life);
             Foe(first.Name, life, _bossMost);
