@@ -114,7 +114,7 @@ internal sealed class LastMorning : Part
         }
         _held = (Tower.Held & Buttons.A) != 0 ? _held + 1 : 0;
         var (x, y) = floor.LinkAt;
-        _calm += _hitAt < 0 ? 1 : 0;
+        _calm += _hitAt < 0 && y > 216 ? 1 : 0;   // (in the hall nobody can push him down)
         if ((Tower.Pressed & Buttons.Start) != 0 || _held > 24)
         {
             Leave(GreatFall.Start_.Skipped);

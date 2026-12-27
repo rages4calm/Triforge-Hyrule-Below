@@ -15,11 +15,11 @@ internal sealed class LastTest : Part
     private string _act = "";
     private (int X, int Y) _goal;
 
-    public override void Arrive(Floor floor, Way way)
+    public override void Begin(bool resumed)
     {
-        if (Lab.Has("LAST") && floor.Number == 100 && !Tower.Stage)
+        if (Lab.Has("LAST") && !resumed)
         {
-            floor.Record.Wounds = Math.Max(floor.Record.Wounds, Lab.Number("LAST", 0));
+            Tower.Climb.Of(100).Wounds = Lab.Number("LAST", 0);
         }
     }
 

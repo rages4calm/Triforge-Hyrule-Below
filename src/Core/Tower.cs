@@ -399,9 +399,9 @@ internal sealed class Tower
             Parts.Frame(Here);
         }
         Parts.Always();
-        if (!Climbing)
+        if (!Climbing || Shown == null)
         {
-            return;   // (a part has ended it)
+            return;   // (a part has ended it, or begun another one)
         }
         Scene.Render();
         Trip?.Paint(Scene);
