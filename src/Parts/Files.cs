@@ -277,6 +277,7 @@ internal sealed class Files : Part
         Put("quadrant1", 1, 0x22);
         Put("quadrant2", 1, right << 4 | lower * 2);
         Put("startingBg", 1, 0);
+        Put("blockset", 1, Game.Data.Assets.Get("kEntranceData_blockset")[9]);   // the walls' graphics the engine draws room pictures with
         Put("doorwayOrientation", 1, 0);
         Put("doorSettings", 2, 0);
         Put("musicTrack", 1, 0xFF);   // no song: the part for the tunes begins with its own
