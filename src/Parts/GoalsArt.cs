@@ -130,14 +130,14 @@ internal static class GoalsArt
         [Goal.Key] = ["  ####    ", " #yyyo#   ", " #y##o#   ", " #y##o####", " #yooyyyyy", "  ######y#", "     #oo# ", "      ##  ", "          ", "          "],
         [Goal.Captain] = ["  ##  ##  ", " #yy##yy# ", "#ywyyyyoo#", "#yyyyyyoo#", " #dddddd# ", " #dr##rd# ", " #dddddd# ", "  #d##d#  ", "   ####   ", "          "],
         [Goal.Boss] = ["#   ##   #", "#o #yy# o#", "#yo#yy#oy#", "#yyyyyyyo#", "#yryyyyro#", "#yyyyyyoo#", " ######## ", "#ww#ww#ww#", " #  ##  # ", "          "],
-        // (a cracked stone and two feet: the crumbling field. The other tricks have their own, see TrickIcon)
+        // (a cracked stone and two feet: the crumbling field. The other tricks have their own, see TrickArt.IconOf)
         [Goal.Trick] = ["  ##  ##  ", " #ww##ww# ", " #ww##ww# ", "  ##  ##  ", " ######## ", "#lllkllmm#", "#llkllmmd#", "#lklmkmmd#", "#mmddkddd#", " ######## "],
     };
     private static readonly string[] s_blockIcon = ["          ", " ######## ", " #wwwwwm# ", " #wllldm# ", " #wldddm# ", " #mmmmmd# ", " ######## ", "    ww    ", "  wwwwww  ", "   wwww   "];
     private static readonly string[] s_echoIcon = ["  ####    ", " #vvvv#ww ", " #v##v#ww#", " #vvvv#www", "  #vv##ww ", " #vvvv#ww ", "  ####    ", " ######## ", " #yyyyyo# ", " ######## "];
 
     /// The sign at the wall: what to do as a picture, and a light for each thing to be done. gems: the lights' own colours.
-    public static Pic Sign(Goal goal, bool block, bool echo, int count, int done, bool gems)
+    public static Pic Sign(Goal goal, Trick trick, bool block, bool echo, int count, int done, bool gems)
     {
         const int w = 28, h = 18;
         var px = new uint[w * h];
@@ -149,7 +149,7 @@ internal static class GoalsArt
                 px[y * w + x] = corner ? 0 : x is 0 or w - 1 || y is 0 or h - 1 ? s_ink['#'] : y == 1 || x == 1 ? s_ink['l'] : y == h - 2 || x == w - 2 ? s_ink['b'] : x is 2 or w - 3 || y is 2 or h - 3 ? s_ink['B'] : s_ink['d'];
             }
         }
-        var icon = Of(echo ? s_echoIcon : block ? s_blockIcon : s_icons[goal]);
+        var icon = Of(echo ? s_echoIcon : block ? s_blockIcon : goal == Goal.Trick && TrickArt.IconOf(trick) is { } own ? own : s_icons[goal]);
         for (int i = 0; i < 100; i++)
         {
             if (icon.Px[i] != 0)

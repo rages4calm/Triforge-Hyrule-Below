@@ -648,7 +648,7 @@ internal sealed class Goals : Part
             var of = (floor.Number, count, done);
             if (_sign == null || _signOf != of)
             {
-                _sign = GoalsArt.Sign(goal, setup?.Block != null, setup?.Echo == true, count, done, false);
+                _sign = GoalsArt.Sign(goal, floor.Storey.Trick, setup?.Block != null, setup?.Echo == true, count, done, false);
                 _signOf = of;
             }
             Put(_sign, SignX(s), s.Up.Y * 8 + 7);

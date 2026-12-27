@@ -38,6 +38,9 @@ internal static partial class TrickArt
 
     static partial void Swapped(Storey s, uint[] px, int x, int y, byte set);
 
+    /// The picture on the sign for this trick's riddle: ten lines of ten letters, the inks of GoalsArt. null: the crumbling field's.
+    public static string[] IconOf(Trick trick) => trick switch { Trick.Star => s_starIcon, Trick.Cloud => s_cloudIcon, Trick.Edge => s_windIcon, _ => null };
+
     // ---- brittle stones (block 2)
 
     /// A stone that will not hold: a slab of its own in the floor's colour, one edge in the light and one in the shade,

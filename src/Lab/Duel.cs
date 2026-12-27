@@ -236,10 +236,13 @@ internal sealed class Duel : Part
         {
             return null;
         }
-        if (best.GameType == SpriteId.Moldorm)
+        if (Tower.Part<Boss>().Fight is { } fight && best.Kind == ActorKind.Boss)
         {
-            var (tx, ty) = Boss.PartOf(floor, best, 48);
-            return (tx + 8, ty + 8, false);
+            if (fight.Target(floor) is { } target)
+            {
+                return (target.X, target.Y, false);
+            }
+            return fight.Dangers(floor).Select(d => ((int, int, bool)?)(d.X, d.Y, true)).FirstOrDefault() ?? (best.X - floor.ToWorldX(0) + 8, best.Y - floor.ToWorldY(0) + 8, true);
         }
         var box = best.HitBox;
         int x = box.Width > 0 ? box.X + box.Width / 2 : best.X + 8, y = box.Width > 0 ? box.Y + box.Height / 2 : best.Y + 8;
@@ -256,13 +259,15 @@ internal sealed class Duel : Part
         bool side = Math.Abs(dx) > Math.Abs(dy);
         int far = side ? Math.Abs(dx) : Math.Abs(dy), off = side ? dy : dx, face = side ? dx > 0 ? Right : Left : dy > 0 ? Down : Up;
         // a boss's head comes at him: across, out of its way
-        if (Lab.Text("DUEL") == "1" && Game.Actors.Sprites.FirstOrDefault(s => s.Exists && s.Kind == ActorKind.Boss && s.IsAlive) is { } boss)
+        if (Lab.Text("DUEL") == "1" && Tower.Part<Boss>().Fight is { } fight)
         {
-            var (hx, hy) = Boss.PartOf(floor, boss, 0);
-            int ax = lx - hx - 8, ay = ly - hy - 8;
-            if (ax * ax + ay * ay < 46 * 46 && !(far < 31 && Math.Abs(off) < 13))
+            foreach (var (hx, hy, near) in fight.Dangers(floor))
             {
-                return Away(floor, hx + 8, hy + 8);
+                int ax = lx - hx, ay = ly - hy;
+                if (ax * ax + ay * ay < near * near && !(far < 31 && Math.Abs(off) < 13))
+                {
+                    return Away(floor, hx, hy);
+                }
             }
         }
         if (wait && dx * dx + dy * dy < 84 * 84)

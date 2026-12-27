@@ -2,35 +2,18 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The big bosses of the 10th floors. They count whole blows and keep them in the floor's record. Every second blow a
+/// The big bosses of the 10th floors; what each does in his own way is a BossFight. They count whole blows and keep them in the floor's record. Every second blow a
 /// piece of the platform's rim breaks away: it cracks first, never falls under Link or the boss, and what is left always
 /// hangs together. Whoever falls off comes back to a wounded boss and a whole platform. After the last blow the squares
 /// come back, and the garden grows from where he fell.
 internal sealed class Boss : Part
 {
-    /// One boss: which floor, who, how many blows in all, where he is put (16-pixel steps, as the game's rooms have it).
-    private sealed class Rank
-    {
-        public int Floor;
-        public string Name;
-        public SpriteId Id;
-        public int Blows;
-        public (int X, int Y, int Subtype)[] Places = [];
-
-        /// The game's room whose graphics he needs.
-        public int Room;
-    }
-
-    private static readonly Rank[] s_ranks =
-    [
-        // (Armos Knights in 1.0)
-        new() { Floor = 10, Name = "Moldorm", Id = SpriteId.Moldorm, Blows = 8, Room = 7, Places = [(16, 21, 0)] },
-    ];
+    // (a floor's own first; Moldorm stands in for the ones that are missing)
+    private static readonly BossFight[] s_fights = [new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight()];
 
     private const int Rim = 32;                                               // one square
     private const int Left = 96, Top = 208, Columns = 10, Rows = 8;           // the platform of a roof, in squares
     private const int CracksFor = 56;                                         // so long it warns
-    private const int Fast = 2;                                               // so many blows before the end he gets angry
 
     private sealed class Crack { public int X, Y, Age, Waited; }
 
@@ -39,31 +22,23 @@ internal sealed class Boss : Part
     private StoreyDraw.Drawn _drawn;
     private int _missing;                                                     // so many squares when the ring was drawn
     private readonly Random _dice = new();
-    private Rank _rank;
+    private BossFight _fight;
+    private int _blows;                                                       // so many he takes on this floor
     private Floor _floor;
-    private bool _angry;
-    private (int X, int Y) _last;
-    private int _still;
 
     /// His end has begun: no blow counts any more.
     public bool IsDying { get; private set; }
 
     /// He lives and Link is on his floor: for the tune, the bar on the screen.
-    public bool IsFighting => _rank != null && !_floor.Record.Open && Tower.Here == _floor;
+    public bool IsFighting => _fight != null && !_floor.Record.Open && Tower.Here == _floor;
+
+    /// The boss of the floor he is on, while he lives.
+    public BossFight Fight => IsFighting ? _fight : null;
 
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
-    public (string Name, float Left)? Bar => IsFighting ? (_rank.Name, 1 - _floor.Record.Wounds / (float)_rank.Blows) : null;
+    public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - _floor.Record.Wounds / (float)_blows) : null;
 
-    private static Rank RankOf(Floor floor)
-    {
-        if (floor.Kind != FloorKind.Boss)
-        {
-            return null;
-        }
-        // (until every tenth floor has its own: Moldorm, a little tougher each time)
-        return Array.Find(s_ranks, r => r.Floor == floor.Number)
-            ?? new Rank { Floor = floor.Number, Name = "Moldorm", Id = SpriteId.Moldorm, Blows = 8 + floor.Number / 10, Room = 7, Places = [(16, 21, 0)] };
-    }
+    private static BossFight Of(Floor floor) => floor.Kind != FloorKind.Boss ? null : Array.Find(s_fights, f => f.IsBuilt && f.Floors.Contains(floor.Number)) ?? s_fights[0];
 
     public override void Begin(bool resumed) => Forget();
 
@@ -80,31 +55,33 @@ internal sealed class Boss : Part
     {
         IsDying = false;
         _cracks.Clear();
-        _rank = null;
+        _fight?.End();
+        _fight = null;
         _floor = null;
-        _angry = false;
     }
 
     public override void Plan(Floor floor)
     {
-        if (RankOf(floor) != null)
+        if (Of(floor) is { } fight)
         {
             floor.Plan.Goal = Goal.Boss;
+            fight.Plan(floor);
         }
     }
 
     // a boss is a sprite of the room itself: the engine gives him the first places, which his code counts on
     public override void Define(Floor floor, RoomDefinition room)
     {
-        if (RankOf(floor) is not { } rank || floor.Record.Open)
+        if (Of(floor) is not { } fight || floor.Record.Open)
         {
             return;
         }
-        room.SpriteGraphics = Game.World.Rooms[(RoomId)rank.Room].Definition.SpriteGraphics;
-        foreach (var (x, y, subtype) in rank.Places.Reverse())
+        room.SpriteGraphics = Game.World.Rooms[(RoomId)fight.Room].Definition.SpriteGraphics;
+        foreach (var (x, y, subtype) in fight.Places.Reverse())
         {
-            room.Sprites.Insert(0, new RoomSprite(rank.Id, x, y, subtype: subtype));
+            room.Sprites.Insert(0, new RoomSprite(fight.Id, x, y, subtype: subtype));
         }
+        fight.Define(floor, room);
     }
 
     // The platform's outermost ring is drawn by the game itself, the rest by our view. Where squares shall fall out of it,
@@ -113,7 +90,7 @@ internal sealed class Boss : Part
     {
         _ring.Clear();
         _missing = 0;
-        if (RankOf(floor) == null || floor.Platform == null)
+        if (Of(floor) == null || floor.Platform == null)
         {
             return;
         }
@@ -152,7 +129,7 @@ internal sealed class Boss : Part
     public override void Ready(Floor floor)
     {
         Forget();
-        if (RankOf(floor) is not { } rank)
+        if (Of(floor) is not { } fight)
         {
             return;
         }
@@ -162,15 +139,17 @@ internal sealed class Boss : Part
             RemoveAll();
             return;
         }
-        _rank = rank;
+        _fight = fight;
         _floor = floor;
+        _blows = fight.BlowsOn(floor.Number);
+        fight.Ready(floor, this);
     }
 
     public override void Arrive(Floor floor, Way way)
     {
-        if (floor == _floor && floor.Number == 10)
+        if (floor == _floor && _fight.Greeting(floor) is { } line)
         {
-            Tower.Announce("Some floors are temporary.");
+            Tower.Announce(line);
         }
         if (floor == _floor && floor.Platform is { } platform)
         {
@@ -188,7 +167,7 @@ internal sealed class Boss : Part
 
     public override void Hit(Sprite foe, DamageArgs blow)
     {
-        if (foe.Kind != ActorKind.Boss || _rank == null)
+        if (_fight == null || !_fight.IsHis(foe))
         {
             return;
         }
@@ -197,41 +176,48 @@ internal sealed class Boss : Part
             blow.Cancel = true;
             return;
         }
-        var record = _floor.Record;
-        int whole = Blows.Whole(blow);
+        int whole = _fight.Count(_floor, foe, blow);
         if (whole == 0)
         {
             blow.Amount = 0;
             return;
         }
-        int before = record.Wounds;
-        record.Wounds = Math.Min(_rank.Blows, before + whole);
-        Blows.Tell(foe, record.Wounds, false);
-        Tower.Say($"floor {_floor.Number}: blow {record.Wounds} of {_rank.Blows} on {_rank.Name} ({Blows.Of(blow)})");
-        if (record.Wounds >= _rank.Blows)
+        if (Wound(foe, whole, Blows.Of(blow).ToString()))
         {
             blow.Cancel = true;
-            Fell(foe);
             return;
         }
-        _angry = record.Wounds >= _rank.Blows - Fast;
-        // (his own code: below 3 he is twice as fast)
-        foe.Health = _angry ? 3 : 100;
-        blow.Amount = 1;
+        _fight.Wounded(_floor, foe, blow, _blows - _floor.Record.Wounds);
+    }
+
+    /// So many whole blows on him, by whatever means. True: that was the last one, his end has begun.
+    public bool Wound(Sprite foe, int whole, string how)
+    {
+        var record = _floor.Record;
+        int before = record.Wounds;
+        record.Wounds = Math.Min(_blows, before + whole);
+        Blows.Tell(foe, record.Wounds, false);
+        Tower.Say($"floor {_floor.Number}: blow {record.Wounds} of {_blows} on {_fight.Name} ({how})");
+        if (record.Wounds >= _blows)
+        {
+            Fell(foe);
+            return true;
+        }
         // every second blow takes a piece of the floor: one, then two, then three
-        for (int blows = before + 1; blows <= record.Wounds; blows++)
+        for (int blows = before + 1; blows <= record.Wounds && _fight.BreaksTheFloor; blows++)
         {
             for (int k = 0; blows % 2 == 0 && k < Math.Min(3, blows / 2); k++)
             {
-                CrackOne(_floor, foe);
+                CrackOne(_floor);
             }
         }
+        return false;
     }
 
     // ---- the platform
 
     // a square of the rim that may go: seen by Link, not under anybody, and the rest hangs together
-    private void CrackOne(Floor floor, Sprite foe)
+    private void CrackOne(Floor floor)
     {
         if (floor.Platform is not { } platform)
         {
@@ -245,7 +231,7 @@ internal sealed class Boss : Part
             for (int i = 0; i < Columns; i++)
             {
                 int x = Left + i * Rim, y = Top + j * Rim;
-                if (HasLamp(floor, x, y, Rim) || !MayGo(platform, x, y) || IsUnder(floor, foe, x, y, 12))
+                if (HasLamp(floor, x, y, Rim) || !MayGo(platform, x, y) || IsUnder(floor, x, y, 12))
                 {
                     continue;
                 }
@@ -323,7 +309,7 @@ internal sealed class Boss : Part
     }
 
     // Link's feet or any part of the boss are over this square, or so many pixels beside it
-    private static bool IsUnder(Floor floor, Sprite foe, int x, int y, int beside)
+    private bool IsUnder(Floor floor, int x, int y, int beside)
     {
         bool Touches(int px, int py, int size) => px + size > x - beside && px < x + Rim + beside && py + size > y - beside && py < y + Rim + beside;
         var (lx, ly) = floor.LinkAt;
@@ -331,35 +317,7 @@ internal sealed class Boss : Part
         {
             return true;
         }
-        if (foe is not { Exists: true })
-        {
-            return false;
-        }
-        for (int back = 0; back <= 48; back += 12)
-        {
-            var (px, py) = PartOf(floor, foe, back);
-            if (Touches(px, py, 16))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /// Where this part of him is (room pixels, left upper corner): 0 the head, 48 the tail. Moldorm's rings follow his
-    /// head's own way, which his code keeps for 128 frames.
-    public static (int X, int Y) PartOf(Floor floor, Sprite boss, int back)
-    {
-        int x = boss.X, y = boss.Y;
-        if (boss.GameType == SpriteId.Moldorm && back > 0)
-        {
-            var m = Game.Memory;
-            int at = m.Get_sprite_subtype2(boss.Slot) - back & 0x7f;
-            // (only the low bytes: no ring is farther from the head than 128 pixels)
-            x += (sbyte)(m.Get_moldorm_x_lo(at) - (x & 0xff));
-            y += (sbyte)(m.Get_moldorm_y_lo(at) - (y & 0xff));
-        }
-        return (x - floor.ToWorldX(0), y - floor.ToWorldY(0));
+        return _fight != null && _fight.Bodies(floor).Any(b => Touches(b.X, b.Y, 16));
     }
 
     public override void Frame(Floor floor)
@@ -370,15 +328,11 @@ internal sealed class Boss : Part
             _missing = platform.Missing.Count;
             DrawRing(floor);
         }
-        if (floor != _floor || _rank == null)
+        if (floor != _floor || _fight == null)
         {
             return;
         }
-        var foe = Game.Actors.Sprites.FirstOrDefault(s => s.Exists && s.Kind == ActorKind.Boss);
-        if (foe != null && !IsDying)
-        {
-            KeepMoving(floor, foe);
-        }
+        _fight.Frame(floor, IsDying);
         for (int k = _cracks.Count - 1; k >= 0; k--)
         {
             var crack = _cracks[k];
@@ -400,7 +354,7 @@ internal sealed class Boss : Part
             {
                 continue;
             }
-            if (IsUnder(floor, foe, crack.X, crack.Y, 4))
+            if (IsUnder(floor, crack.X, crack.Y, 4))
             {
                 // it waits until everybody is off; after four seconds it holds (cracked, but it holds)
                 if (++crack.Waited > 240)
@@ -414,20 +368,6 @@ internal sealed class Boss : Part
             Game.Sound.PlayEffect(SoundEffect.Shatter);
             Tower.Say($"floor {floor.Number}: the square {crack.X},{crack.Y} falls, {floor.Platform.Missing.Count} are missing");
         }
-    }
-
-    // In a corner he may find no way out: every direction ends at an edge or at a lamp. Then he is moved toward the middle,
-    // a pixel a frame, until he goes by himself again.
-    private void KeepMoving(Floor floor, Sprite foe)
-    {
-        bool moves = (foe.X, foe.Y) != _last || foe.RecoilTimer > 0;
-        _still = moves ? 0 : _still + 1;
-        if (_still > 24)
-        {
-            foe.X += Math.Sign(floor.ToWorldX(248) - foe.X);
-            foe.Y += Math.Sign(floor.ToWorldY(328) - foe.Y);
-        }
-        _last = (foe.X, foe.Y);
     }
 
     // dark lines over the stone, more of them each time
@@ -480,18 +420,19 @@ internal sealed class Boss : Part
             }
         }
         Tower.Say($"floor {floor.Number}: the last blow on {foe.Name}");
-        Game.Effects.DefeatBoss(foe, heartContainer: false, died: () => Gone(foe, floor));
+        _fight.Die(floor, foe, (x, y) => Gone(floor, x, y));
     }
 
-    private void Gone(Sprite boss, Floor floor)
+    // x, y: the middle of the place where he fell
+    private void Gone(Floor floor, int x, int y)
     {
         IsDying = false;
         if (Tower.Here != floor)
         {
             return;
         }
-        int x = Math.Clamp(boss.X - floor.ToWorldX(0) + 8, 130, 382);
-        int y = Math.Clamp(boss.Y - floor.ToWorldY(0) + 8, 240, 432);
+        x = Math.Clamp(x, 130, 382);
+        y = Math.Clamp(y, 240, 432);
         RemoveAll();
         Game.Memory.flag_block_link_menu = 0;   // (the game shuts the Start menu when a boss falls)
         floor.Grow(x, y);   // (and Record.Open: the stairs, the gifts and the garden listen to that)

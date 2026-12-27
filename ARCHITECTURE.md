@@ -150,6 +150,10 @@ What a trick puts into a storey (all in `Trick.cs`): `Square(x, y, tiles, kind)`
 
 The steps of a block: 1 meet the trick, 2 use it, 3 trick and foes, 4 treasure (no trick), 5 captain, 6 riddle, 7 the trick against the foes, 8 the brave floor, 9 everything at once, 10 the boss and the garden.
 
+## Bosses
+
+`Boss` puts him there, counts whole blows, breaks the platform's rim, ends the fight and lets the garden grow. What one boss does in his own way is a `BossFight` in a file of its own (`Parts/BossFight.X.cs`): who, where, on which floors, how many blows, what a blow counts, every frame, his end. `Boss.Wound(foe, blows, how)` is for damage that is not a blow with a weapon. `Target` and `Dangers` tell the robot where to strike and what to keep away from.
+
 ## How a floor has to look
 
 - Every wall is closed. A platform (`Open`) before a hall begins eight rows under the hall's last inside row: four for the hall's wall, four for its front, which is as wide as the platform. A gap in the platform's first rows is a `Hole`, so the front goes on over it. `Walls()` does the rest; ends in the open get the wall's outer line.
