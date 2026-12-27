@@ -258,6 +258,7 @@ internal sealed class Wind : Part
             _loud = Math.Clamp((_at - (Start - Coming)) / (float)Coming, .12f, 1);
         }
         Carry(floor);
+        BringBack(floor);
         Blow(floor);
     }
 
@@ -332,6 +333,21 @@ internal sealed class Wind : Part
                 continue;
             }
             foe.Push(fx, fy, true);
+        }
+    }
+
+    // a flyer who went out over the land, too far for the camera, stands still out there for ever: then he can neither be beaten nor come back
+    private static void BringBack(Floor floor)
+    {
+        const int edge = 16;
+        foreach (var foe in Game.Actors.Sprites)
+        {
+            if (foe.Kind == ActorKind.Enemy && foe.ModType == null && foe.State == SpriteState.Active && Bestiary.Of(foe.GameType) is { Role: FoeRole.Flyer })
+            {
+                int x = foe.X - floor.ToWorldX(0), y = foe.Y - floor.ToWorldY(0);
+                foe.X += x < edge ? 1 : x > 496 - edge ? -1 : 0;
+                foe.Y += y < edge ? 1 : y > 496 - edge ? -1 : 0;
+            }
         }
     }
 
@@ -632,7 +648,7 @@ internal sealed class Wind : Part
         // the sand behind the low walls: there it is calm
         if (!s.IsRiddle)
         {
-            s.Sand ??= s.Breaks.SelectMany(at => s.Winds.Select(wind => TrickArt.Drift(s, wind, at))).ToList();
+            s.Sand ??= s.Breaks.SelectMany(at => s.Winds.Select(wind => TrickArt.Drift(s, wind, at, floor.Block == 7))).ToList();
             foreach (var (pic, x, y) in s.Sand)
             {
                 Put(pic, x, y);

@@ -66,8 +66,9 @@ internal static partial class TrickArt
 
     /// The sand that lies in the lee of something (tiles): thick at its foot, thinner and thinner behind. Only on the floor,
     /// not over an edge. x, y: its left upper corner in room pixels.
-    public static (Pic Pic, int X, int Y) Drift(Storey s, (int X, int Y) wind, (int X, int Y, int W, int H) of)
+    public static (Pic Pic, int X, int Y) Drift(Storey s, (int X, int Y) wind, (int X, int Y, int W, int H) of, bool snow)
     {
+        var (light, sand, dark) = snow ? (0xfffffcf4, 0xfff0dccc, 0xffd8b8a0) : (DriftLight, DriftSand, DriftDark);
         const int far = 26;
         int across = wind.X != 0 ? of.H * 8 : of.W * 8, w = wind.X != 0 ? far : across, h = wind.X != 0 ? across : far;
         int left = wind.X > 0 ? (of.X + of.W) * 8 : wind.X < 0 ? of.X * 8 - far : of.X * 8, top = wind.Y > 0 ? (of.Y + of.H) * 8 : wind.Y < 0 ? of.Y * 8 - far : of.Y * 8;
@@ -92,7 +93,7 @@ internal static partial class TrickArt
             bool lies = thick > .62f || thick > .36f && (gx + gy) % 2 == 0 || thick <= .36f && gx % 2 == 0 && gy % 2 == 0 && Grain(gx, gy) % 3 != 0;
             // ripples across the wind
             int wave = (away + (int)MathF.Round(MathF.Sin(side * .45f + of.Y) * 1.3f) + 30) % 5;
-            px[k] = !lies ? 0 : wave == 0 && thick > .3f ? DriftDark : wave == 1 && thick > .5f ? DriftLight : DriftSand;
+            px[k] = !lies ? 0 : wave == 0 && thick > .3f ? dark : wave == 1 && thick > .5f ? light : sand;
         }
         return (new Pic(w, h, px), left, top);
     }
