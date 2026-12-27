@@ -16,6 +16,7 @@ internal sealed class Tower
     private (Floor Floor, int X, int Y)? _going;          // onto this floor without a ride, as soon as the game lets him
     private int _goingFor;
     private Way? _arriving;
+    private Action _done;                                 // the journey's own last word, once he stands there
     private bool _left;
     private bool _save;
     private int _hurtAt = -1000;
@@ -178,6 +179,7 @@ internal sealed class Tower
         _next = null;
         _going = null;
         _arriving = null;
+        _done = null;
         _left = _save = false;
     }
 
@@ -351,6 +353,9 @@ internal sealed class Tower
         {
             _arriving = null;
             Arrive(way);
+            var done = _done;
+            _done = null;
+            done?.Invoke();
         }
         if (playing)
         {
@@ -399,6 +404,7 @@ internal sealed class Tower
             Trip.Stop();
             Here = Trip.To;
             _arriving = Trip.Way;
+            _done = (Trip as Journey)?.Done;
             _left = false;
             Trip = null;
         }

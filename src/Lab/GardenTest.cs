@@ -5,9 +5,11 @@ namespace HyruleBelow.Lab;
 /// HB_RUPEES=n: so many at the start. HB_AT=frame:x:y,...: Link is put there, on the same floor (room pixels).
 internal sealed class GardenTest : Part
 {
+    private bool _given;
+
     public override void Frame(Floor floor)
     {
-        if (Tower.Frame == 5 && Lab.Has("RUPEES"))
+        if (!_given && (_given = true) && Lab.Has("RUPEES"))
         {
             Game.Link.Rupees = Lab.Number("RUPEES", 0);
         }

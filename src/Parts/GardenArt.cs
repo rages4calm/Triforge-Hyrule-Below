@@ -147,7 +147,7 @@ internal static class GardenArt
     /// A list to choose from.
     public static ModImage List(string title, IReadOnlyList<string> lines, int at)
     {
-        const int width = 152;
+        int width = Math.Max(120, lines.Append(title).Max(line => Numbers.Words(line, Numbers.White).Width) + 32);
         int first = Math.Clamp(at - 2, 0, Math.Max(0, lines.Count - 6)), count = Math.Min(6, lines.Count);
         int height = 34 + count * 13;
         var list = new Pad(width, height).Box(1, 0, width - 2, height, Line).Box(0, 1, width, height - 2, Line).Box(1, 1, width - 2, height - 2, Brass).Box(2, 2, width - 4, height - 4, Dull).Box(3, 3, width - 6, height - 6, C(28, 20, 40));

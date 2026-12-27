@@ -14,6 +14,7 @@ internal sealed partial class Garden
     private int[] _floors;
     private int _at, _age;
     private ModImage _list;
+    private ActorPicture _rider;
 
     /// Where the lift's plate (32 x 32) lies: left upper corner, room pixels.
     public static (int X, int Y) LiftAt(Floor floor) => floor.Number == 0 ? (190, 196) : (344, 394);
@@ -66,6 +67,7 @@ internal sealed partial class Garden
         _lines = stops.Select(s => s.Text).ToArray();
         _floors = stops.Select(s => s.Floor).ToArray();
         (_at, _age, _list) = (0, 0, null);
+        _rider = Game.Link.Picture() ?? _rider;
         Game.Actors.AreHeld = true;
         Game.Sound.PlayEffect(SoundEffect.Chime);
     }
@@ -81,7 +83,8 @@ internal sealed partial class Garden
             Game.Sound.PlayEffect(SoundEffect.MenuCursor);
         }
         _list ??= GardenArt.List("WHICH FLOOR?", _lines, _at);
-        Game.Graphics.DrawScreenInFront(_list, 128 - _list.Width / 2, 52);
+        int linkY = Game.Link.Y - Game.Camera.Y, below = linkY + 32;   // never over him and the display
+        Game.Graphics.DrawScreenInFront(_list, 128 - _list.Width / 2, below + _list.Height < 220 ? below : Math.Max(4, linkY - 40 - _list.Height));
         bool take = (Tower.Pressed & Buttons.A) != 0, back = (Tower.Pressed & Buttons.B) != 0;
         if (_age < 6 || !take && !back)
         {
@@ -104,7 +107,7 @@ internal sealed partial class Garden
         var (x, y) = LiftAt(goal);
         bool stops = to == 0 || goal.IsGarden;
         Game.Link.Facing = Facing.Down;
-        var link = Game.Link.Picture();
+        var link = Game.Link.Picture() ?? _rider;
         int rides = climb.Notes["garden.rides"] = climb.Notes.GetValueOrDefault("garden.rides") + 1;
         if (!Tower.Ride(new Journey(to, Way.Lift)
         {

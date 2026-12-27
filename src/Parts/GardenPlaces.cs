@@ -297,7 +297,7 @@ internal sealed partial class Garden
             {
                 continue;
             }
-            if (Asks(floor, Name(goods[k].What), s_rug.X + 20 + k * 32, s_rug.Y - 16))
+            if (Asks(floor, Name(goods[k].What), s_rug.X + 20 + k * 32, s_rug.Y + 38))
             {
                 Buy(floor, k, goods[k].What, goods[k].Price);
             }
@@ -451,7 +451,7 @@ internal sealed partial class Garden
         }
         var sign = GardenArt.Sign(_bubble, Numbers.Gold);
         Game.Graphics.DrawWorldInFront(sign, 0, floor.ToWorldX(Math.Max(s_keeper.X + 8 - sign.Width / 2, 118)), floor.ToWorldY(s_keeper.Y - 32), 3);
-        if (++_bubbleAge > 170)
+        if (++_bubbleAge > 170 || !Close(floor, s_keeper.X - 90, s_keeper.Y - 70, 190, 150))
         {
             _bubble = null;
         }
