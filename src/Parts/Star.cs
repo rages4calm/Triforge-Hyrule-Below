@@ -83,7 +83,7 @@ internal sealed class Star : Part
         }
         if (floor.Storey.IsRiddle)
         {
-            floor.Plan.Count = floor.Storey.Lights.Count;
+            floor.Plan.Count = floor.Storey.StarLights.Count;
             floor.Plan.Done = System.Numerics.BitOperations.PopCount((uint)Got(floor));
         }
     }
@@ -207,9 +207,9 @@ internal sealed class Star : Part
     {
         var storey = floor.Storey;
         var (lx, ly) = floor.LinkAt;
-        for (int k = 0; k < storey.Lights.Count; k++)
+        for (int k = 0; k < storey.StarLights.Count; k++)
         {
-            int x = storey.Lights[k].X * 8 + 8, y = storey.Lights[k].Y * 8 + 8;
+            int x = storey.StarLights[k].X * 8 + 8, y = storey.StarLights[k].Y * 8 + 8;
             if (IsThere(k) && Math.Abs(lx + 8 - x) < 13 && Math.Abs(ly + 14 - y) < 14)
             {
                 floor.Record.Notes["star.lights"] = Got(floor) | 1 << k;
@@ -242,12 +242,12 @@ internal sealed class Star : Part
         // the riddle's lights are seen from the floor above too
         if (Tower.Here is { Number: > 1 } above && Tower.Known(above.Number - 1) is { Storey: { IsRiddle: true, Trick: Trick.Star }, Record.Open: false } below)
         {
-            for (int k = 0; k < below.Storey.Lights.Count; k++)
+            for (int k = 0; k < below.Storey.StarLights.Count; k++)
             {
                 if ((Got(below) >> k & 1) == 0)
                 {
-                    var pic = TrickArt.Lights[Tower.Frame / 16 % 2];
-                    Tower.View.Things.Add(new(pic.Px, pic.W, pic.H, below.Storey.Lights[k].X * 8 + 3, below.Storey.Lights[k].Y * 8 + 1, Tower.View.Step - 4, 1, 0, 0));
+                    var pic = TrickArt.StarLights[Tower.Frame / 16 % 2];
+                    Tower.View.Things.Add(new(pic.Px, pic.W, pic.H, below.Storey.StarLights[k].X * 8 + 3, below.Storey.StarLights[k].Y * 8 + 1, Tower.View.Step - 4, 1, 0, 0));
                 }
             }
         }
@@ -379,15 +379,15 @@ internal sealed class Star : Part
 
     private void Lights(Floor floor)
     {
-        for (int k = 0; k < floor.Storey.Lights.Count; k++)
+        for (int k = 0; k < floor.Storey.StarLights.Count; k++)
         {
             if (!IsThere(k))
             {
                 continue;
             }
-            int x = floor.Storey.Lights[k].X * 8 + 8, y = floor.Storey.Lights[k].Y * 8 + 8;
+            int x = floor.Storey.StarLights[k].X * 8 + 8, y = floor.Storey.StarLights[k].Y * 8 + 8;
             float breath = MathF.Sin(Tower.Frame * .06f + k * 2);
-            var pic = TrickArt.Lights[(Tower.Frame + k * 5) / 12 % 2];
+            var pic = TrickArt.StarLights[(Tower.Frame + k * 5) / 12 % 2];
             Game.Graphics.DrawWorldStanding(pic.Image, 0, floor.ToWorldX(x - pic.W / 2), floor.ToWorldY((int)(y - 9 + 1.6f * breath)), floor.ToWorldY(y + 6));
             if ((Tower.Frame + k * 9) % 22 == 0)
             {
@@ -400,7 +400,7 @@ internal sealed class Star : Part
             float t = age / (float)Flight, tx = floor.Storey.Up.X * 8 + 46, ty = floor.Storey.Up.Y * 8 + 16;
             t *= t;
             float px = x + (tx - x) * t, py = y - 10 + (ty - y + 10) * t - 30 * MathF.Sin(MathF.PI * t);
-            var pic = TrickArt.Lights[age / 4 % 2];
+            var pic = TrickArt.StarLights[age / 4 % 2];
             Game.Graphics.DrawWorldInFront(pic.Image, 0, floor.ToWorldX((int)px - pic.W / 2), floor.ToWorldY((int)py - pic.H / 2), 3);
             if (age % 3 == 0)
             {

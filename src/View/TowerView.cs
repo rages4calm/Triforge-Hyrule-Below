@@ -9,7 +9,7 @@ namespace HyruleBelow;
 // every deeper thing shrinks toward it. No game types in here.
 internal sealed partial class TowerView(LandView land)
 {
-    public sealed class Level
+    public sealed partial class Level
     {
         public uint[] Px; public byte[] Foot, Full, Own; public float[] Far, Halo; public readonly byte[] Dir = new byte[512 * 512]; public Level Wall; public uint Stone, Tone;   // Foot by pixel: 0 open air, 1 stone, 2 a pit; Full, Own by tile: nothing to see through; drawn here, not by the game; Far: pixels to the outside of the tower, at a quarter; Wall: the outline of the wall under this floor
     }
@@ -77,8 +77,9 @@ internal sealed partial class TowerView(LandView land)
         _sea0 = LandView.Mix(LandView.Rgb(150, 178, 214), _haze, 90); _sea1 = LandView.Rgb(248, 250, 255);
         _tr = (int)(256 * (1 - Dim * .56f) * (1 + Warm * .04f)); _tg = (int)(256 * (1 - Dim * .45f) * (1 - Warm * .20f)); _tb = (int)(256 * (1 - Dim * .10f) * (1 - Warm * .40f)); _land.Time = Time; Overcast(); for (int i = 0; i < Clouds.Length; i++) _low[i] = Low(Clouds[i].Much);
         var all = new ParallelOptions { MaxDegreeOfParallelism = Threads }; int bands = (_h2 + 7) / 8;
+        _mist = MistColor();
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Parallel.For(0, 8 + bands, all, i => { if (i < 8) Reach(i * Turn / 8, (i + 1) * Turn / 8); else Below(_soft, (i - 8) * 8, Math.Min(_h2, (i - 7) * 8)); }); long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Night2(); long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
-        Parallel.For(0, (H + 7) / 8, all, i => Rows(i * 8, Math.Min(H, i * 8 + 8))); if (Things.Count > 0) Place(); if (Cloud.Wide > 0 && !Moving && Levels.Count > 0) Bridge(); if (Air.Rain > .01f || Air.Snow > .01f) Falling(); long t3 = System.Diagnostics.Stopwatch.GetTimestamp(); Cost[0] += t1 - t0; Cost[1] += t2 - t1; Cost[2] += t3 - t2;
+        Parallel.For(0, (H + 7) / 8, all, i => Rows(i * 8, Math.Min(H, i * 8 + 8))); if (Things.Count > 0) Place(); if (Cloud.Wide > 0 && !Moving && Levels.Count > 0) Bridge(); if (Cumuli.Count > 0) Drifting(); if (Air.Rain > .01f || Air.Snow > .01f) Falling(); long t3 = System.Diagnostics.Stopwatch.GetTimestamp(); Cost[0] += t1 - t0; Cost[1] += t2 - t1; Cost[2] += t3 - t2;
     }
 
     // how far the tower reaches from the vanishing point in every direction: beyond it a sight line meets only the land
@@ -161,7 +162,7 @@ internal sealed partial class TowerView(LandView land)
             {
                 int fx = (int)MathF.Floor(cx + x); if (Closed(l0, fx, fy)) { run = 99; int more = Math.Min(8 - (fx & 7), W - x); if (l0.Own[(fy >> 3) * 64 + (fx >> 3)] != 0) l0.Px.AsSpan(fy * N + fx, more).CopyTo(px.AsSpan(at + x)); else px.AsSpan(at + x, more).Fill(0xff000000); x += more - 1; continue; }
                 int foot = Foot(l0, fx, fy); if (foot == 1) { run = 99; px[at + x] = l0.Own[(fy >> 3) * 64 + (fx >> 3)] != 0 ? l0.Px[fy * N + fx] : 0xff000000; continue; }
-                uint c = 0; if (foot == 2 || _len[at + x] <= _reach[_way[at + x]]) c = Trace(x + _left + .5f - 128, ry, foot, _haze, 0, 0);
+                uint c = 0; if (foot == 2 || _len[at + x] <= _reach[_way[at + x]]) c = Through(x + _left + .5f - 128, ry, foot, 0, 0);
                 if (c != 0) { if (run == 0) start = x; run = foot == 2 ? 99 : run + 1; px[at + x] = c; continue; }
                 if (run is 1 or 2 && start + run == x) for (int k = start; k < x; k++) px[at + k] = Far2(ground, k, near, Behind(soft, s0 + (k + 1 >> 1), w2, (k & 1) == 0 ? 3 : 1, dy));   // (a wall seen edge-on is a line without width: not drawn)
                 run = 0; px[at + x] = Far2(ground, x, near, Behind(soft, s0 + (x + 1 >> 1), w2, (x & 1) == 0 ? 3 : 1, dy));
@@ -198,7 +199,7 @@ internal sealed partial class TowerView(LandView land)
             float ry = row + _top + .5f - 112 - Vp; if (near > 0) Ground(ground, ry); int j = row + 1 >> 1, dy = (row & 1) == 0 ? 3 : 1, at = row * W, s0 = j * w2, run = 0;
             for (int x = 0; x < W; x++)
             {
-                float rx = x + _left + .5f - 128; uint a = 0, b = 0; if (_len[at + x] <= _reach[_way[at + x]]) { if (mix < 256) a = Trace(rx, ry, -1, _haze, 1, low); if (mix > 0) b = Trace(rx, ry, -1, _haze, 0, up); }
+                float rx = x + _left + .5f - 128; uint a = 0, b = 0; if (_len[at + x] <= _reach[_way[at + x]]) { if (mix < 256) a = Through(rx, ry, -1, 1, low); if (mix > 0) b = Through(rx, ry, -1, 0, up); }
                 // (a wall seen edge-on is a line without width: not drawn)
                 if (a != 0 || b != 0) run++; else { if (run is 1 or 2 && run < x) for (int k = x - run; k < x; k++) px[at + k] = Far2(ground, k, near, Behind(soft, s0 + (k + 1 >> 1), w2, (k & 1) == 0 ? 3 : 1, dy)); run = 0; }
                 uint c = 0; if (mix < 256 && a == 0 || mix > 0 && b == 0) c = Behind(soft, s0 + (x + 1 >> 1), w2, (x & 1) == 0 ? 3 : 1, dy); if (near > 0 && c != 0) c = LandView.Mix(c, ground[x], near); if (a == 0) a = c; if (b == 0) b = c; px[at + x] = mix == 0 ? a : mix == 256 ? b : LandView.Mix(a, b, mix) | 0xff000000;

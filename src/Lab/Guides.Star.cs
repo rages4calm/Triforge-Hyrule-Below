@@ -8,11 +8,11 @@ internal static partial class Guides
     {
         var star = Tower.Now.Part<Star>();
         var lights = new List<(int X, int Y)>();
-        for (int k = 0; k < floor.Storey.Lights.Count; k++)
+        for (int k = 0; k < floor.Storey.StarLights.Count; k++)
         {
             if (star.IsThere(k))
             {
-                lights.Add(floor.Storey.Lights[k]);
+                lights.Add(floor.Storey.StarLights[k]);
             }
         }
         return ToStar(floor, lights, walk) ?? 0;

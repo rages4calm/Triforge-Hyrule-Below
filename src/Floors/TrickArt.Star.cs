@@ -221,7 +221,7 @@ internal static partial class TrickArt
     ];
 
     /// The light to fetch on the riddle's isles, two pictures that take turns.
-    public static readonly Pic[] Lights =
+    public static readonly Pic[] StarLights =
     [
         Of(Ink(0xffd840), "     c     ", "     w     ", "    dwd    ", "   ccwcc   ", "  dcwwwcd  ", "cwwwwwwwwwc", "  dcwwwcd  ", "   ccwcc   ", "    dwd    ", "     w     ", "     c     "),
         Of(Ink(0xffc030), "           ", "     c     ", "    dwd    ", "  d cwc d  ", "   cwwwc   ", " cwwwwwwwc ", "   cwwwc   ", "  d cwc d  ", "    dwd    ", "     c     ", "           "),

@@ -54,6 +54,15 @@ internal sealed class GoalSetup
             goal = Goal.Trick;   // (the floor's own trick is the riddle)
             return m;
         }
+        if (s.Yonder.Count > 0)
+        {
+            // (what opens the stairs is over there, where only a cloud goes)
+            for (int i = 0; i < far.Length; i++)
+            {
+                far[i] = s.Yonder.Contains(i) ? far[i] : -1;
+            }
+            goal = goal == Goal.Foes && floor.Step == 2 ? Goal.Key : goal;
+        }
         if (floor.Step == 6 || riddle > 0)
         {
             int first = riddle > 0 ? riddle - 1 : r.Below(3);
@@ -99,7 +108,7 @@ internal sealed class GoalSetup
         if (goal == Goal.Key)
         {
             m.Key = Spot(s, far, r, 18);
-            m.Carried = r.Chance(60);
+            m.Carried = r.Chance(60) && s.Yonder.Count == 0;
         }
         return m;
     }
@@ -132,7 +141,7 @@ internal sealed class GoalSetup
     }
 
     // (and nothing stands where a stone may fall or a star's square may go)
-    private static bool Roomy(Storey s, int x, int y) => s.IsFirm(x, y) && s.Stand(x - 1, y - 1) && s.Stand(x + 1, y - 1) && s.Stand(x - 1, y + 1) && s.Stand(x + 1, y + 1);
+    private static bool Roomy(Storey s, int x, int y) => s.IsFirm(x, y) && !s.IsLanding(x, y) && s.Stand(x - 1, y - 1) && s.Stand(x + 1, y - 1) && s.Stand(x - 1, y + 1) && s.Stand(x + 1, y + 1);
 
     // ---- lamps: the storey's own torches, so far as he can reach them, and more where there are too few
 

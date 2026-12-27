@@ -230,6 +230,7 @@ internal sealed class Floor
     internal void Built(TowerView.Level level, byte[] kinds)
     {
         _level = level;
+        _level.Mist = Storey.Trick == Trick.Cloud && Storey.Bells.Count > 0 ? 1 : 0;
         _kinds = kinds;
     }
 

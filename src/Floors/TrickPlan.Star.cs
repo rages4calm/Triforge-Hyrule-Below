@@ -34,7 +34,7 @@ internal sealed partial class Storey
     public bool Restless;
 
     /// The riddle's lights (left upper tile of 2 x 2): one is fetched by touching it.
-    public readonly List<(int X, int Y)> Lights = new();
+    public readonly List<(int X, int Y)> StarLights = new();
 
     /// The foes of this floor stand on squares that go: one step on the star, and they fall.
     public bool IsTrap;
@@ -936,7 +936,7 @@ internal static partial class TrickPlan
         }
         foreach (int k in lights)
         {
-            s.Lights.Add((s_isles[k].X + 3, s_isles[k].Y + s_isles[k].H / 2 - 1));
+            s.StarLights.Add((s_isles[k].X + 3, s_isles[k].Y + s_isles[k].H / 2 - 1));
         }
         foreach (int k in way)
         {
