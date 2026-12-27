@@ -30,6 +30,7 @@ internal static class Lab
         Parts.All.Add(new Sheet());
         Parts.All.Add(new LootCheck());
         Parts.All.Add(new GiftTests());
+        Parts.All.Add(new GardenTest());
         if (Has("CHECK"))
         {
             Check.Run();

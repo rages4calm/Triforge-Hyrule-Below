@@ -387,6 +387,9 @@ internal sealed class Tower
         {
             _arriving = null;
             Arrive(way);
+            var done = _done;
+            _done = null;
+            done?.Invoke();
         }
         if (playing)
         {
