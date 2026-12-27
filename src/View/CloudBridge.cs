@@ -31,6 +31,11 @@ internal sealed partial class TowerView
         public float Mist;
     }
 
+    private uint _mist;
+
+    // by day it is as blue as the sky it stands for
+    private uint MistColor() => LandView.Mix(_haze, LandView.Rgb(116, 170, 236), (int)(150 * (1 - Night) * (1 - Dusk * .7f) * (1 - Dark)));
+
     // the mist drifts, thick and thin
     private uint Misted(uint c, float rx, float ry, float much)
     {
@@ -38,7 +43,7 @@ internal sealed partial class TowerView
         float deep = 1 + 40 / F;
         float u = (CamX + rx * deep + Drift * .4f) / 1.7f + 4096, v = (CamY + Vp + ry * deep) / 1.7f + 4096;
         int x = (int)u, y = (int)v, n = LandView.CloudMap[(y & wrap) * LandView.Cloud + (x & wrap)];
-        return LandView.Mix(c, LandView.Mix(_haze, _white, Math.Clamp(n * 5 / 4 - 40, 0, 240)), (int)(much * Math.Clamp(110 + n * 2 / 5, 0, 225))) | 0xff000000;
+        return LandView.Mix(c, LandView.Mix(_mist, _white, Math.Clamp(n * 3 / 2 - 90, 0, 230)), (int)(much * Math.Clamp(134 + n * 2 / 5, 0, 232))) | 0xff000000;
     }
 
     // what is seen below the floor (Trace), and the mist before it

@@ -511,7 +511,7 @@ internal static partial class TrickPlan
         // the colours of the four islands by chance
         var colors = Shuffled([0, 1, 2, 3], c.R);
         Dock[] docks = [c.Dock(31, 34, 2, White), c.Dock(15, 36, 1, colors[0]), c.Dock(47, 36, 3, colors[1]), c.Dock(19, 47, 0, colors[2]), c.Dock(43, 47, 0, colors[3])];
-        (int X, int Y)[][] bells = [[c.At(27, 33), c.At(35, 33)], [c.At(14, 33), c.At(14, 40)], [c.At(48, 33), c.At(48, 40)], [c.At(15, 48), c.At(23, 48)], [c.At(39, 48), c.At(47, 48)]];
+        (int X, int Y)[][] bells = [[c.At(25, 33), c.At(37, 33)], [c.At(14, 33), c.At(14, 40)], [c.At(48, 33), c.At(48, 40)], [c.At(13, 48), c.At(25, 48)], [c.At(37, 48), c.At(49, 48)]];
         (int X, int Y)[] lights = [default, c.At(7, 37), c.At(55, 37), c.At(19, 53), c.At(43, 53)];
         for (int turn = 0; turn < 3000; turn++)
         {

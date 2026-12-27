@@ -107,7 +107,6 @@ internal static partial class Guides
         Parts(floor);
         var (lx, ly) = floor.LinkAt;
         float fx = lx + 8, fy = ly + 16;
-        bool sword = Tower.Now.Frame % 24 < 3;
         int here = Part(floor);
         if (s.Skyways.Find(w => w.Stands) is { } bridge && (here == 0 || !floor.StandTile((lx + 4) / 8, (ly + 12) / 8) && ferry.IsOpen(bridge)))
         {
@@ -167,7 +166,7 @@ internal static partial class Guides
             if (Math.Abs(lx - place.X * 8) < 5 && Math.Abs(ly + 8 - place.Y * 8) < 5)
             {
                 s_struckAt = Tower.Now.Frame;
-                return Tower.Now.Frame % 24 < 6 ? place.Key : sword || Tower.Now.Frame % 24 < 9 ? place.Key | (int)Buttons.B : 0;
+                return Tower.Now.Frame % 24 < 2 ? place.Key : Tower.Now.Frame % 24 < 5 ? (int)Buttons.B : 0;   // (pushing on he slides round the post)
             }
         }
         return walk([.. places.Select(p => (p.X, p.Y)).Where(p => Part(floor, p.X, p.Y) == here)]);

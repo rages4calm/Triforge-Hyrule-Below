@@ -77,6 +77,7 @@ internal sealed partial class TowerView(LandView land)
         _sea0 = LandView.Mix(LandView.Rgb(150, 178, 214), _haze, 90); _sea1 = LandView.Rgb(248, 250, 255);
         _tr = (int)(256 * (1 - Dim * .56f) * (1 + Warm * .04f)); _tg = (int)(256 * (1 - Dim * .45f) * (1 - Warm * .20f)); _tb = (int)(256 * (1 - Dim * .10f) * (1 - Warm * .40f)); _land.Time = Time; Overcast(); for (int i = 0; i < Clouds.Length; i++) _low[i] = Low(Clouds[i].Much);
         var all = new ParallelOptions { MaxDegreeOfParallelism = Threads }; int bands = (_h2 + 7) / 8;
+        _mist = MistColor();
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); Parallel.For(0, 8 + bands, all, i => { if (i < 8) Reach(i * Turn / 8, (i + 1) * Turn / 8); else Below(_soft, (i - 8) * 8, Math.Min(_h2, (i - 7) * 8)); }); long t1 = System.Diagnostics.Stopwatch.GetTimestamp(); Night2(); long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
         Parallel.For(0, (H + 7) / 8, all, i => Rows(i * 8, Math.Min(H, i * 8 + 8))); if (Things.Count > 0) Place(); if (Cloud.Wide > 0 && !Moving && Levels.Count > 0) Bridge(); if (Cumuli.Count > 0) Drifting(); if (Air.Rain > .01f || Air.Snow > .01f) Falling(); long t3 = System.Diagnostics.Stopwatch.GetTimestamp(); Cost[0] += t1 - t0; Cost[1] += t2 - t1; Cost[2] += t3 - t2;
     }

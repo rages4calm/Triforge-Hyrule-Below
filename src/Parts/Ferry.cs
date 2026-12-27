@@ -50,12 +50,12 @@ internal sealed class Ferry : Part
     private readonly List<Wisp> _wisps = new();
     private readonly Dictionary<Bell, int> _swings = new();      // how long a bell still swings
     private readonly Dictionary<(int, int), int> _struck = new();   // thunderclouds that are gone, by way and number: until this frame
-    private readonly List<(Sprite Foe, int Ends)> _guests = new();
+    private static readonly PropertyKey<bool> s_guest = new("HyruleBelow.CloudGuest");
     private static readonly HashSet<int> s_lent = new();
     private readonly HashSet<int> _wanted = new();
     private Floor _floor;
     private bool _swung;
-    private int _guestsCame, _here;
+    private int _guestsCame, _guestsLeave, _here;
 
     private static bool Is(Floor floor) => floor.Storey is { Trick: Trick.Cloud, Bells.Count: > 0 };
 
@@ -77,7 +77,6 @@ internal sealed class Ferry : Part
         _swings.Clear();
         _quiet = 0;
         _struck.Clear();
-        _guests.Clear();
         s_lent.Clear();
         _floor = null;
         _swung = false;
@@ -143,6 +142,19 @@ internal sealed class Ferry : Part
 
     public override void Arrive(Floor floor, Way way)
     {
+        if (_floor != floor && Is(floor))
+        {
+            // (the mod was loaded anew in the middle of a visit: nobody has drawn the room again)
+            Drawn(floor);
+            for (int t = 0; t < 4096; t++)
+            {
+                if (floor.Storey.M[t] is Storey.Air or Storey.Pit)
+                {
+                    Machine.SetTileKind(t, (byte)TileBehavior.Pit);
+                }
+            }
+            Lend();
+        }
         if (_floor != floor || floor.Record.Open)
         {
             return;
@@ -667,12 +679,17 @@ internal sealed class Ferry : Part
             var (x, y) = cloud.Way.Path[cloud.Way.Path.Count / 2];
             x = Math.Clamp(x + (k == 0 ? -84 : 84), 24, 480);
             y = Math.Clamp(y + (k == 0 ? 50 : -30), 60, 470);
-            var bat = Game.Sprites[SpriteId.Keese].Spawn(floor.ToWorldX((int)x), floor.ToWorldY((int)y), body => Blows.Give(body, 1, floor.Number));
+            var bat = Game.Sprites[SpriteId.Keese].Spawn(floor.ToWorldX((int)x), floor.ToWorldY((int)y), body =>
+            {
+                Blows.Give(body, 1, floor.Number);
+                body.Properties.Set(s_guest, true);
+            });
             if (bat != null)
             {
                 // up at once and at him
                 Wake(bat);
-                _guests.Add((bat, _here + Lasts(cloud.Way) + 420));
+                bat.Properties.Set(s_guest, true);
+                _guestsLeave = _here + Lasts(cloud.Way) + 420;
             }
         }
     }
@@ -690,20 +707,17 @@ internal sealed class Ferry : Part
     // they come back to him again and again, and in the end they lose interest: nobody has to hunt one over the open sky
     private void Guests(Floor floor)
     {
-        for (int k = _guests.Count - 1; k >= 0; k--)
+        if (_guestsCame == 0)
         {
-            var (bat, ends) = _guests[k];
-            if (!bat.Exists || !bat.IsAlive)
-            {
-                _guests.RemoveAt(k);
-                continue;
-            }
+            return;
+        }
+        foreach (var bat in Game.Actors.Sprites.Where(s => s.Exists && s.IsAlive && s.Properties.Get(s_guest)).ToList())
+        {
             int far = Math.Abs(bat.X - Game.Link.X) + Math.Abs(bat.Y - Game.Link.Y);
-            if (_here > ends && far > 60)
+            if (_here > _guestsLeave && far > 60)
             {
                 Scatter(bat.X - floor.ToWorldX(0) + 8, bat.Y - floor.ToWorldY(0) + 8, 5, 0);
                 bat.Remove();
-                _guests.RemoveAt(k);
             }
             else if (bat.AiState == 0 && _here % 40 == 0)
             {
@@ -930,13 +944,13 @@ internal sealed class Ferry : Part
         }
     }
 
-    // the mast of a dock's flag: at the corner of the planks, on the side of the floor
+    // the mast of a dock's flag, where it hides no bell
     private static (int X, int Y) FlagAt(Dock dock) => dock.Way switch
     {
         0 => (dock.X * 8 + 27, dock.Y * 8 + 6),
         2 => (dock.X * 8 + 27, dock.Y * 8 + 12),
-        1 => (dock.X * 8 + 6, dock.Y * 8 - 8),
-        _ => (dock.X * 8 + 4, dock.Y * 8 - 8),
+        1 => (dock.X * 8 - 32, dock.Y * 8 + 4),
+        _ => (dock.X * 8 + 34, dock.Y * 8 + 4),
     };
 
     // ---- for the robot
