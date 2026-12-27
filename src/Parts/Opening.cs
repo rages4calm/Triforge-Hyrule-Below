@@ -26,6 +26,7 @@ internal sealed class Opening : Part
     private int _at, _calm, _held, _hitAt;
     private bool _garden;      // it begins in the garden
     private bool _leaving;
+    private bool _mine;        // the stage is this scene's (the last morning has one too)
     private bool _taking;      // he holds up his sword
     private byte _sword;       // the sword he had before the scene
     private static ModImage s_sword;
@@ -47,7 +48,7 @@ internal sealed class Opening : Part
             text.Skip |= _taking;
             _taking = false;
         }));
-        (_looks, _chickens, _leaving, _taking) = (null, null, false, false);
+        (_looks, _chickens, _leaving, _taking, _mine) = (null, null, false, false, false);
         _hitAt = -1;
     }
 
@@ -58,7 +59,7 @@ internal sealed class Opening : Part
             token.Dispose();
         }
         _listening.Clear();
-        if (Tower.Stage || _looks != null)
+        if (_mine || _looks != null)
         {
             Game.Memory.INIDISP_copy = 15;
             Game.Link.Pose = null;
@@ -82,13 +83,13 @@ internal sealed class Opening : Part
         // it is an hour and a half after sunrise when he lies in the garden
         Game.Time.Minutes = Math.Floor(Game.Time.Minutes / 1440) * 1440 + (Game.Time.Sunrise + 1.5) * 60;
         ShowHud(false);
-        Tower.Stage = true;
+        Tower.Stage = _mine = true;
         var (x, y) = _garden ? Yard.Landing : s_start;
         Tower.Go(_garden ? 0 : 100, x, y);
         return true;
     }
 
-    private static void ShowHud(bool shown)
+    internal static void ShowHud(bool shown)
     {
         foreach (var part in Enum.GetValues<HudPart>())
         {
@@ -107,7 +108,7 @@ internal sealed class Opening : Part
     // on the roof he can walk and strike, nothing else: no menu, no lifting the chicken
     private void Read(InputArgs input)
     {
-        if (Tower.Stage)
+        if (Tower.Stage && _mine)
         {
             const Buttons his = Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right | Buttons.B;
             input.Held &= _at >= Free && _hitAt < 0 && !_leaving ? his : Buttons.None;
@@ -118,8 +119,12 @@ internal sealed class Opening : Part
     {
         if (Tower.Stage)
         {
+            if (!_mine)
+            {
+                return;
+            }
             (_at, _calm, _hitAt, _leaving) = (0, 0, -1, false);
-            Dress();
+            Dress(_looks = new Wardrobe());
             if (floor.Number == 100)
             {
                 Tower.Builder.WantAll();
@@ -138,27 +143,26 @@ internal sealed class Opening : Part
             Game.Memory.link_sword_type = 0;
             Tower.Builder.WantNear();
             ShowHud(true);
-            (_looks, _chickens) = (null, null);
+            (_looks, _chickens, _mine) = (null, null, false);
         }
     }
 
-    // every picture of him the scenes need
-    private void Dress()
+    /// Every picture of him that the GreatFall needs.
+    internal static void Dress(Wardrobe looks)
     {
-        _looks = new Wardrobe();
-        _looks.Want(BodyPose.Walking, 0, 8, Facing.Down, Facing.Up, Facing.Left, Facing.Right);
-        _looks.Want(BodyPose.FallingIntoHole, 0, 0, Facing.Down);
-        _looks.Want(BodyPose.Dying, 5, 5, Facing.Down);
-        _looks.Want(BodyPose.InBed, 1, 1, Facing.Down);
-        _looks.Want(BodyPose.Lifting, 0, 0, Facing.Down);
-        _looks.Want(BodyPose.HoldingUpBothHands, 0, 0, Facing.Down);
-        _looks.Want(BodyPose.Carrying, 0, 0, Facing.Up);
-        _looks.Want(BodyPose.Recoiling, 0, 0, Facing.Up);
-        _looks.Want(BodyPose.Pushing, 0, 2, Facing.Down);
+        looks.Want(BodyPose.Walking, 0, 8, Facing.Down, Facing.Up, Facing.Left, Facing.Right);
+        looks.Want(BodyPose.FallingIntoHole, 0, 0, Facing.Down);
+        looks.Want(BodyPose.Dying, 5, 5, Facing.Down);
+        looks.Want(BodyPose.InBed, 1, 1, Facing.Down);
+        looks.Want(BodyPose.Lifting, 0, 0, Facing.Down);
+        looks.Want(BodyPose.HoldingUpBothHands, 0, 0, Facing.Down);
+        looks.Want(BodyPose.Carrying, 0, 0, Facing.Up);
+        looks.Want(BodyPose.Recoiling, 0, 0, Facing.Up);
+        looks.Want(BodyPose.Pushing, 0, 2, Facing.Down);
     }
 
-    // past the edge there is air he can walk on, until he notices; the stairs down are shut
-    private static void OpenAir(Floor floor)
+    /// Past the edge there is air he can walk on, until he notices; the stairs down are shut.
+    internal static void OpenAir(Floor floor)
     {
         for (int tile = 0; tile < 4096; tile++)
         {
@@ -176,7 +180,7 @@ internal sealed class Opening : Part
 
     public override void Hit(Sprite target, DamageArgs blow)
     {
-        if (Tower.Stage && _chickens != null && _chickens.Is(target))
+        if (Tower.Stage && _mine && _chickens != null && _chickens.Is(target))
         {
             _chickens.Hit(blow);
             if (_hitAt < 0)
@@ -190,7 +194,10 @@ internal sealed class Opening : Part
     {
         if (Tower.Stage)
         {
-            Stage(floor);
+            if (_mine)
+            {
+                Stage(floor);
+            }
         }
         else if (floor.Number == 0)
         {
@@ -274,8 +281,8 @@ internal sealed class Opening : Part
         _leaving = Tower.Ride(new GreatFall(how, _looks, _chickens));
     }
 
-    // both his feet are well past the edge
-    private static bool InTheAir(Floor floor, int x, int y)
+    /// Both his feet are well past the edge.
+    internal static bool InTheAir(Floor floor, int x, int y)
     {
         bool Air(int px, int py) => (uint)px > 511 || (uint)py > 511 || floor.Level.Foot[py * 512 + px] == 0;
         return Air(x + 1, y + 12) && Air(x + 14, y + 12) && Air(x + 1, y + 23) && Air(x + 14, y + 23);

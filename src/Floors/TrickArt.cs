@@ -33,6 +33,7 @@ internal static partial class TrickArt
         {
             case 1 or 2: Swapped(s, px, x, y, s.Kind[first]); break;
             case 3: Brittle(s, map, px, x, y, 0); break;
+            case 4: Joint(s, map, px, x, y); break;
         }
     }
 
@@ -51,7 +52,7 @@ internal static partial class TrickArt
         bool Slab(int i, int j)
         {
             int tx = i >> 3, ty = j >> 3;
-            if (s.At(tx, ty) != Storey.Floor || s.Kind[ty * Storey.N + tx] != 3)
+            if (s.At(tx, ty) != Storey.Floor || s.Kind[ty * Storey.N + tx] is not (3 or 4))
             {
                 return false;
             }

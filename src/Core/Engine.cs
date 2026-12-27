@@ -52,6 +52,23 @@ internal static class Engine
         return method.CreateDelegate<T>(target);
     }
 
+    /// The songs of the end instead of those for rooms (only one of the game's sets sounds at a time), or the rooms' again.
+    /// False: this Triforge has no such call.
+    public static bool SongsOfTheEnd(bool on)
+    {
+        try
+        {
+            var load = Type.GetType("Triforge.ZeldaGame.Misc, Triforge.Game")?.GetMethod(on ? "LoadCreditsSongs" : "LoadDungeonSongs", Any);
+            load?.Invoke(null, null);
+            return load != null;
+        }
+        catch (Exception e)
+        {
+            Tower.Say("the songs could not be changed: " + e.Message);
+            return false;
+        }
+    }
+
     /// A room's tiles and what each is for Link, drawn by the game's own code away from the screen. Only on the game's
     /// own thread: it borrows the game's memory.
     public static (ushort[] Tiles, byte[] Kinds) DrawRoom(RoomDefinition room)

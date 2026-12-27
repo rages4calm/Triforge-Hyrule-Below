@@ -17,7 +17,7 @@ internal sealed class GreatFall : Trip
     {
         Act.Edge => _how switch { Start_.Chickens => 78, Start_.Shoved => _walk + 236, _ => 104 },
         Act.After => _how switch { Start_.Chickens => 118, Start_.Shoved => 62, _ => 128 },
-        Act.Ride => 540,
+        Act.Ride => 540 + More,
         Act.Quiet => 78,
         _ => 236,
     };
@@ -27,7 +27,12 @@ internal sealed class GreatFall : Trip
     // he has walked over the edge himself
     private const int Notices = 24, Looks = 40, HandsUp = 58, Drops = 72;
     // the ride
-    private const int GoingDown = 12, FarBelow = 112, Calm = 236, Knees = 410, Bends = 462, Enters = 380, Leaves = 478;
+    private const int GoingDown = 12, FarBelow = 112, Calm = 236;
+    private int More => _last ? Math.Max(0, _names.Long + 150 - 540) : 0;   // (the last one takes as long as the names need)
+    private int Knees => 410 + More;
+    private int Bends => 462 + More;
+    private int Enters => 380 + More;
+    private int Leaves => 478 + More;
     // the landing
     private const int Ground = 66, Sits = 104, GetsUp = 146, SwordFalls = 164, SwordSticks = 178, Stairs = 192;
 
@@ -37,6 +42,8 @@ internal sealed class GreatFall : Trip
     private readonly Chickens _chickens;
     private readonly List<(float Y, Action Draw)> _cast = new();
     private readonly (int X, int Y) _land = Yard.Landing;
+    private readonly bool _last;             // after the last fight: by day, with the names, and nobody dark up there
+    private readonly Names _names;
 
     private Start_ _how;
     private Act _act;
@@ -52,9 +59,10 @@ internal sealed class GreatFall : Trip
     private SpriteFrame[] _birds;
     private ModImage _sword;
 
-    public GreatFall(Start_ how, Wardrobe looks, Chickens chickens)
+    public GreatFall(Start_ how, Wardrobe looks, Chickens chickens, bool last = false)
     {
-        (_how, _looks, _chickens) = (how, looks, chickens);
+        (_how, _looks, _chickens, _last) = (how, looks, chickens, last);
+        _names = last ? new Names(Tower.Climb, how == Start_.Chickens) : null;
         Way = Way.Dive;
         _act = how == Start_.Asleep ? Act.Quiet : how == Start_.Skipped ? Act.Ride : Act.Edge;
         _dip = how is Start_.Asleep or Start_.Skipped ? 8 : 0;
@@ -148,13 +156,16 @@ internal sealed class GreatFall : Trip
             case Act.Ride:
                 _camY = _how is Start_.Chickens or Start_.Walked ? Math.Max(_camY, 288) : _camY;   // (where the roof's end left the eye)
                 Tower.Part<Voice>().Hush();
-                sound.PlayMusic(MusicTrack.HyruleCastle);   // (a shop's tune would be the one for a lift, but it is silent in a room: see Opening.Courtyard)
+                sound.PlayMusic(_last && Engine.SongsOfTheEnd(true) ? MusicTrack.Credits : MusicTrack.HyruleCastle);   // (a shop's tune would be the one for a lift, but it is silent in a room: see Opening.Courtyard)
                 LiftSign.Ring();
                 (_bell, _bright) = (90, 9);
                 break;
             case Act.Quiet:
                 sound.FadeOutMusic();
                 sound.PlayAmbient(AmbientSound.Stop);
+                break;
+            case Act.Landing when _last:
+                Engine.SongsOfTheEnd(false);
                 break;
         }
     }
@@ -192,8 +203,8 @@ internal sealed class GreatFall : Trip
                 break;
             case Act.Ride:
                 Say(GoingDown, "Going down.");
-                Say(FarBelow, "Quite far below.");
-                Say(Knees, "Please bend your knees.");
+                Say(FarBelow, _last ? "You know the way." : "Quite far below.");
+                Say(Knees, _last ? "The knees, please." : "Please bend your knees.");
                 break;
             case Act.Quiet:
                 At(40, SoundEffect.Fall);
@@ -212,6 +223,11 @@ internal sealed class GreatFall : Trip
                 {
                     LiftSign.Ring();
                     _bright = 9;
+                }
+                if (_last)
+                {
+                    Say(SwordFalls, "Please come again.");
+                    break;
                 }
                 At(SwordFalls, SoundEffect.Swish);
                 At(SwordSticks, SoundEffect.Clank);
@@ -279,6 +295,13 @@ internal sealed class GreatFall : Trip
     {
         _entered = true;
         Tower.Stage = false;
+        if (_last)
+        {
+            // the tower is won
+            Tower.Climb.Notes["won"] = 1;
+            From.Record.Open = true;
+            Tower.SaveSoon();
+        }
         if (Tower.Shown == To)
         {
             return;
@@ -326,7 +349,7 @@ internal sealed class GreatFall : Trip
         // the story's hour: night's last minute on the roof, sunrise on the way, morning below
         float h = Height;
         float dusk = h > 97 ? (h - 97) / 3 * .4f : Math.Max(.12f * (1 - h / 40), 1 - Math.Abs(h - 62) / 17);
-        Tower.Part<Outside>().Instead = (1 - Scene.Smooth((92 - h) / 26), Math.Clamp(dusk, 0, 1), 0);
+        Tower.Part<Outside>().Instead = _last ? (0, .45f * Scene.Smooth((h - 30) / 60), 0) : (1 - Scene.Smooth((92 - h) / 26), Math.Clamp(dusk, 0, 1), 0);
         if (_bright > 0)
         {
             _bright--;
@@ -368,7 +391,7 @@ internal sealed class GreatFall : Trip
         {
             float front = Chickens.Front(top, all), feet = _y + 23;
             // somebody stands there when they are through
-            if (front > 330 + 80)
+            if (front > 330 + 80 && !_last)
             {
                 int walk = Math.Max(0, all - Long(Act.Edge) - 20);
                 Figure(view, _figureX, Math.Min(EdgeY, 314 + walk * 1.5f), walk > 0 && 314 + walk * 1.5f < EdgeY, walk);
@@ -396,7 +419,7 @@ internal sealed class GreatFall : Trip
             };
             return;
         }
-        if (_chickens != null)
+        if (_chickens != null && !(_last && _how == Start_.Shoved))
         {
             _cast.Add((_chickens.At.Y, () => _chickens.DrawOne(view)));
         }
@@ -422,10 +445,21 @@ internal sealed class GreatFall : Trip
             Person(view, all < 2 ? _first : _looks[BodyPose.Walking, 1 + all / 4 % 8, facing], x, y);
             return;
         }
+        if (_last)
+        {
+            // this time it is the chicken that has waited long enough
+            var (hx, hy) = _chickens.At;
+            float near = Scene.Smooth((t - Comes) / (float)(Stands - Comes)), jump = t is >= Shove - 8 and < Shove + 8 ? 7 * MathF.Sin((t - Shove + 8) * MathF.PI / 16) : 0;
+            float px = hx + (_edgeX + 8 - hx) * near, py = hy + (EdgeY - 4 - hy) * near + (t >= Shove - 8 ? Math.Min(8, (t - Shove + 8) * .7f) : 0);
+            _cast.Add((py, () => _chickens.DrawAt(view, px, py, near is > 0 and < 1 || t is >= Shove - 8 and < Shove + 20 ? t : 0, jump, px < _edgeX + 6)));
+        }
         // the dark one: out of the hall behind him, without a sound
         float from = _camY - 30, to = EdgeY - 27, at = Math.Min(to, from + Math.Max(0, t - Comes) * (to - from) / (Stands - Comes));
         bool walks = t >= Comes && at < to;
-        if (t is >= Shove - 6 and < Shove + 16)
+        if (_last)
+        {
+        }
+        else if (t is >= Shove - 6 and < Shove + 16)
         {
             float push = t < Shove ? 0 : Math.Min(6, (t - Shove) * 2);
             _cast.Add((at + 23, () => Person(view, _looks[BodyPose.Pushing, Math.Clamp((t - Shove + 6) / 3, 0, 2), Facing.Down], _edgeX, at + push, dark: true)));
@@ -474,7 +508,7 @@ internal sealed class GreatFall : Trip
             _cast.Add((_y + 23, () => Falling(view, _x, _y, all - Drops, all)));
         }
         int late = all - Long(Act.Edge) + 8;
-        if (late >= 0)
+        if (late >= 0 && !_last)
         {
             float from = _camY - 30, at = Math.Min(EdgeY, from + late * 1.9f);
             Figure(view, _figureX, at, at < EdgeY, late);
@@ -521,18 +555,17 @@ internal sealed class GreatFall : Trip
 
     private void Ride(Scene scene)
     {
-        const float a = .22f, b = .16f, k = 1 / (1 - a / 2 - b / 2);
         var view = scene.View;
-        int t = Math.Max(0, _t);
-        float s = t / (float)Long(Act.Ride);
+        int t = Math.Max(0, _t), long_ = Long(Act.Ride);
+        float a = .22f * 540 / long_, b = .16f * 540 / long_, k = 1 / (1 - a / 2 - b / 2), s = t / (float)long_, beat = t / 540f;
         float fell = s < a ? k * s * s / (2 * a) : s < 1 - b ? k * (s - a / 2) : 1 - k * (1 - s) * (1 - s) / (2 * b);
         float h = Height = Math.Max(0, 100 * (1 - fell));
         scene.Eye(h);
-        float edge = Scene.Smooth(t / 54f), home = Scene.Smooth((s - .80f) / .20f), calm = 1 - Scene.Smooth((s - .55f) / .4f);
+        float edge = Scene.Smooth(t / 54f), home = Scene.Smooth((t - long_ + 108) / 108f), calm = 1 - Scene.Smooth((t - long_ + 243) / 216f);
         view.Vp += (Scene.VanishBeside - view.Vp) * edge;
         scene.Land.TowerY += (Scene.LowTowerY - scene.Land.TowerY) * edge;
         var (cx, cy) = Machine.CameraFor(_land.X, _land.Y);
-        float x = _camX + (128 - _camX) * edge + 34 * MathF.Sin(s * 5) * calm, y = _camY + (467 - _camY) * edge;
+        float x = _camX + (128 - _camX) * edge + 34 * MathF.Sin(beat * 5) * calm, y = _camY + (467 - _camY) * edge;
         _shift += (scene.Shift - _shift) * .14f;
         scene.Camera(x + (cx + To.OffX - x) * home, y + (cy + To.OffY - y) * home);
         view.CamX += _shift - scene.Shift;
@@ -544,7 +577,7 @@ internal sealed class GreatFall : Trip
         int seen = (int)(view.Fade * 256);
         if (up == 100 && seen > 0)
         {
-            if (_how != Start_.Skipped)
+            if (_how != Start_.Skipped && !_last)
             {
                 Figure(view, _figureX, EdgeY, false, 0, -view.Lift, seen);
             }
@@ -556,7 +589,7 @@ internal sealed class GreatFall : Trip
         float near = Scene.Smooth((t - 16) / 62f), behind = Math.Max(0, (t - Leaves) / 24f);
         if (t > 16 && behind < 1.3f)
         {
-            float lx = view.CamX - 8 + 7 * MathF.Sin(s * 9) * calm, ly = view.CamY - 13 + 5 * MathF.Sin(s * 13) * calm + (1 - near) * 128 - behind * behind * 190;
+            float lx = view.CamX - 8 + 7 * MathF.Sin(beat * 9) * calm, ly = view.CamY - 13 + 5 * MathF.Sin(beat * 13) * calm + (1 - near) * 128 - behind * behind * 190;
             float size = LinkPicture.InTheAir * (.3f + .7f * near) * (1 + behind * .9f);
             _cast.Add((1, () => Person(view, InTheLift(t), lx, ly, 0, size, shadow: false)));
         }
@@ -573,6 +606,7 @@ internal sealed class GreatFall : Trip
             }
         }
         LiftSign.Draw(floor, true, _bright > 0, 8 - (int)(34 * (1 - Scene.Smooth(t / 14f))));
+        _names?.Draw(view, t);
     }
 
     // in the air he turns over and over; after a while he sees that it is a lift, and stands as one stands in a lift
@@ -637,7 +671,13 @@ internal sealed class GreatFall : Trip
             bounce = 6 * MathF.Sin((t - SwordSticks) * MathF.PI / 12);   // (he jumps)
         }
         _cast.Add((y + 23, () => { Ground_(view, x, y, 1); Person(view, look, x, y - bounce, shadow: false); }));
-        if (t >= SwordFalls)
+        if (_last && t >= Sits - 20)
+        {
+            var words = LastMorning.TheEndPicture;
+            int seen = Math.Min(256, (t - Sits + 20) * 12);
+            _cast.Add((9999, () => view.Things.Add(new(words.GetPixels(), words.Width, words.Height, view.CamX - words.Width / 2, view.CamY - 112 + 40, 0, 1, 0, 0) { Seen = seen })));
+        }
+        if (t >= SwordFalls && !_last)
         {
             float far = Math.Max(0, (SwordSticks - t) / (float)(SwordSticks - SwordFalls));
             int wobble = t is > SwordSticks and < SwordSticks + 14 ? (t / 2 & 1) * 2 - 1 : 0;

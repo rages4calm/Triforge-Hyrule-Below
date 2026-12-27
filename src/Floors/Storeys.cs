@@ -25,7 +25,7 @@ internal static partial class Storeys
 
     public static Storey Make(ulong seed, int floor, string[] looks)
     {
-        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
+        int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return TrickPlan.Last(Arena(p, true)); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
         if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) { var a = Arena(p, false, floor == 5 ? 0 : (int)((seed + (ulong)section) % 3)); a.Trick = TrickPlan.Of(seed, floor); TrickPlan.Arena(a, seed, floor); return a; }   // (the first captain has the plain one)
         if (TrickPlan.Own(seed, floor, (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }) is { } own) { own.AsAtFirst(); return own; }
         int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, t < 30 ? card : t % 6); if (s != null && s.Whole(out _) && (t > 14 || s.Roomy()) && s.Pockets() == 0 && s.Foes.RemoveAll(k => !s.Reached[k.Y * 64 + k.X]) >= 0 && s.Foes.Count >= 3 && (t > 56 || TrickPlan.Fit(s, seed, floor))) { s.Tries = t + 1; return s; } if (t > 64) throw new Exception($"no storey {seed}/{floor} {p}"); }

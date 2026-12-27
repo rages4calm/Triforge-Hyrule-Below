@@ -72,7 +72,7 @@ internal sealed class Tower
     internal Floor Shown { get; private set; }
 
     /// Known without making it: null when nobody has asked for it yet.
-    internal Floor Known(int number) => _floors[number];
+    internal Floor Known(int number) => (uint)number < (uint)_floors.Length ? _floors[number] : null;
 
     /// Any floor of this tower, 0 to 100; null outside of that. Its plan is there at once, its picture when it is asked for.
     public Floor this[int number]

@@ -195,10 +195,12 @@ internal sealed partial class TowerView(LandView land)
     {
         var px = _px; var soft = _soft; int W = _w, w2 = _w2, mix = (int)(Fade * 256); float up = -Lift, low = Step - Lift; int near = Sharp; Span<uint> ground = stackalloc uint[near > 0 ? W : 0]; for (int row = from; row < to; row++)
         {
-            float ry = row + _top + .5f - 112 - Vp; if (near > 0) Ground(ground, ry); int j = row + 1 >> 1, dy = (row & 1) == 0 ? 3 : 1, at = row * W, s0 = j * w2;
+            float ry = row + _top + .5f - 112 - Vp; if (near > 0) Ground(ground, ry); int j = row + 1 >> 1, dy = (row & 1) == 0 ? 3 : 1, at = row * W, s0 = j * w2, run = 0;
             for (int x = 0; x < W; x++)
             {
                 float rx = x + _left + .5f - 128; uint a = 0, b = 0; if (_len[at + x] <= _reach[_way[at + x]]) { if (mix < 256) a = Trace(rx, ry, -1, _haze, 1, low); if (mix > 0) b = Trace(rx, ry, -1, _haze, 0, up); }
+                // (a wall seen edge-on is a line without width: not drawn)
+                if (a != 0 || b != 0) run++; else { if (run is 1 or 2 && run < x) for (int k = x - run; k < x; k++) px[at + k] = Far2(ground, k, near, Behind(soft, s0 + (k + 1 >> 1), w2, (k & 1) == 0 ? 3 : 1, dy)); run = 0; }
                 uint c = 0; if (mix < 256 && a == 0 || mix > 0 && b == 0) c = Behind(soft, s0 + (x + 1 >> 1), w2, (x & 1) == 0 ? 3 : 1, dy); if (near > 0 && c != 0) c = LandView.Mix(c, ground[x], near); if (a == 0) a = c; if (b == 0) b = c; px[at + x] = mix == 0 ? a : mix == 256 ? b : LandView.Mix(a, b, mix) | 0xff000000;
             }
         }

@@ -115,6 +115,13 @@ internal sealed class Chickens
         view.Things.Add(new(_wings[0], _w, _h, _x - _w / 2, _y - _h, z, 1, 0, 0) { Seen = seen });
     }
 
+    /// It walks somewhere: x, y the middle under its feet; beat: 0 when it stands; right: it looks that way.
+    public void DrawAt(TowerView view, float x, float y, int beat, float high, bool right)
+    {
+        view.Things.Add(new(s_shadow, 12, 5, x - 6, y - 3, 0, 1, 0, 0));
+        view.Things.Add(new(_wings[beat / 5 % 2 + (right ? 2 : 0)], _w, _h, x - _w / 2f, y - _h - high, 0, 1, 0, 0));
+    }
+
     /// Where the first row of the wall is, u frames after it began at height "from" (room pixels).
     public static float Front(float from, float u) => from + u * 7.2f;
 

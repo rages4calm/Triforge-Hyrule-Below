@@ -317,7 +317,7 @@ internal sealed partial class Gifts
     // ---- its pieces
 
     // the best picture there is of him facing that way (left and right are the same, mirrored)
-    private (ActorPicture Look, bool Flip) Find(string move, string way, float part)
+    internal (ActorPicture Look, bool Flip) Find(string move, string way, float part)
     {
         string other = way == "Right" ? "Left" : way == "Left" ? "Right" : "Down";
         foreach (var (name, flip) in new[] { (move + "." + way, false), (move + "." + other, way is "Left" or "Right"), ("walk." + way, false), ("walk." + other, way is "Left" or "Right"), ("walk.Up", false), ("walk.Down", false) })

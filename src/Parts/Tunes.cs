@@ -22,6 +22,9 @@ internal sealed class Tunes : Part
     /// Another part's tune for now, until he leaves this floor. Null: the place's own.
     public MusicTrack? Instead { get; set; }
 
+    /// No tune at all for now, until he leaves this floor.
+    public bool Silence { get; set; }
+
     /// The tune that plays, or is about to.
     public MusicTrack Tune => _wait > 0 ? _next : _playing;
 
@@ -32,14 +35,25 @@ internal sealed class Tunes : Part
         _playing = _next = MusicTrack.None;
         _wait = _once = 0;
         Instead = null;
+        Silence = false;
     }
 
-    public override void Leave(Floor floor, Way way) => Instead = null;
+    public override void Leave(Floor floor, Way way) => (Instead, Silence) = (null, false);
 
     public override void Always()
     {
         // every room is entered like one of the game's own: without this its entrance would start its tune each time
         Game.Memory.queued_music_control = 0;
+        if (Silence)
+        {
+            if (_playing != MusicTrack.None || Tower.Frame % 30 == 0 && Song(Game.Sound.LastMusic))
+            {
+                Game.Sound.FadeOutMusic();
+                _playing = MusicTrack.None;
+                _wait = 0;
+            }
+            return;
+        }
         // a tune that is played once (a boss's end) is heard to its end, then the place's own comes back
         if (Game.Sound.LastMusic is MusicTrack.Fanfare or MusicTrack.BossBeaten or MusicTrack.MasterSword)
         {
@@ -130,6 +144,10 @@ internal sealed class Tunes : Part
         if (floor.Number == 0)
         {
             return MusicTrack.LightWorld;
+        }
+        if (floor.Kind == FloorKind.Roof && Tower.Here == null)
+        {
+            return MusicTrack.None;   // (it is quiet up there at first)
         }
         if (floor.IsGarden)
         {
