@@ -3,6 +3,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// HB_RUPEES=n: so many at the start. HB_AT=frame:x:y,...: Link is put there, on the same floor (room pixels).
+/// HB_FAIRY=1 (with HB_RUPEES): a fairy in the first bottle. HB_WEAK=1: half a heart again and again.
 internal sealed class GardenTest : Part
 {
     private bool _given;
@@ -12,6 +13,14 @@ internal sealed class GardenTest : Part
         if (!_given && (_given = true) && Lab.Has("RUPEES"))
         {
             Game.Link.Rupees = Lab.Number("RUPEES", 0);
+            if (Lab.Has("FAIRY"))
+            {
+                Game.Items.Bottles[0].Content = BottleContent.Fairy;
+            }
+        }
+        if (Lab.Has("WEAK") && Game.Memory.link_health_current > 4 && Tower.Frame % 200 == 0)
+        {
+            Game.Memory.link_health_current = 4;
         }
         foreach (var at in Lab.List("AT"))
         {
