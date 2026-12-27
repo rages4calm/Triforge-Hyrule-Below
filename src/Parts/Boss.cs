@@ -35,10 +35,15 @@ internal sealed class Boss : Part
     private sealed class Crack { public int X, Y, Age, Waited; }
 
     private readonly List<Crack> _cracks = new();
+    private readonly List<int> _ring = new();                                 // the platform's outermost tiles
+    private StoreyDraw.Drawn _drawn;
+    private int _missing;                                                     // so many squares when the ring was drawn
     private readonly Random _dice = new();
     private Rank _rank;
     private Floor _floor;
     private bool _angry;
+    private (int X, int Y) _last;
+    private int _still;
 
     /// His end has begun: no blow counts any more.
     public bool IsDying { get; private set; }
@@ -90,6 +95,48 @@ internal sealed class Boss : Part
         foreach (var (x, y, subtype) in rank.Places.Reverse())
         {
             room.Sprites.Insert(0, new RoomSprite(rank.Id, x, y, subtype: subtype));
+        }
+    }
+
+    // The platform's outermost ring is drawn by the game itself, the rest by our view. Where squares shall fall out of it,
+    // all of it is ours: the game's own tiles would stay hanging in the air.
+    public override void Drawn(Floor floor)
+    {
+        _ring.Clear();
+        _missing = 0;
+        if (RankOf(floor) == null || floor.Platform == null)
+        {
+            return;
+        }
+        _drawn = StoreyDraw.Read(floor.Storey, floor.Definition);
+        for (int y = Top / 8; y < Top / 8 + Rows * 4; y++)
+        {
+            for (int x = Left / 8; x < Left / 8 + Columns * 4; x++)
+            {
+                int tile = y * 64 + x;
+                if (!StoreyDraw.Own(floor.Storey, tile) && !HasLamp(floor, x * 8, y * 8, 8))
+                {
+                    _ring.Add(tile);
+                    floor.Level.Own[tile] = 1;
+                    Game.Memory.Set_dung_bg2(tile, Machine.NoTile);
+                }
+            }
+        }
+        DrawRing(floor);
+    }
+
+    // the ring as the platform is now: nothing where a square is missing, a rim where one ends
+    private void DrawRing(Floor floor)
+    {
+        var picture = StoreyDraw.Picture(floor.Storey, _drawn, null, false);
+        foreach (int tile in _ring)
+        {
+            for (int line = 0; line < 8; line++)
+            {
+                int i = (tile / 64 * 8 + line) * 512 + tile % 64 * 8;
+                Array.Copy(picture, i, floor.Level.Px, i, 8);
+            }
+            TowerView.Mend(floor.Level, tile, TowerView.Beyond(floor.Storey.M, tile));
         }
     }
 
@@ -189,7 +236,7 @@ internal sealed class Boss : Part
             for (int i = 0; i < Columns; i++)
             {
                 int x = Left + i * Rim, y = Top + j * Rim;
-                if (HasLamp(floor, x, y) || !MayGo(platform, x, y) || IsUnder(floor, foe, x, y, 12))
+                if (HasLamp(floor, x, y, Rim) || !MayGo(platform, x, y) || IsUnder(floor, foe, x, y, 12))
                 {
                     continue;
                 }
@@ -209,8 +256,8 @@ internal sealed class Boss : Part
         }
     }
 
-    // a lamp stands on it (the game's own torch: its square stays)
-    private static bool HasLamp(Floor floor, int x, int y) => floor.Storey.Torches.Exists(t => t.X * 8 + 15 >= x && t.X * 8 < x + Rim && t.Y * 8 + 15 >= y && t.Y * 8 < y + Rim);
+    // a lamp stands there (the game's own torch: its square stays)
+    private static bool HasLamp(Floor floor, int x, int y, int size) => floor.Storey.Torches.Exists(t => t.X * 8 + 15 >= x && t.X * 8 < x + size && t.Y * 8 + 15 >= y && t.Y * 8 < y + size);
 
     private static bool IsOn(int x, int y) => x >= Left && x < Left + Columns * Rim && y >= Top && y < Top + Rows * Rim;
 
@@ -308,11 +355,21 @@ internal sealed class Boss : Part
 
     public override void Frame(Floor floor)
     {
+        // (squares also come back after the fight)
+        if (_ring.Count > 0 && floor.Platform is { } platform && platform.Missing.Count != _missing)
+        {
+            _missing = platform.Missing.Count;
+            DrawRing(floor);
+        }
         if (floor != _floor || _rank == null)
         {
             return;
         }
-        var foe = _cracks.Count > 0 ? Game.Actors.Sprites.FirstOrDefault(s => s.Exists && s.Kind == ActorKind.Boss) : null;
+        var foe = Game.Actors.Sprites.FirstOrDefault(s => s.Exists && s.Kind == ActorKind.Boss);
+        if (foe != null && !IsDying)
+        {
+            KeepMoving(floor, foe);
+        }
         for (int k = _cracks.Count - 1; k >= 0; k--)
         {
             var crack = _cracks[k];
@@ -348,6 +405,20 @@ internal sealed class Boss : Part
             Game.Sound.PlayEffect(SoundEffect.Shatter);
             Tower.Say($"floor {floor.Number}: the square {crack.X},{crack.Y} falls, {floor.Platform.Missing.Count} are missing");
         }
+    }
+
+    // In a corner he may find no way out: every direction ends at an edge or at a lamp. Then he is moved toward the middle,
+    // a pixel a frame, until he goes by himself again.
+    private void KeepMoving(Floor floor, Sprite foe)
+    {
+        bool moves = (foe.X, foe.Y) != _last || foe.RecoilTimer > 0;
+        _still = moves ? 0 : _still + 1;
+        if (_still > 24)
+        {
+            foe.X += Math.Sign(floor.ToWorldX(248) - foe.X);
+            foe.Y += Math.Sign(floor.ToWorldY(328) - foe.Y);
+        }
+        _last = (foe.X, foe.Y);
     }
 
     // dark lines over the stone, more of them each time
@@ -414,8 +485,7 @@ internal sealed class Boss : Part
         int y = Math.Clamp(boss.Y - floor.ToWorldY(0) + 8, 240, 432);
         RemoveAll();
         Game.Memory.flag_block_link_menu = 0;   // (the game shuts the Start menu when a boss falls)
-        floor.Grow(x, y);
-        floor.OpenStairs(true, true);
+        floor.Grow(x, y);   // (and Record.Open: the stairs, the gifts and the garden listen to that)
         Tower.Climb.Garden = Math.Max(Tower.Climb.Garden, floor.Number);
         Tower.SaveSoon();
     }

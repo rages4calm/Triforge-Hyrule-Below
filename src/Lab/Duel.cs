@@ -11,7 +11,6 @@ internal sealed class Duel : Part
 
     private readonly SortedDictionary<string, int> _hurt = new();
     private int _rest, _cuts, _since, _told;
-    private Floor _on;
 
     private static bool On => Lab.Text("DUEL") != "";
 
@@ -39,8 +38,12 @@ internal sealed class Duel : Part
         {
             return;
         }
-        _on = floor;
         _since = Tower.Frame;
+        // HB_WOUNDS=n: so many blows are done already
+        if (Lab.Number("WOUNDS", 0) is > 0 and var wounds && floor.Record.Wounds < wounds)
+        {
+            floor.Record.Wounds = wounds;
+        }
         int living = Game.Actors.Sprites.Count(s => s.Exists && s.Kind is ActorKind.Enemy or ActorKind.Boss);
         Tower.Say($"frame {Tower.Frame}: floor {floor.Number} {floor.Kind} ({floor.Storey.Name}) by {way}; {living} foes stand here, plan {string.Join(" ", floor.Plan.Foes.Select(f => (Bestiary.Of(f.Kind)?.Name ?? "?") + (f.Elite ? "*" : "")))}, waiting {floor.Record.Waiting.Count}, wounds {floor.Record.Wounds}, level {Tower.Climb.Level}");
     }
@@ -85,6 +88,18 @@ internal sealed class Duel : Part
         }
         _rest = Math.Max(0, _rest - 1);
         Robot.Keys = 0;
+        // HB_RIM=frame: the captain stands at the right edge then, Link left of him. HB_RIM=frame:1: nobody strikes at him while he hangs
+        if (Lab.List("RIM") is [[var when, ..], ..] && Tower.Frame - _since == when && Game.Actors.Sprites.FirstOrDefault(s => s.Exists && Captain.Is(s)) is { } captain)
+        {
+            captain.X = floor.ToWorldX(384);
+            captain.Y = floor.ToWorldY(320);
+            Game.Link.X = floor.ToWorldX(356);
+            Game.Link.Y = floor.ToWorldY(314);
+        }
+        if (Lab.List("RIM") is [[var then, ..], ..] && Tower.Frame - _since == then + 4 && Game.Actors.Sprites.FirstOrDefault(s => s.Exists && Captain.Is(s)) is { } pushed)
+        {
+            pushed.X = floor.ToWorldX(397);
+        }
         if (Aim(floor) is { } aim)
         {
             Robot.Keys = Hunt(floor, aim.X, aim.Y, aim.Wait);
@@ -107,6 +122,10 @@ internal sealed class Duel : Part
         var (lx, ly) = floor.LinkAt;
         if (Tower.Part<Captain>().RimPlace is { } rim)
         {
+            if (Lab.List("RIM") is [[_, 1], ..])
+            {
+                return (rim.X + 8, rim.Y + 8, true);
+            }
             return (rim.X + 8, rim.Y + 8, false);
         }
         Sprite best = null;
