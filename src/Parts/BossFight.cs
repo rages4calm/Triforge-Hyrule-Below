@@ -40,6 +40,9 @@ internal abstract class BossFight
     /// Every frame on his floor. dying: the last blow has fallen.
     public virtual void Frame(Floor floor, bool dying) { }
 
+    /// Every frame while he is on his floor, also in a menu: for a boss whose pictures are ours to draw (BossArt).
+    public virtual void Draw(Floor floor) { }
+
     /// The fight is over or left: put back what was changed, forget the rest.
     public virtual void End() { }
 

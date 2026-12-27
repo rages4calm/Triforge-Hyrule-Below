@@ -79,6 +79,12 @@ internal sealed class Hud : Part
         {
             return;
         }
+        // (his blows are counted by Boss; the sprite's own health stays the same through the fight)
+        if (Tower.Part<Boss>().Bar is { } bar)
+        {
+            Foe(bar.Name, (int)MathF.Round(bar.Left * 240), 240);
+            return;
+        }
         int life = 0;
         Sprite first = null;
         foreach (var foe in Game.Actors.Sprites)

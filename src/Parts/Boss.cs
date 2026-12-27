@@ -15,7 +15,8 @@ internal sealed class Boss : Part
     private const int Left = 96, Top = 208, Columns = 10, Rows = 8;           // the platform of a roof, in squares
     private const int CracksFor = 56;                                         // so long it warns
 
-    private sealed class Crack { public int X, Y, Age, Waited; }
+    // Back: so many frames later it is there again (0: not in this fight). Told: he was warned long enough, it falls under him too.
+    private sealed class Crack { public int X, Y, Age, Waited, Back, Lasts = CracksFor; public bool Told; public uint[] Px; }
 
     private readonly List<Crack> _cracks = new();
     private readonly List<int> _ring = new();                                 // the platform's outermost tiles
@@ -251,6 +252,47 @@ internal sealed class Boss : Part
         }
     }
 
+    // ---- for a fight that opens the floor in its own way
+
+    /// May this square (its left upper corner) fall out now, wherever it lies?
+    public bool MayOpen(int x, int y) => _floor?.Platform is { } platform && !HasLamp(_floor, x, y, Rim) && Holds(platform, x, y);
+
+    /// The square cracks and shakes for so many frames, then it falls, whoever stands on it. back: it returns after so many.
+    public void Open(int x, int y, int lasts, int back) => _cracks.Add(new Crack { X = x, Y = y, Lasts = lasts, Back = back, Told = true });
+
+    /// Up to so many squares of the rim near this place (room pixels), none further than that, crack and fall; they stay
+    /// away. How many it were.
+    public int CrackRim(int px, int py, int most, int lasts = CracksFor, int within = 999)
+    {
+        if (_floor?.Platform is not { } platform)
+        {
+            return 0;
+        }
+        int count = 0;
+        for (; count < most; count++)
+        {
+            (int X, int Y)? best = null;
+            int least = within * within;
+            for (int k = 0; k < Rows * Columns; k++)
+            {
+                int x = Left + k % Columns * Rim, y = Top + k / Columns * Rim, far = (x + 16 - px) * (x + 16 - px) + (y + 16 - py) * (y + 16 - py);
+                if (far < least && !HasLamp(_floor, x, y, Rim) && MayGo(platform, x, y) && !IsUnder(_floor, x, y, 6))
+                {
+                    (least, best) = (far, (x, y));
+                }
+            }
+            if (best is not { } at)
+            {
+                break;
+            }
+            _cracks.Add(new Crack { X = at.X, Y = at.Y, Lasts = lasts });
+        }
+        return count;
+    }
+
+    /// The square is there and will not fall soon.
+    public bool IsThere(int x, int y) => _floor?.Platform is { } platform && Carries(platform, x, y);
+
     // a lamp stands there (the game's own torch: its square stays)
     private static bool HasLamp(Floor floor, int x, int y, int size) => floor.Storey.Torches.Exists(t => t.X * 8 + 15 >= x && t.X * 8 < x + size && t.Y * 8 + 15 >= y && t.Y * 8 < y + size);
 
@@ -262,12 +304,19 @@ internal sealed class Boss : Part
 
     private bool MayGo(Platform platform, int x, int y)
     {
-        // it is there, it is at the rim, and it is not the way to the stairs
-        if (!Carries(platform, x, y) || y == Top && x is >= 160 and <= 320)
+        // at the rim
+        if (Carries(platform, x - Rim, y) && Carries(platform, x + Rim, y) && Carries(platform, x, y - Rim) && Carries(platform, x, y + Rim))
         {
             return false;
         }
-        if (Carries(platform, x - Rim, y) && Carries(platform, x + Rim, y) && Carries(platform, x, y - Rim) && Carries(platform, x, y + Rim))
+        return Holds(platform, x, y);
+    }
+
+    // Would the platform still hang together without this square?
+    private bool Holds(Platform platform, int x, int y)
+    {
+        // it is there, and it is not the way to the stairs
+        if (!Carries(platform, x, y) || y == Top && x is >= 160 and <= 320)
         {
             return false;
         }
@@ -350,11 +399,15 @@ internal sealed class Boss : Part
             {
                 PaintCrack(floor, crack.X, crack.Y, crack.Age / 20);
             }
-            if (crack.Age < CracksFor)
+            if (crack.Told)
+            {
+                Shake(floor, crack);
+            }
+            if (crack.Age < crack.Lasts)
             {
                 continue;
             }
-            if (IsUnder(floor, crack.X, crack.Y, 4))
+            if (!crack.Told && IsUnder(floor, crack.X, crack.Y, 4))
             {
                 // it waits until everybody is off; after four seconds it holds (cracked, but it holds)
                 if (++crack.Waited > 240)
@@ -365,9 +418,25 @@ internal sealed class Boss : Part
             }
             _cracks.RemoveAt(k);
             floor.Break(crack.X, crack.Y);
+            if (crack.Back > 0)
+            {
+                floor.Rise(crack.X, crack.Y, crack.Back);
+            }
             Game.Sound.PlayEffect(SoundEffect.Shatter);
             Tower.Say($"floor {floor.Number}: the square {crack.X},{crack.Y} falls, {floor.Platform.Missing.Count} are missing");
         }
+    }
+
+    // the stone rattles in its place, and pales until it falls: one sees from far away where it will be
+    private void Shake(Floor floor, Crack crack)
+    {
+        int beside = (crack.Age / 2 % 4) switch { 0 => 1, 2 => -1, _ => 0 };
+        var px = crack.Px ??= new uint[Rim * Rim];
+        for (int line = 0; line < Rim; line++)
+        {
+            Array.Copy(floor.Level.Px, (crack.Y + line) * 512 + crack.X, px, line * Rim, Rim);
+        }
+        Tower.View.Things.Add(new(px, Rim, Rim, crack.X + beside, crack.Y + (crack.Age / 3 & 1), 0, 1, Math.Min(80, crack.Age * 80 / crack.Lasts), 0xffe8dcc0));
     }
 
     // dark lines over the stone, more of them each time
@@ -399,6 +468,15 @@ internal sealed class Boss : Part
         {
             int t = (y / 8 + tile / 4) * 64 + x / 8 + tile % 4;
             TowerView.Mend(level, t, TowerView.Beyond(floor.Storey.M, t));
+        }
+    }
+
+    // what he looks like when a fight draws him itself: also in the moments in which nobody can act
+    public override void Always()
+    {
+        if (_fight != null && _floor != null && Tower.Here == _floor && !Tower.Riding)
+        {
+            _fight.Draw(_floor);
         }
     }
 
