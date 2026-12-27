@@ -202,7 +202,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
     public override void Draw(Canvas canvas)
     {
         int middle = canvas.Width / 2, high = canvas.Height;
-        var upper = (X: middle - 124, Y: 26, W: 248, H: 62);
+        var upper = (X: middle - 124, Y: 26, W: 248, H: _modes.Length > 1 ? 74 : 62);
         var lower = (X: middle - 124, Y: high - 76, W: 248, H: 62);
         var words = (X: middle - 134, Y: 16, W: 268, H: high - 32);
         var pixels = _view?.Render();
@@ -256,8 +256,8 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         if (reason == null && _modes.Length > 1)
         {
             var (way, text) = Modes.Words(Mode);
-            Write(canvas, _tower ? $"< {way} >" : way, middle, upper.Y + 27, _tower ? White : Grey);
-            Write(canvas, text, middle, upper.Y + 41, Grey);
+            Write(canvas, _tower ? $"< {way} >" : way, middle, upper.Y + 37, _tower ? White : Grey);
+            Write(canvas, text, middle, upper.Y + 52, Grey);
         }
         else if (reason == null)
         {
@@ -265,7 +265,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         }
         else
         {
-            WriteLines(canvas, reason, middle, upper.Y + 66, 250, White);
+            WriteLines(canvas, reason, middle, upper.Y + upper.H + 4, 250, White);
         }
     }
 
