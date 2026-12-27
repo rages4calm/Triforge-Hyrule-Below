@@ -158,7 +158,7 @@ internal sealed class Scene
         for (int f = up; f > 0; f--)
         {
             bool needed = up - f < near;
-            if (needed || (all || Builder.IsSample(f)) && (levels != null || tower[f].HasPicture))
+            if (needed || (all || Builder.IsSample(f)) && (levels != null || tower.Known(f) is { HasPicture: true }))
             {
                 shown.Add(f);
             }
