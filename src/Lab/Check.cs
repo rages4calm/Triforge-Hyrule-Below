@@ -31,15 +31,25 @@ internal static class Check
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f}: stairs {storey.Down.X} over {below.Up.X}");
                 }
-                foreach (var (x, y) in storey.Torches)
+                // a floor tile beside a hole is an edge: nothing may stand on it
+                foreach (var (what, x, y) in storey.Torches.Select(k => ("torch", k.X, k.Y)).Concat(storey.Pots.Select(k => ("pot", k.X, k.Y)))
+                    .Concat(storey.Chests.Select(k => ("chest", k.X, k.Y))).Concat(storey.Foes.Select(k => ("foe", k.X, k.Y))))
                 {
-                    // (a floor tile beside a hole is an edge: no place for a torch)
-                    int cut = Enumerable.Range(0, 16).Count(k => storey.At(x - 1 + k % 4, y - 1 + k / 4) is Storey.Air or Storey.Pit);
-                    if (cut > 0)
+                    if (Enumerable.Range(0, 16).Any(k => storey.At(x - 1 + k % 4, y - 1 + k / 4) is Storey.Air or Storey.Pit))
                     {
                         bad++;
-                        Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): a torch at {x},{y} is cut");
+                        Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): a {what} at {x},{y} is cut");
                     }
+                }
+                if (f % 10 is not (0 or 5) && (below?.Name == storey.Name || storey.Foes.Count < 3))
+                {
+                    bad++;
+                    Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): twice in a row, or {storey.Foes.Count} foes");
+                }
+                if (storey.Tries > 20)
+                {
+                    bad++;
+                    Tower.Say($"BAD tower {first + (ulong)t} floor {f}: card {Storeys.Card(first + (ulong)t, f)} never fits");
                 }
                 below = storey;
             }

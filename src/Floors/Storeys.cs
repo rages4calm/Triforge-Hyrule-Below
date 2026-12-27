@@ -2,7 +2,7 @@ namespace HyruleBelow;
 
 // Random storeys, always composed: a section of ten shares its outline (one solid tower) and its two stairwells, every
 // floor's inside is one of a few plans, mirrored left and right, with sizes, places and furniture by chance. Pure logic.
-internal static class Storeys
+internal static partial class Storeys
 {
     public const int Top = 8;   // the tile row of every north wall: the stairs of two floors must lie over each other
     // the ten blocks' looks: Hyrule Castle, Eastern Palace, Tower of Hera, Skull Woods, Desert Palace, Palace of Darkness, Thieves' Town, Ice Palace, Turtle Rock, Ganon's Tower (a room of each)
@@ -27,7 +27,7 @@ internal static class Storeys
     {
         int section = (floor - 1) / 10; var p = Plan(seed, section, looks); if (Fixed.TryGetValue(floor, out var kind)) { var q = (floor & 1) != 0 ? p : p with { A = p.B, B = p.A }; return kind == "star" ? StarFloor(q) : Clouds(q); } if (floor == 100) return Arena(p, true); if (floor == 95) return Rest(p.B, p.A, p);   // the roof, and the last garden before it
         if (floor % 10 == 0) return Roof(p, Plan(seed, section + 1, looks)); if (floor % 10 == 5) return Arena(p);
-        for (int t = 0; ; t++) { var s = Try(seed, floor, p, t); if (s != null && s.Whole(out _)) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
+        int card = Card(seed, floor); for (int t = 0; ; t++) { var s = Try(seed, floor, p, t, t < 20 ? card : t % 6); if (s != null && s.Whole(out _)) { s.Tries = t + 1; return s; } if (t > 40) throw new Exception($"no storey {seed}/{floor} {p}"); }
     }
 
     // floors 10, 20 ...: a walled garden with a balcony; down at this section's stairwell, up at the next section's
@@ -78,20 +78,21 @@ internal static class Storeys
         foreach (int y in new[] { Top + 24, Top + 44 }) foreach (int x in new[] { 10, 52 }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((y + k / 2) * 64 + x + k % 2); } s.Chests.Add((47, Top + 44)); s.Put(47, Top + 44, 2, 2); for (int k = 0; k < 4; k++) s.Lawn.Remove((Top + 44 + k / 2) * 64 + 47 + k % 2); s.Ledge(); return s;
     }
 
-    static Storey Try(ulong seed, int floor, Section p, int t)
+    static Storey Try(ulong seed, int floor, Section p, int t, int card)
     {
         var r = new Rng(seed, floor, 2 + t); var s = new Storey { Look = p.Look }; int y0 = Top + 4, y1 = y0 + p.H, x0 = p.X, w = 64 - 2 * p.X, x1 = x0 + w; bool odd = (floor & 1) != 0; int up = odd ? p.B : p.A, down = odd ? p.A : p.B;
         void Mirror(Action<Func<int, int, int>> put) { put((x, n) => x); put((x, n) => 64 - x - n); }
         void Pair(int x, int y, int n, Action<int, int> put) => Mirror(m => put(m(x, n), y));
         var holes = new List<(int X, int Y, int W, int H)>(); var land = new List<(int X, int Y, int W, int H)>(); void Hole(int x, int y, int a, int b) => holes.Add((x, y, a, b)); void Land(int x, int y, int a, int b) => land.Add((x, y, a, b));
         var chest = new List<(int, int)>(); var column = new List<(int, int)>(); string name;
-        switch (p.Kind)
+        if (card >= 100) { var d = new Draft(); name = ((More)(card - 100)).ToString().ToLowerInvariant(); y1 = 54; Build((More)(card - 100), s, p, r, d); holes = d.Holes; land = d.Lands; chest = d.Chests; column = d.Columns; }
+        else        switch (p.Kind)
         {
             case Shape.Twin:
                 {
                     s.Hall(8, y0, 20, p.H, 8).Hall(36, y0, 20, p.H, 8); int high = r.Chance(50) ? 6 : 8, low = r.Even(12, p.H - 8 - high); s.Way(28, y0 + low, 8, high);   // (a passage only in the straight part of a wall: its corners need 4 tiles on both sides)
                     if (p.H >= 38 && low >= 26 && r.Chance(40)) s.Way(28, y0 + 10, 8, 4);
-                    int q = r.Below(3); name = "twin " + q;
+                    int q = card % 3; name = "twin " + q;
                     if (q == 0) { int a = r.Even(6, 10), b = r.Even(6, 10); Pair(18 - a / 2, y0 + r.Even(10, Math.Max(10, p.H - b - 8)), a, (x, y) => Hole(x, y, a, b)); }
                     else if (q == 1) { Pair(11, y0 + 10, 2, (x, y) => column.Add((x, y))); Pair(23, y0 + 10, 2, (x, y) => column.Add((x, y))); Pair(11, y1 - 12, 2, (x, y) => column.Add((x, y))); Pair(23, y1 - 12, 2, (x, y) => column.Add((x, y))); }
                     else { int a = 12, b = r.Even(8, 12), y = y0 + r.Even(9, 11); Pair(12, y, a, (x, _) => Hole(x, y, a, b)); Pair(16, y, 4, (x, _) => Land(x, y, 4, b)); }
@@ -100,7 +101,7 @@ internal static class Storeys
             case Shape.Quad:
                 {
                     foreach (int x in new[] { 8, 36 }) foreach (int y in new[] { y0, y0 + 24 }) s.Hall(x, y, 20, 16, p.Cut);
-                    int closed = r.Below(4); name = "quad " + closed;   // one of the four passages is missing: never the short way only
+                    int closed = card % 4; name = "quad " + closed;   // one of the four passages is missing: never the short way only
                     int py = p.Cut > 0 ? 6 : 4, ph = p.Cut > 0 ? 4 : 8; if (closed != 0 && r.Chance(25)) s.Way(28, y0 + py, 8, ph); s.Way(28, y0 + 24 + py, 8, ph); s.Way(14, y0 + 16, 8, 8).Way(42, y0 + 16, 8, 8);
                     int a = r.Even(6, 10); if (closed == 0) Pair(18 - a / 2, y0 + 24 + 5, a, (x, y) => Hole(x, y, a, 6)); else if (closed == 1) { Pair(11, y0 + 24 + 3, 2, (x, y) => column.Add((x, y))); Pair(23, y0 + 24 + 3, 2, (x, y) => column.Add((x, y))); } else if (closed == 2) { Pair(10, y0 + 9, 4, (x, y) => Hole(x, y, 4, 4)); Pair(22, y0 + 9, 4, (x, y) => Hole(x, y, 4, 4)); }
                     chest.Add((r.Chance(50) ? 17 : 45, y1 - 4)); break;
@@ -108,13 +109,13 @@ internal static class Storeys
             case Shape.Cross:
                 {
                     int arm = r.Even(8, 10), body = r.Even(14, 18); s.Way(20, y0, 24, arm).Hall(8, y0 + arm, 48, body).Way(20, y0 + arm + body, 24, p.H - arm - body);
-                    int by = y0 + arm; Hole(28, y0, 8, arm + r.Even(0, 2)); int q = r.Below(3); name = "cross " + q;
+                    int by = y0 + arm; Hole(28, y0, 8, arm + r.Even(0, 2)); int q = card % 3; name = "cross " + q;
                     if (q == 0) { int a = r.Even(8, 14); Hole(32 - a / 2, by + 5, a, body - 8); } else if (q == 1) { Pair(14, by + 4, 8, (x, y) => Hole(x, y, 8, body - 8)); } else { Pair(22, by + 5, 2, (x, y) => column.Add((x, y))); Pair(14, by + 5, 2, (x, y) => column.Add((x, y))); Hole(28, by + 6, 8, 6); }
                     Mirror(m => chest.Add((m(9, 2), by + body / 2 - 1))); if (r.Chance(50)) chest.RemoveAt(r.Below(2)); break;
                 }
             default:
                 {
-                    s.Hall(x0, y0, w, p.H, p.Cut); int c = p.Cut, q = r.Below(6); name = $"{p.Kind} {q}";
+                    s.Hall(x0, y0, w, p.H, p.Cut); int c = p.Cut, q = card % 6; name = $"{p.Kind} {q}";
                     if (q == 0)   // a court: a pit in the middle, sometimes with an island and its bridge
                     {
                         int a = r.Even(10, Math.Max(10, w - 20)), b = r.Even(8, Math.Max(8, p.H - 22)), y = y0 + 10 + (p.H - 16 - b) / 4 * 2; a = Math.Min(a, w - 2 * Math.Max(4, (c + 8) / 2 - 2)); Hole(32 - a / 2, y, a, b);
@@ -152,12 +153,13 @@ internal static class Storeys
         s.StairsUp(up, Top); s.Down = (down, Top); s.StairsDown(down, Top); s.Ledge();
         // what stands inside: only where it leaves the ways free
         bool Free(int x, int y, int a, int b, int room) { for (int j = y - room; j < y + b + room; j++) for (int i = x - room; i < x + a + room; i++) if (s.At(i, j) != Storey.Floor || s.Taken.Contains(j * 64 + i)) return false; return !(y < y0 + 8 && (x + a > up - 3 && x < up + 7 || x + a > down - 3 && x < down + 7)); }
+        bool Edge(int x, int y, int a, int b) { for (int j = y - 1; j <= y + b; j++) for (int i = x - 1; i <= x + a; i++) if (s.At(i, j) is Storey.Air or Storey.Pit) return true; return false; }
         void Take(int x, int y, int a, int b) { for (int j = y; j < y + b; j++) for (int i = x; i < x + a; i++) s.Taken.Add(j * 64 + i); }
-        foreach (var (x, y) in chest) if (Free(x, y, 2, 2, 0)) { s.Chests.Add((x, y)); s.Put(x, y, 2, 2); Take(x, y, 2, 2); Take(x - 1, y + 2, 4, 2); }
-        for (int i = 0; i + 1 < column.Count; i += 2) if (Free(column[i].Item1, column[i].Item2, 2, 4, 1) && Free(column[i + 1].Item1, column[i + 1].Item2, 2, 4, 1)) for (int k = 0; k < 2; k++) { s.Piece(1, 0x39, column[i + k].Item1, column[i + k].Item2); s.Put(column[i + k].Item1, column[i + k].Item2, 2, 4); Take(column[i + k].Item1 - 1, column[i + k].Item2, 4, 4); }
-        int torches = 2 * r.Range(1, 2), pots = 2 * r.Range(0, 3); for (int k = 0; k < 60 && s.Torches.Count < torches; k++) { int x = r.Range(9, 29), y = y0 + r.Even(2, p.H - 4); if (Free(x, y, 2, 2, 1) && Free(62 - x, y, 2, 2, 1) && s.NearWall(x, y, 3)) { Pair(x, y, 2, (a, b) => { s.Torches.Add((a, b)); s.Put(a, b, 2, 2); Take(a - 1, b - 1, 4, 4); }); } }
-        for (int k = 0; k < 60 && s.Pots.Count < pots; k++) { int x = r.Range(8, 29), y = y0 + r.Even(0, p.H - 2); if (Free(x, y, 2, 2, 0) && Free(62 - x, y, 2, 2, 0) && s.NearWall(x, y, 1)) { Pair(x, y, 2, (a, b) => { s.Pots.Add((a, b)); s.Put(a, b, 2, 2); Take(a, b, 2, 2); }); } }
-        for (int k = 0; k < 80 && s.Foes.Count < 6; k++) { int x = r.Range(8, 54), y = y0 + r.Range(8, p.H - 3); if (Free(x, y, 2, 2, 1)) { s.Foes.Add((x, y)); Take(x - 2, y - 2, 6, 6); } }
-        return s;
+        foreach (var (cx, cy) in chest) foreach (int k in Enumerable.Range(0, 49).OrderBy(k => Math.Abs(k % 7 - 3) + Math.Abs(k / 7 - 3))) if ((cx + k % 7 - 3, cy + k / 7 - 3) is var (x, y) && Free(x, y, 2, 2, 0) && !Edge(x, y, 2, 2) && s.Stand(x, y + 2)) { s.Chests.Add((x, y)); s.Put(x, y, 2, 2); Take(x, y, 2, 2); Take(x - 1, y + 2, 4, 2); break; }
+        for (int i = 0; i + 1 < column.Count; i += 2) if (Free(column[i].Item1, column[i].Item2, 2, 4, 1) && Free(column[i + 1].Item1, column[i + 1].Item2, 2, 4, 1)) for (int k = 0; k < (column[i] == column[i + 1] ? 1 : 2); k++) { s.Piece(1, 0x39, column[i + k].Item1, column[i + k].Item2); s.Put(column[i + k].Item1, column[i + k].Item2, 2, 4); Take(column[i + k].Item1 - 1, column[i + k].Item2, 4, 4); }
+        int torches = 2 * r.Range(1, 2), pots = 2 * r.Range(0, 3); for (int k = 0; k < 60 && s.Torches.Count < torches; k++) { int x = r.Range(9, 29), y = y0 + r.Even(2, y1 - y0 - 4); if (Free(x, y, 2, 2, 1) && Free(62 - x, y, 2, 2, 1) && s.NearWall(x, y, 3)) { Pair(x, y, 2, (a, b) => { s.Torches.Add((a, b)); s.Put(a, b, 2, 2); Take(a - 1, b - 1, 4, 4); }); } }
+        for (int k = 0; k < 60 && s.Pots.Count < pots; k++) { int x = r.Range(8, 29), y = y0 + r.Even(0, y1 - y0 - 2); if (Free(x, y, 2, 2, 0) && Free(62 - x, y, 2, 2, 0) && !Edge(x, y, 2, 2) && !Edge(62 - x, y, 2, 2) && s.NearWall(x, y, 1)) { Pair(x, y, 2, (a, b) => { s.Pots.Add((a, b)); s.Put(a, b, 2, 2); Take(a, b, 2, 2); }); } }
+        for (int k = 0; k < 200 && s.Foes.Count < 6; k++) { int x = r.Range(8, 54), y = y0 + r.Range(8, y1 - y0 - 3); if (Free(x, y, 2, 2, 1)) { s.Foes.Add((x, y)); Take(x - 2, y - 2, 6, 6); } }
+        return s.Foes.Count < 3 ? null : s;
     }
 }
