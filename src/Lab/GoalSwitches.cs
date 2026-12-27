@@ -46,7 +46,7 @@ internal sealed class GoalSwitches : Part
     {
         if (Lab.Has("ROBOT") && floor.Kind == FloorKind.Boss)
         {
-            floor.OpenStairs(true, true);   // (Record.Open would make it a garden)
+            Parts.All.OfType<Goals>().First().Unshut(floor);   // (Record.Open would make it a garden)
         }
         if (Lab.Has("GOALALL") && _told.Add(-1))
         {

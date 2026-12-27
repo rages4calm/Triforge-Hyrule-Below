@@ -88,7 +88,7 @@ internal sealed class Goals : Part
         _open = record.Open || floor.Plan.Goal == Goal.Open;
         _gateUp = _open ? GoalsArt.GateSteps * 3 : 0;
         _gateDown = Tower.Trip is { Way: Way.Stairs } ? 0 : 24;   // (it shuts once he has come out)
-        floor.OpenStairs(true, _open);
+        floor.OpenStairs(true, true);   // (Arrive shuts them: first the game says what its stairs do)
         floor.OpenStairs(false, false);
         var setup = SetupOf(floor);
         _lit = new int[setup?.Lamps.Count ?? 0];
@@ -131,8 +131,41 @@ internal sealed class Goals : Part
         }
     }
 
+    // what the game itself makes of the stairs' tiles in the room he is in (it numbers them as it loads the room)
+    private readonly List<(int Tile, byte Kind)> _stairs = new();
+
+    private void Shut(Floor floor)
+    {
+        if (_open || !floor.Storey.HasUp)
+        {
+            return;
+        }
+        var (x, y) = floor.Storey.Up;
+        if (_stairs.Count > 0 && _stairs[0].Tile == (y - 1) * 64 + x && Game.Memory.Get_dung_bg2_attr_table((y + 2) * 64 + x + 1) == (byte)TileBehavior.Solid)
+        {
+            return;   // (shut already: a state of this same floor was loaded)
+        }
+        _stairs.Clear();
+        for (int k = 0; k < 20; k++)
+        {
+            int tile = (y - 1 + k / 4) * 64 + x + k % 4;
+            _stairs.Add((tile, Game.Memory.Get_dung_bg2_attr_table(tile)));
+        }
+        floor.OpenStairs(true, false);
+    }
+
+    internal void Unshut(Floor floor)
+    {
+        floor.OpenStairs(true, true);
+        foreach (var (tile, kind) in _stairs)
+        {
+            Machine.SetTileKind(tile, kind);
+        }
+    }
+
     public override void Arrive(Floor floor, Way way)
     {
+        Shut(floor);
         if (floor.Number > 1 && way == Way.Stairs)
         {
             _gateDown = 0;
@@ -198,7 +231,7 @@ internal sealed class Goals : Part
         _open = true;
         _gateUp = 0;
         floor.Record.Open = true;
-        floor.OpenStairs(true, true);
+        Unshut(floor);
         Game.Sound.PlayEffect(SoundEffect.DoorOpen);
         Tower.SaveSoon();
     }
