@@ -191,6 +191,10 @@ internal sealed partial class Garden
     // A pressed at this thing; else only the hint
     private bool Asks(Floor floor, string hint, int x, int y)
     {
+        if (Tower.Part<FirstEnding>().IsShown)
+        {
+            return false;
+        }
         _near = true;
         var sign = GardenArt.Sign("A: " + hint, Numbers.White);
         Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(x - sign.Width / 2), sign.Width), floor.ToWorldY(y), 3);

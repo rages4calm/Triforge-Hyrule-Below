@@ -46,7 +46,7 @@ internal sealed class HeroPage : Part
             }
             return;
         }
-        if (down && (_held > 0 || Tower.Playing && (Tower.Pressed & Buttons.Select) != 0) && Tower.Playing && !Tower.Part<Gifts>().IsOffering)
+        if (down && (_held > 0 || Tower.Playing && (Tower.Pressed & Buttons.Select) != 0) && Tower.Playing && !Tower.Part<Gifts>().IsOffering && !Tower.Part<FirstEnding>().IsShown)
         {
             input.Held &= ~Buttons.Select;
             if (++_held > Hold)
