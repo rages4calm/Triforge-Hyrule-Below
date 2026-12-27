@@ -121,15 +121,16 @@ internal sealed class HeroPage : Part
         bool two = gifts.Count > 3;
         for (int k = 0; k < gifts.Count && k < 6; k++)
         {
-            int x = 10 + (two && k > 2 ? 98 : 0), y = 97 + k % 3 * 16, room = two ? 11 : 23;
+            int x = two ? k > 2 ? 106 : 7 : 10, y = 98 + k % 3 * 16, room = two ? 12 : 24;
             var gift = gifts[k];
-            if (gift.Icon is { } icon)
+            if (gift.Icon != null)
             {
+                var icon = GiftShelf.Counted(gift);
                 Pixels.Lay(px, Width, icon, x, y + 5 - icon.Height / 2);
-                x += icon.Width + 3;
-                room -= (icon.Width + 10) / 8;
+                x += icon.Width + 1;
+                room -= 2;
             }
-            string title = gift.Title + (gift.Count > 1 ? " " + gift.Count : "");
+            string title = gift.Title + (gift.Count > 1 && gift.Icon == null ? " " + gift.Count : "");
             Text(title.Length > room ? title[..room] : title, x, y, Numbers.White);
         }
         return new ModImage(Width, Height, px);

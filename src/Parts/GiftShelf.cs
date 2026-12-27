@@ -32,4 +32,21 @@ internal static class GiftShelf
         }
         return s_signs;
     }
+
+    /// The icon, with a small number when he took it more than once.
+    public static ModImage Counted(GiftSign gift)
+    {
+        if (gift.Count < 2)
+        {
+            return gift.Icon;
+        }
+        int width = gift.Icon.Width, height = gift.Icon.Height;
+        var px = (uint[])gift.Icon.GetPixels().Clone();
+        for (int y = height - 7; y < height; y++)
+        {
+            Array.Fill(px, Pixels.Ink, y * width + width - 5, 5);
+        }
+        Pixels.Small(px, width, Math.Min(9, gift.Count).ToString(), width - 4, height - 6, Numbers.White);
+        return new ModImage(width, height, px);
+    }
 }

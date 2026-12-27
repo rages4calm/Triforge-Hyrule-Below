@@ -13,6 +13,8 @@ internal sealed class Hud : Part
     private readonly Dictionary<(int, int), ModImage> _floors = new();
     private readonly Dictionary<(int, int, bool), ModImage> _levels = new();
     private readonly Dictionary<(int, int), ModImage> _bars = new();
+    private ModImage _row;
+    private int _rowOf;
     private ModHudPart _part;
     private int _floor = -1, _quiet, _white;
     private string _name;
@@ -29,6 +31,7 @@ internal sealed class Hud : Part
     public override void Begin(bool resumed)
     {
         _floor = -1;
+        _row = null;
         HideFoe();
     }
 
@@ -117,17 +120,33 @@ internal sealed class Hud : Part
         var climb = Tower.Climb;
         Game.Graphics.DrawHud(FloorPlate(), 0, Left, Top);
         Game.Graphics.DrawHud(LevelPlate(climb.Level, climb.Xp * (LevelWidth - 8) / Levels.Need(climb.Level), Tower.Part<Levels>().IsRising), 0, Left + FloorWidth, Top);
-        // the gifts under it, six in a row
-        int k = 0;
-        foreach (var gift in GiftShelf.Of(climb))
+        if (GiftRow(GiftShelf.Of(climb)) is { } row)
         {
-            if (gift.Icon is { } icon && k < 18)
-            {
-                Game.Graphics.DrawHud(icon, 0, Left + 2 + k % 6 * 15, Top + Height + 1 + k / 6 * 15);
-                k++;
-            }
+            Game.Graphics.DrawHud(row, 0, Left, Top + Height);
         }
         FoeBar();
+    }
+
+    // the gifts on a plate of their own under it, six in a row
+    private ModImage GiftRow(IReadOnlyList<GiftSign> gifts)
+    {
+        var icons = gifts.Where(gift => gift.Icon != null).ToList();
+        if (icons.Count == 0)
+        {
+            return null;
+        }
+        int sum = gifts.Sum(gift => gift.Count) * 100 + icons.Count;
+        if (_row == null || _rowOf != sum)
+        {
+            int width = Math.Min(6, icons.Count) * 15 + 3, height = (icons.Count + 5) / 6 * 15 + 3;
+            var px = Pixels.Plate(width, height, 0xff281810);
+            for (int k = 0; k < icons.Count; k++)
+            {
+                Pixels.Lay(px, width, GiftShelf.Counted(icons[k]), 2 + k % 6 * 15, 2 + k / 6 * 15);
+            }
+            (_row, _rowOf) = (new ModImage(width, height, px), sum);
+        }
+        return _row;
     }
 
     // one soft ding for each floor that goes by, not more than ten in a second
