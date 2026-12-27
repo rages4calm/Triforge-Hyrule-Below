@@ -17,6 +17,10 @@ internal sealed class Slips : Part
     public override void Frame(Floor floor)
     {
         var m = Game.Memory;
+        if (Game.Link.State == LinkState.Electrocution)
+        {
+            m.mosaic_level = m.mosaic_inc_or_dec = 0;   // (the game's coarse pixels tear black patches into an open floor)
+        }
         if (m.link_player_handler_state != Slipping || m.player_near_pit_state >= Falls || m.main_module_index != 7 || m.submodule_index != 0)
         {
             _for = 0;

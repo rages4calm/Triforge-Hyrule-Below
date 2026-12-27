@@ -16,6 +16,7 @@ internal sealed class Ice : Part
     private Floor _of;
     private bool _on;
     private int _x, _y;                        // where he was a frame ago
+    private (int X, int Y) _free;              // where he last stood clear of every wall
 
     public override void Begin(bool resumed) => Forget();
 
@@ -44,7 +45,7 @@ internal sealed class Ice : Part
             return;
         }
         _of = floor;
-        (_x, _y) = floor.LinkAt;
+        (_x, _y) = _free = floor.LinkAt;
         if (!floor.Record.Open && Tower.Climb.Notes.TryAdd("ice.told", 1))
         {
             Tower.Announce("Somebody mopped up here. In winter. Brake early.");
@@ -79,10 +80,35 @@ internal sealed class Ice : Part
         }
     }
 
+    /// His feet, so many pixels smaller on every side, are in a wall.
+    internal static bool Walled(Floor floor, int x, int y, int less)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            if (floor.Storey.At(x + (k % 2 == 0 ? less : 15 - less) >> 3, y + 8 + (k / 2 == 0 ? less : 15 - less) >> 3) == Storey.Wall)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void Slide(Floor floor)
     {
         var m = Game.Memory;
         var (x, y) = floor.LinkAt;
+        // the game lets a slide at an angle go through the corner of a wall, and there he would be stuck: back to where he was free
+        if (Walled(floor, x, y, 4) && m.link_flag_moving != 0)
+        {
+            (x, y) = _free;
+            Game.Link.X = floor.ToWorldX(x);
+            Game.Link.Y = floor.ToWorldY(y);
+            m.swimcoll_var7[0] = m.swimcoll_var7[1] = 0;
+        }
+        else if (!Walled(floor, x, y, 1))
+        {
+            _free = (x, y);
+        }
         int dx = x - _x, dy = y - _y;
         (_x, _y) = (x, y);
         bool on = m.link_flag_moving != 0 && Game.Link.State == LinkState.Ground && m.link_is_running == 0;

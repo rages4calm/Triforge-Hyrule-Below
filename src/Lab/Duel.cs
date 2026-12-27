@@ -144,6 +144,14 @@ internal sealed class Duel : Part
         {
             Robot.Keys = Walk(floor, [(floor.Storey.Up.X + 1, Storeys.Top + 5)], true);
         }
+        if (Ice.Walled(floor, floor.LinkAt.X, floor.LinkAt.Y, 4) && Game.Link.State == LinkState.Ground && floor.LinkAt.Y > (Storeys.Top + 5) * 8 && Tower.Frame % 20 == 0)
+        {
+            Tower.Say($"IN A WALL on floor {floor.Number} at {floor.LinkAt}, frame {Tower.Frame}");
+        }
+        if (Lab.List("STEPS") is [[var from, var to], ..] && Tower.Frame >= from && Tower.Frame < to)   // HB_STEPS=from:to: where he is, in every frame
+        {
+            Tower.Say($"STEP {Tower.Frame} {floor.LinkAt} keys {Robot.Keys} speed {m.link_actual_vel_x},{m.link_actual_vel_y} ice {m.link_flag_moving} state {m.link_player_handler_state} blocks {Tower.Part<Blocks>().State}");
+        }
         if (Tower.Frame - _since > Lab.Number("LIMIT", 6000) && _told != floor.Number)
         {
             _told = floor.Number;

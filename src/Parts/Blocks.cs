@@ -183,10 +183,10 @@ internal sealed class Blocks : Part
         int reach = Game.Link.IsDashing ? 24 : 32;
         return Game.Link.Facing switch
         {
-            Facing.Up => dy < 0 && dy > -reach && Math.Abs(dx) < 16,
-            Facing.Down => dy > 0 && dy < reach && Math.Abs(dx) < 16,
-            Facing.Left => dx < 0 && dx > -reach && Math.Abs(dy) < 16,
-            _ => dx > 0 && dx < reach && Math.Abs(dy) < 16,
+            Facing.Up => dy < 0 && dy > -reach && Math.Abs(dx) < 22,
+            Facing.Down => dy > 0 && dy < reach && Math.Abs(dx) < 22,
+            Facing.Left => dx < 0 && dx > -reach && Math.Abs(dy) < 22,
+            _ => dx > 0 && dx < reach && Math.Abs(dy) < 22,
         };
     }
 
