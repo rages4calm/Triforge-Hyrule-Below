@@ -64,7 +64,7 @@ internal static class Check
                 }
                 if (storey.Trick != Trick.None)
                 {
-                    string trick = storey.Trick + (storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count > 0 ? storey.IsRiddle ? " riddle" : "" : " MISSING");
+                    string trick = storey.Trick + (storey.Squares.Count + storey.Ferries.Count + storey.Stars.Count + storey.Winds.Count > 0 ? storey.IsRiddle ? " riddle" : "" : " MISSING");
                     tricks[trick] = tricks.GetValueOrDefault(trick) + 1;
                 }
                 if (storey.Tries > 30)

@@ -114,7 +114,11 @@ internal sealed class Duel : Part
             return;
         }
         bool all = !Lab.Has("PLAY") || floor.Plan.Goal is Goal.Foes or Goal.Captain or Goal.Boss || Tower.Frame - _since < 1500;   // (then he leaves them alone)
-        if (all && !(Lab.Has("PLAY") && floor.Record.Open && Tower.Frame - _since > 2400) && Aim(floor) is { } aim)
+        if (Lab.Has("PLAY") && Guides.BeforeTheWind(floor, places => Walk(floor, places, false)) is { } careful)
+        {
+            Robot.Keys = careful;
+        }
+        else if (all && !(Lab.Has("PLAY") && floor.Record.Open && Tower.Frame - _since > 2400) && Aim(floor) is { } aim)
         {
             Robot.Keys = Hunt(floor, aim.X, aim.Y, aim.Wait);
         }
@@ -221,7 +225,7 @@ internal sealed class Duel : Part
         int least = int.MaxValue;
         foreach (var foe in Game.Actors.Sprites)
         {
-            if (!foe.Exists || !foe.IsAlive || foe.Kind is not (ActorKind.Enemy or ActorKind.Boss) || foe.ModType != null || foe.IsLookout || Bestiary.Of(foe.GameType) is { Role: FoeRole.Trap })
+            if (!foe.Exists || !foe.IsAlive || foe.Kind is not (ActorKind.Enemy or ActorKind.Boss) || foe.ModType != null || foe.IsLookout || foe.GameType == SpriteId.BombSoldier && !Tower.Part<Foes>().IsOurs(foe) || Bestiary.Of(foe.GameType) is { Role: FoeRole.Trap })
             {
                 continue;
             }

@@ -3,6 +3,9 @@ namespace HyruleBelow.Lab;
 /// Ways over a floor, and the place with the best view.
 internal static class Paths
 {
+    /// Something that moves lies there now (its left upper tile, 2 x 2).
+    public static (int X, int Y)? InTheWay;
+
     /// Steps to the nearest goal, from every place to stand on; places at an edge count as far (they pull Link in).
     public static int[] To(Floor floor, IEnumerable<(int X, int Y)> goals)
     {
@@ -26,7 +29,7 @@ internal static class Paths
             foreach (int d in new[] { -1, 1, -64, 64 })
             {
                 int j = i + d;
-                if (j is < 0 or > 4095 || !floor.StandTile(j & 63, j >> 6))
+                if (j is < 0 or > 4095 || !floor.StandTile(j & 63, j >> 6) || InTheWay is { } it && Math.Abs((j & 63) - it.X) < 2 && Math.Abs((j >> 6) - it.Y) < 2)
                 {
                     continue;
                 }

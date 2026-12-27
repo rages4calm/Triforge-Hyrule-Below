@@ -86,7 +86,7 @@ internal sealed class GoalSetup
         }
         if (goal == Goal.Switch)
         {
-            if (floor.Number < 6 || !(r.Chance(50) ? m.Two(s, far, r) && (m.Echo = true) : m.Push(s, far, r)) && !(m.Two(s, far, r) && (m.Echo = true)))
+            if (floor.Number < 6 || !(r.Chance(50) || s.Winds.Count > 0 ? m.Two(s, far, r) && (m.Echo = true) : m.Push(s, far, r)) && !(m.Two(s, far, r) && (m.Echo = true)))
             {
                 m.Plates.Clear();
                 m.Plates.Add(Spot(s, far, r, 16));
