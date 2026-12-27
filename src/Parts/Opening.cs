@@ -26,6 +26,7 @@ internal sealed class Opening : Part
     private int _at, _calm, _held, _hitAt;
     private bool _garden;      // it begins in the garden
     private bool _leaving;
+    private bool _taking;      // he holds up his sword
     private byte _sword;       // the sword he had before the scene
     private static ModImage s_sword;
 
@@ -40,7 +41,13 @@ internal sealed class Opening : Part
     public override void Begin(bool resumed)
     {
         _listening.Add(Game.Events.Input.Read.Subscribe(Read));
-        (_looks, _chickens, _leaving) = (null, null, false);
+        _listening.Add(Game.Events.Text.Showing.Subscribe(text =>
+        {
+            // (the game's text for this sword belongs to a shop: he gets it back without a word)
+            text.Skip |= _taking;
+            _taking = false;
+        }));
+        (_looks, _chickens, _leaving, _taking) = (null, null, false, false);
         _hitAt = -1;
     }
 
@@ -298,6 +305,7 @@ internal sealed class Opening : Part
         if (!Taken && Math.Abs(x + 8 - Yard.Sword.X) < 16 && y + 23 > Yard.Sword.Y - 10 && y + 23 < Yard.Sword.Y + 20 && Game.Link.Receive(ReceiptId.FightersSword))
         {
             Tower.Climb.Notes[HasSword] = 1;
+            _taking = true;
             Tower.SaveSoon();
             return;
         }
