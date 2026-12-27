@@ -75,7 +75,7 @@ internal sealed partial class AgahnimFight
         }
         foreach (var body in _all.Where(b => !b.IsOut && b.Sprite.Exists))
         {
-            float grown = (225 - body.Sprite.Timer) / 112f;
+            float grown = (_from - body.Sprite.Timer) / (_from - 113f);
             if (grown <= 0 || body.Sprite.Timer < 112)
             {
                 continue;

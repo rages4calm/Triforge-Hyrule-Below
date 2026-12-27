@@ -9,7 +9,7 @@ internal sealed class Outside : Part
     public override bool OnStage => true;
 
     private readonly Random _dice = new();
-    private (int X, int Y, int Size, uint Color)[] _lamps;
+    private (int X, int Y, int Size, uint Color)[] _lamps, _pale;
     private double _clock = -1;
 
     /// How many times faster than a day of 24 minutes, where the tower itself moves the clock on (tests).
@@ -72,7 +72,9 @@ internal sealed class Outside : Part
             (view.Night, view.Dusk, view.Dark) = other;
             Instead = null;
         }
-        view.Lamps = _lamps ??= HouseLamps();
+        _lamps ??= HouseLamps();
+        // (over there nobody keeps a warm light in the window)
+        view.Lamps = view.Dark < .5f ? _lamps : _pale ??= _lamps.Select((l, i) => (l.X, l.Y, l.Size * 3 / 4, i % 3 == 0 ? LandView.Rgb(150, 220, 190) : LandView.Rgb(196, 150, 240))).ToArray();
         if (Tower.Shown is { } floor)
         {
             // the player's "Room ambience" dims a room by the lamps that burn in it: not at all under the open sky, and elsewhere

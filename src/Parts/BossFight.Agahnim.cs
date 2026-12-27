@@ -5,7 +5,7 @@ namespace HyruleBelow;
 /// Agahnim: only his own light sent back hurts him. He stands at the platform's edge, throws, shrinks to a spark and glides
 /// to another place. The game's own code draws him, turns him to Link and lets him throw; where he goes, what he throws and
 /// when is ours: his own places belong to another room, and his texts, his fades and both his ends stay out.
-/// The third light seeks Link and splits, the fifth time it is lightning straight down from where he stands. From half of his
+/// The third light seeks Link and splits, the sixth time it is lightning straight down from where he stands. From half of his
 /// life on two copies stand with him: they throw too, and have no shadow. A light sent back into a copy blows it out until
 /// the next time. (How his light, his lightning and his sparks look: BossFight.AgahnimArt.cs.)
 internal sealed partial class AgahnimFight : BossFight
@@ -26,7 +26,7 @@ internal sealed partial class AgahnimFight : BossFight
 
     // what comes out of his hands, in turn
     private enum Cast { Light, Seeker, Lightning }
-    private static readonly Cast[] s_turn = [Cast.Light, Cast.Light, Cast.Seeker, Cast.Light, Cast.Lightning];
+    private static readonly Cast[] s_turn = [Cast.Light, Cast.Light, Cast.Seeker, Cast.Light, Cast.Light, Cast.Lightning];
 
     private sealed class Body
     {
@@ -44,6 +44,7 @@ internal sealed partial class AgahnimFight : BossFight
     private Step _step;
     private Cast _cast;
     private int _age, _turn, _length, _held, _ending, _hurt, _back;           // _back: frames that a light sent back still counts, it is gone when it hurts him
+    private int _from;                                                        // his own code's clock when he begins to cast; he throws at 112
     private IDisposable _pushes;
     private Action<int, int> _gone;
 
@@ -51,7 +52,7 @@ internal sealed partial class AgahnimFight : BossFight
     public override string Name => "Agahnim";
     public override SpriteId Id => SpriteId.Agahnim;
     public override int Room => 32;
-    public override int BlowsOn(int floor) => 8;
+    public override int BlowsOn(int floor) => 7;
     public override string Greeting(Floor floor) => floor.Record.Wounds == 0 ? "Floor 50. A gentleman is enjoying the view." : null;
 
     // he himself has to be the first of the engine's sixteen: his lights look for him there
@@ -124,7 +125,7 @@ internal sealed partial class AgahnimFight : BossFight
     private Body He => _all.Count > 0 ? _all[0] : null;
     private int Left(Floor floor) => BlowsOn(floor.Number) - floor.Record.Wounds;
 
-    /// What comes next (0 to 4, see s_turn): for the tests.
+    /// What comes next (0 to 5, see s_turn): for the tests.
     public int Turn { get => _turn; set => _turn = value; }
 
     private bool HasCopies(Floor floor) => Left(floor) <= 4 && _all.Count > 1;
@@ -138,6 +139,8 @@ internal sealed partial class AgahnimFight : BossFight
         }
         _age++;
         Sparks(floor);
+        // (his own health is only a sign for his own code: the bar shows the blows)
+        Tower.Now.Part<Hud>().ShowFoe(Name, dying ? 0 : Left(floor), BlowsOn(floor.Number));
         if (dying)
         {
             Falls(floor, he);
@@ -179,11 +182,12 @@ internal sealed partial class AgahnimFight : BossFight
                 {
                     Next(Step.Casts);
                     _held = 0;
+                    _from = IsAngry(floor) ? _cast == Cast.Lightning ? 200 : 176 : HasCopies(floor) ? 200 : 212;
                     foreach (var body in _all.Where(b => !b.IsOut))
                     {
                         body.Sprite.AiState = Casts;
                         // (his own first and last frames there would darken the colours of the whole room)
-                        body.Sprite.Timer = IsAngry(floor) ? 200 : HasCopies(floor) ? 222 : 238;
+                        body.Sprite.Timer = _from;
                         body.Sprite.Subtype = _cast == Cast.Lightning ? 4 : 0;   // (4: he looks straight down)
                     }
                 }
@@ -246,7 +250,9 @@ internal sealed partial class AgahnimFight : BossFight
                 continue;
             }
             float far = MathF.Sqrt((x - lx - 8) * (x - lx - 8) + (y - ly) * (y - ly));
-            float worth = -Math.Abs(far - 118) - (far < 70 ? 200 : 0) + 60 * _dice.NextSingle();
+            // (straight from one side is what a sword can meet)
+            float slant = Math.Min(Math.Abs(x - lx - 8), Math.Abs(y + 4 - ly - 12));
+            float worth = -slant - Math.Abs(far - 118) - (far < 70 ? 200 : 0) + 60 * _dice.NextSingle();
             foreach (int other in taken)
             {
                 var (ox, oy) = s_places[other];

@@ -2,7 +2,7 @@ using Triforge.Api;
 
 namespace HyruleBelow.Lab;
 
-/// Agahnim and the first ending. HB_CAST=n: he throws only this (0 light, 2 seeker, 4 lightning). HB_BALLS=1: his lights in the
+/// Agahnim and the first ending. HB_CAST=n: he throws only this (0 light, 2 seeker, 5 lightning). HB_BALLS=1: his lights in the
 /// log. HB_ENDING=frame: floor 50 is won, his gift chosen, the scene begins. HB_SPELL=1: the spell was cast before.
 internal sealed class Mage : Part
 {

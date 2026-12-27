@@ -113,11 +113,12 @@ internal sealed class FirstEnding : Part
             return;
         }
         if (floor.Number != First || !floor.Record.Open || Has(Told) || Tower.Part<Gifts>().IsOffering || Tower.Part<Garden>().IsBusy
-            || !floor.Record.Notes.ContainsKey(Gifts.Chosen) || floor.Platform is { Grown: false } || Game.Link.State != LinkState.Ground)
+            || !floor.Record.Notes.ContainsKey(Gifts.Chosen) || floor.Platform is { Grown: false, Growing: < 200 } || Game.Link.State != LinkState.Ground)
         {
             _calm = 0;
             return;
         }
+        // (a tree waits for him to step aside: the garden may never be quite complete)
         // he walks up to the edge, or has looked round long enough, or is about to leave
         var (x, y) = floor.LinkAt;
         _calm++;
@@ -133,6 +134,7 @@ internal sealed class FirstEnding : Part
     /// The scene from its beginning.
     public void Start(Floor floor)
     {
+        Tower.Say($"the first ending begins, frame {Tower.Frame}");
         (_act, _age) = (Act.Goes, 0);
         _camera = (Game.Camera.X - floor.ToWorldX(0), Game.Camera.Y - floor.ToWorldY(0));
         _next = (Game.Camera.X, Game.Camera.Y);
