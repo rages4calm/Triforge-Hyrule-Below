@@ -34,7 +34,7 @@ internal sealed partial class BlindFight : BossFight
     private readonly List<Head> _heads = new();
     private readonly FightMotes _motes = new();
     private readonly BossShots _shots = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private Floor _floor;
     private Boss _boss;
     private Sprite _body;

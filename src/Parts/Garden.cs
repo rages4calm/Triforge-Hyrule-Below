@@ -12,7 +12,7 @@ internal sealed partial class Garden : Part
         .SelectMany(c => new[] { new ModImage(3, 2, [c[0], c[0], 0, 0, c[1], c[0]]), new ModImage(2, 3, [c[0], 0, c[0], c[1], 0, c[1]]) }).ToArray();
 
     private readonly List<Petal> _petals = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
 
     /// A handful of petals from where he lands.
     public void Puff(Floor floor)

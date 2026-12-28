@@ -11,7 +11,7 @@ internal sealed class Levels : Part
     private sealed class Orb { public float X, Y, Dx, Dy; public int Age, Worth; }
 
     private readonly List<Orb> _orbs = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private int _burst = -1;
     private ModImage _word, _attack;
 

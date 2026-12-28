@@ -56,7 +56,12 @@ internal sealed class Files : Part
         on.FileSelect.FileErased.Subscribe(e => Erased(e.File));
         on.Game.FileStarted.Subscribe(_ => Started());
         on.Game.ModuleChanged.Subscribe(e => Changed(e.Previous, e.Current));
-        on.Game.StateLoaded.Subscribe(_ => _stateCame = true);
+        on.Game.StateLoaded.Subscribe(_ =>
+        {
+            _stateCame = true;
+            ReplayCame();
+        });
+        on.Frame.Starting.Subscribe(_ => ReplayCame());   // (Triforge's own player says only after the state that a replay plays)
         on.Game.Saving.Subscribe(_ => _gameSaves = true);
         on.Game.Reset.Subscribe(_ => Title());
         on.Program.Quitting.Subscribe(_ => WriteLast());
@@ -335,6 +340,15 @@ internal sealed class Files : Part
         TellTime();
     }
 
+    // (here too, just after the frame was counted: which of us hears of a frame first is another thing in a replay)
+    public override void Always()
+    {
+        if (Current != null && !IsSwapped)
+        {
+            TellTime();
+        }
+    }
+
     private void TellTime() => Block.MomentOfGame = _moment = (uint)Current.Frames;
 
     // A save state was loaded a moment ago, and the mods have not heard of it yet. The program asks for our data at that very
@@ -474,10 +488,33 @@ internal sealed class Files : Part
         }
         string text = Pack();
         data.Set(Climb.Key, text);
+        KeepSnapshot(data, game);
         if (game && !_borrowed && !Game.Replay.IsPlaying)
         {
             _unsure = false;
             WriteSecond(_file, text);
+        }
+    }
+
+    // Into a state also goes what the climb's own text does not hold, so that a bug report plays the same again.
+    private void KeepSnapshot(ModFileData data, bool game)
+    {
+        string text = null;
+        try
+        {
+            text = game ? null : Snapshot.Take(Tower);
+        }
+        catch (Exception e)
+        {
+            Tower.Say("no snapshot of the tower: " + e.Message);
+        }
+        if (text != null)
+        {
+            data.Set(Snapshot.Key, text);
+        }
+        else if (data.Has(Snapshot.Key))
+        {
+            data.Remove(Snapshot.Key);
         }
     }
 
@@ -543,11 +580,17 @@ internal sealed class Files : Part
         {
             // a replay: it is played as it is, whatever is in our own files
             Leave();
+            bool whole = false;
             if (climb != null)
             {
                 _file = FileNumber;
-                Resume(climb);
+                whole = GoOn(climb, Context.FileData.Get<string>(Snapshot.Key));
+                if (!whole)
+                {
+                    Resume(climb);
+                }
             }
+            Tower.Say(climb == null ? $"a replay's state without a climb (mark {mark}, module {module})" : $"a replay's state: floor {climb.Floor}, " + (whole ? "goes on as it was" : "begins at the floor's entry"));
             return;
         }
 
@@ -586,6 +629,50 @@ internal sealed class Files : Part
             _unsure = _justLoaded = !autosave;
             Resume(climb);
         }
+    }
+
+    // A replay counts frames: the tower must be there before the first of them.
+    private void ReplayCame()
+    {
+        if (_stateCame && (_borrowed || Game.Replay.IsPlaying))
+        {
+            (_borrowed, _stateCame) = (true, false);
+            StateCame(false);
+        }
+    }
+
+    // A replay's state: he stands where he stood, and nothing begins again. False: this state holds no snapshot (he was on a
+    // ride, or it is of another version of the mod).
+    private bool GoOn(Climb climb, string snapshot)
+    {
+        if (Snapshot.FloorOf(snapshot) is not { } floor || Rooms.FloorOf((int)(Game.World.Room ?? 0)) != floor)
+        {
+            return false;
+        }
+        var memory = Game.Memory.g_ram;
+        var before = (byte[])memory.Clone();
+        try
+        {
+            var block = Block.FromText(climb.Link) ?? Block.OfGame();
+            block.CopyTo(_block, 0);
+            block.CopyTo(_world, 0);
+            Current = climb;
+            _stepBefore = Game.Story.WorldStepRule;
+            Game.Story.WorldStepRule = s_calm;
+            if (Tower.Begin(climb, true) && Tower.StandHere(floor, snapshot))
+            {
+                before.CopyTo(memory, 0);
+                TellTime();
+                return true;
+            }
+        }
+        catch (Exception e)
+        {
+            Tower.Say("the replay's climb begins again: " + e);
+        }
+        before.CopyTo(memory, 0);
+        Leave();
+        return false;
     }
 
     // The room is built again: a save state has nothing of a mod's room.

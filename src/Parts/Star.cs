@@ -66,6 +66,9 @@ internal sealed class Star : Part
         State = 0;
     }
 
+    private (uint[] Outline, uint[] Twinkle) PictureOf(Storey.Panel panel) =>
+        _pictures.TryGetValue(panel, out var pictures) ? pictures : _pictures[panel] = (TrickArt.Outline(panel), TrickArt.Twinkle(panel));
+
     // every visit begins with the squares as at first (Drawn: before anything of it is seen)
     public override void Drawn(Floor floor)
     {
@@ -78,7 +81,7 @@ internal sealed class Star : Part
         _floor = floor;
         foreach (var panel in floor.Storey.Panels)
         {
-            _pictures[panel] = (TrickArt.Outline(panel), TrickArt.Twinkle(panel));
+            PictureOf(panel);
             _pale[panel] = 1;
         }
         if (floor.Storey.IsRiddle)
@@ -300,7 +303,7 @@ internal sealed class Star : Part
             if (pale > 0)
             {
                 bool soon = warns && Tower.Frame / 6 % 2 == 0;
-                Tower.View.Things.Add(new(_pictures[panel].Outline, panel.W, panel.H, panel.X, panel.Y, .6f, 1, 0, 0) { Seen = (int)(pale * (soon ? 190 : 84 + 40 * breath)) });
+                Tower.View.Things.Add(new(PictureOf(panel).Outline, panel.W, panel.H, panel.X, panel.Y, .6f, 1, 0, 0) { Seen = (int)(pale * (soon ? 190 : 84 + 40 * breath)) });
                 for (int k = 0, n = Math.Min(16, 2 + panel.W * panel.H / 900); k < n; k++)
                 {
                     int seed = k * 7919 + panel.X * 31 + panel.Y * 17, life = 150 + seed % 60, age = (Tower.Frame + seed) % life, turn = (Tower.Frame + seed) / life;
@@ -314,7 +317,7 @@ internal sealed class Star : Part
                 int beat = goes ? 4 : 8;
                 if (Tower.Frame / beat % 2 == 0)
                 {
-                    Tower.View.Things.Add(new(_pictures[panel].Twinkle, panel.W, panel.H, panel.X, panel.Y, 0, 1, 0, 0) { Seen = goes ? 220 : 170 });
+                    Tower.View.Things.Add(new(PictureOf(panel).Twinkle, panel.W, panel.H, panel.X, panel.Y, 0, 1, 0, 0) { Seen = goes ? 220 : 170 });
                 }
             }
         }

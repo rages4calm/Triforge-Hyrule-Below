@@ -284,7 +284,7 @@ internal static partial class TrickPlan
         {
             var (x, y, w, h) = places[^1];
             int cx = k < 8 ? x + w / 2 - 1 : x + r.Range(2, w - 4), cy = k < 8 ? y + h / 2 - 1 + k / 2 : y + r.Range(2, h - 5);
-            if (Free(s, cx, cy, 1) && Free(s, cx, cy + 2, 0) && s.Stand(cx, cy + 2) && Stand(cx, cy))
+            if ((!Storey.SureChests || s.IsSure(cx, cy)) && Free(s, cx, cy, 1) && Free(s, cx, cy + 2, 0) && s.Stand(cx, cy + 2) && Stand(cx, cy))
             {
                 s.Chests.Add((cx, cy));
                 Take(cx, cy, 1);

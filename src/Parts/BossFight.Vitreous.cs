@@ -32,7 +32,7 @@ internal sealed partial class VitreousFight : BossFight
     private readonly List<Eye> _eyes = new();
     private readonly List<int> _lanes = new();
     private readonly FightMotes _motes = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private readonly Ball _ball = new(27);
     private Boss _boss;
     private Sprite _body;

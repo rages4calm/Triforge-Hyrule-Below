@@ -42,7 +42,7 @@ internal sealed class LanmolasFight : BossFight
     private readonly List<Worm> _worms = new();
     private readonly List<Dust> _dust = new();
     private readonly BossShots _shots = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private ModImage[] _stones;
     private BossArt _art;
     private Boss _boss;

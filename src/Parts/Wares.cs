@@ -20,6 +20,24 @@ internal static class Wares
     /// The lining: every blow against him gets smaller.
     public static float Lined => 1 / (1 + .05f * Bought(Coat));
 
+    /// How often he bought it (only what lasts a climb).
+    public static int Owned(Good good) => good switch { Good.Edge => Bought(Edge), Good.Luck => Bought(Luck), Good.Coat => Bought(Coat), _ => 0 };
+
+    /// What all of it together does, in plain words.
+    public static string Does(Good good) => good switch
+    {
+        Good.Edge => $"Your blows are {5 * Bought(Edge)}% harder",
+        Good.Luck => $"{Lucky} more of 100 blows hit twice",
+        _ => $"Hits hurt {Less}% less",
+    };
+
+    /// The same in 22 letters.
+    public static string Brief(Good good) => good switch { Good.Edge => $"Blows {5 * Bought(Edge)}% harder", Good.Luck => $"{Lucky}% more double hits", _ => Does(good) };
+
+    public static string Short(Good good) => good switch { Good.Edge => $"HIT +{5 * Bought(Edge)}%", Good.Luck => $"X2 +{Lucky}%", _ => $"HURT -{Less}%" };
+
+    private static int Less => (int)MathF.Round(100 * (1 - Lined));
+
     private static int Bought(string what) => Tower.Now.Climb?.Notes.GetValueOrDefault(what) ?? 0;
 
     private static string Place(int k) => "shop.sold" + k;
@@ -159,13 +177,13 @@ internal static class Wares
                 return "Pick any one. I never look.";
             case Good.Edge:
                 notes[Edge] = Bought(Edge) + 1;
-                return "Your blows are 5 percent harder.";
+                return $"{Does(Good.Edge)} now. Hold Select to see it.";
             case Good.Luck:
                 notes[Luck] = Bought(Luck) + 1;
-                return "More of your blows count twice.";
+                return $"{Does(Good.Luck)} now. Hold Select to see it.";
             default:
                 notes[Coat] = Bought(Coat) + 1;
-                return "Blows hurt you a little less now.";
+                return $"{Does(Good.Coat)} now. Hold Select to see it.";
         }
     }
 

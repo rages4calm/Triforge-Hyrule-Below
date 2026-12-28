@@ -14,7 +14,7 @@ internal sealed class Prizes : Part
     private sealed class Mote { public float X, Y, Dx, Dy; public int Age, Life; }
 
     private readonly List<Mote> _motes = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private Prize _now;
     private int _age, _wait;
     private float _fromX, _fromY, _x, _y;                                     // world pixels, the middle of the picture

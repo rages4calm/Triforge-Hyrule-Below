@@ -25,7 +25,7 @@ internal sealed partial class LastFight : Part
     private const int Turns = 24, First = 44, Second = 156, Draws = 286, Begins = 322;
 
     private readonly Body _type = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private readonly Mark[] _trail = new Mark[256];
     private readonly List<string> _said = new();
 

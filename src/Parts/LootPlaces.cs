@@ -64,7 +64,7 @@ internal static class LootPlaces
         var r = new Rng(seed, block, Rng.Purpose("drop chest"));
         int[] steps = [2, 6, 7, 8];
         int first = r.Below(4);
-        foreach (var (w, h, hw, hh) in new[] { (8, 7, 6, 5), (6, 6, 4, 4) })
+        foreach (var (w, h, hw, hh) in new[] { (8, 7, 6, 5), (6, Storey.SureChests ? 7 : 6, 4, 4) })
         {
             for (int k = 0; k < 4; k++)
             {
@@ -112,7 +112,7 @@ internal static class LootPlaces
         under.Catch = (drop.X, drop.Y, drop.W, drop.H);
         Shaft(over, drop);
         bool good = under.Whole(out _) && over.Whole(out _) && under.Roomy() && over.Roomy()
-            && under.Rooms() <= rooms1 + 1 && over.Rooms() <= rooms2;   // (the island is a room of its own; no way gets narrow)
+            && under.AreSure && over.AreSure && under.Rooms() <= rooms1 + 1 && over.Rooms() <= rooms2;   // (the island is a room of its own; no way gets narrow)
         if (good)
         {
             var above = Reach(over);
@@ -223,7 +223,7 @@ internal static class LootPlaces
         {
             for (int x = 9; x < 52; x++)
             {
-                if (Bare(s, x - 1, y - 1, 6, 7))
+                if (Bare(s, x - 1, y - 1, 6, 7) && (!Storey.SureChests || s.IsSure(x + 1, y + 1)))
                 {
                     places.Add((x, y));
                 }
@@ -241,7 +241,7 @@ internal static class LootPlaces
                 s.Finds.Add((x, y, "great"));
                 foreach (int side in new[] { x - 4, x + 6 })
                 {
-                    if (s.Chests.Count < 3 && Bare(s, side - 1, y, 4, 5))
+                    if (s.Chests.Count < 3 && Bare(s, side - 1, y, 4, 5) && (!Storey.SureChests || s.IsSure(side, y + 1)))
                     {
                         s.Chests.Add((side, y + 1));
                         s.Put(side, y + 1, 2, 2);

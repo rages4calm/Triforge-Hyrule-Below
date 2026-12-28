@@ -261,9 +261,8 @@ internal static partial class TrickPlan
 
     private static void EdgeChest(Storey s, int cx, int cy)
     {
-        foreach (int k in Enumerable.Range(0, 49).OrderBy(k => Math.Abs(k % 7 - 3) + Math.Abs(k / 7 - 3) + s.ByTheEdge(cx + k % 7 - 3, cy + k / 7 - 3)))
+        foreach (var (x, y) in s.ChestPlaces(cx, cy))
         {
-            int x = cx + k % 7 - 3, y = cy + k / 7 - 3;
             if (Bare(s, x, y, 2, 2) && s.Stand(x, y + 2))
             {
                 s.Chests.Add((x, y));

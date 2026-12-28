@@ -33,7 +33,7 @@ internal sealed class HelmasaurFight : BossFight
 
     private readonly BossShots _shots = new();
     private readonly List<Shard> _shards = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private readonly (float X, float Y)[] _tail = new (float, float)[Tail];
     private Sprite _body;
     private Boss _boss;

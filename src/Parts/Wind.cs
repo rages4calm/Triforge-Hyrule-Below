@@ -16,7 +16,7 @@ internal sealed class Wind : Part
 
     private readonly List<Streak> _streaks = new();
     private readonly Dictionary<(int, int), bool[]> _calm = new();
-    private readonly Random _dice = new();     // (only for what is seen)
+    private readonly Dice _dice = new();     // (only for what is seen)
     private Floor _floor;
     private int _at, _turn;                    // frames in this wind, and which one it is
     private float _force;                      // 0 to 1: how hard it blows now

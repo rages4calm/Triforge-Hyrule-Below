@@ -40,7 +40,7 @@ internal sealed partial class AgahnimFight : BossFight
 
     private readonly List<Body> _all = new();
     private readonly HashSet<Sprite> _known = new(), _sent = new();            // lights that were looked at; those sent back
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private Step _step;
     private Cast _cast;
     private int _age, _turn, _length, _held, _ending, _hurt, _back;           // _back: frames that a light sent back still counts, it is gone when it hurts him

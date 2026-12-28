@@ -119,7 +119,7 @@ internal sealed class Floor
     {
         if (Storey.Catch is not { } c || x < (c.X - 4) * 8 || y < (c.Y - 4) * 8 || x > (c.X + c.W + 3) * 8 || y > (c.Y + c.H + 3) * 8)
         {
-            return NearestStand(x, y);
+            return NearestStand(x, y, true);
         }
         (int X, int Y) best = NearestStand(x, y);
         int least = int.MaxValue;   // (never on its very edge)
@@ -137,10 +137,32 @@ internal sealed class Floor
         return best;
     }
 
-    /// The nearest place where he can stand.
-    public (int X, int Y) NearestStand(int x, int y)
+    // a corner between things from which no way leads out: nobody lands there
+    private bool Shut(int x, int y)
     {
-        if (Stand(x, y))
+        var seen = new List<(int X, int Y)> { (x, y) };
+        for (int i = 0; i < seen.Count; i++)
+        {
+            if (seen.Count > 14)
+            {
+                return false;
+            }
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                (int X, int Y) next = (seen[i].X + dx, seen[i].Y + dy);
+                if (StandTile(next.X, next.Y) && !seen.Contains(next))
+                {
+                    seen.Add(next);
+                }
+            }
+        }
+        return true;
+    }
+
+    /// The nearest place where he can stand (open: and walk away from).
+    public (int X, int Y) NearestStand(int x, int y, bool open = false)
+    {
+        if (Stand(x, y) && !(open && Shut(x >> 3, y >> 3)))
         {
             return (x, y);
         }
@@ -153,7 +175,7 @@ internal sealed class Floor
                 int dx = tx * 8 - x;
                 int dy = ty * 8 - y;
                 int far = dx * dx + dy * dy;
-                if (far < least && StandTile(tx, ty))
+                if (far < least && StandTile(tx, ty) && !(open && Shut(tx, ty)))
                 {
                     least = far;
                     best = (tx * 8, ty * 8);
@@ -176,6 +198,10 @@ internal sealed class Floor
     /// What a tile does from now on and at every later visit; null: again what the room's own tile does.
     public void Tile(int tile, TileBehavior? behavior)
     {
+        if (behavior == TileBehavior.Pit && Storey.Porch.Contains(tile))
+        {
+            behavior = TileBehavior.Floor;   // (before a chest he does not fall)
+        }
         _changed[tile] = behavior;
         // (a floor further off has no room of the game's yet: Builder.SetRoom brings all that has changed, and Clear takes it back)
         if (_tower.Builder == null || _tower.Builder.HasRoom(Number))
@@ -261,7 +287,7 @@ internal sealed class Floor
         }
         if (Storey.M[tile] is Storey.Air or Storey.Pit || Storey.Rim.Contains(tile) || Storey.Foot.Contains(tile) && _kinds[tile] == 0)
         {
-            return TileBehavior.Pit;
+            return Storey.Porch.Contains(tile) ? TileBehavior.Floor : TileBehavior.Pit;
         }
         if (Storey.Carries(tile) is > 0 and var carries)
         {

@@ -10,7 +10,7 @@ internal sealed class Ice : Part
     private const int Lasts = 26;
     private const ushort Full = 0x180, Start = 0x90;     // the game's speeds on ice, 256 for a pixel in a frame
 
-    private readonly Random _dice = new();     // (only for what is seen)
+    private readonly Dice _dice = new();     // (only for what is seen)
     private readonly List<(int X, int Y, int Age)> _glints = new();
     private readonly List<int> _tiles = new();
     private Floor _of;

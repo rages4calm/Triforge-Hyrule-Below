@@ -22,7 +22,7 @@ internal sealed class Foes : Part
     private readonly Queue<Coming> _coming = new();
     private readonly List<Falling> _falling = new();
     private readonly SpriteFrame[] _looks = new SpriteFrame[16];   // by slot: how he looked while he still stood
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private IDisposable _shoves;
 
     public override void Begin(bool resumed)

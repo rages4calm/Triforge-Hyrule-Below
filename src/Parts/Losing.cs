@@ -160,7 +160,7 @@ internal sealed class Losing : Part
     {
         _pictures ??= new[] { SpriteId.GreenRupee, SpriteId.BlueRupee, SpriteId.RedRupee }.Select(id => Game.Sprites[id].Pictures.Frame(0)).ToArray();
         _coins.Clear();
-        var dice = new Random();
+        var dice = new Dice();
         for (int k = 0; k < 22; k++)
         {
             float way = dice.NextSingle() * MathF.Tau, speed = .5f + 1.4f * dice.NextSingle();

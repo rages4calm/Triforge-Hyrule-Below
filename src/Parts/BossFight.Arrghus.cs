@@ -25,7 +25,7 @@ internal sealed class ArrghusFight : BossFight
     private readonly BossShots _shots = new();
     private readonly List<Shard> _shards = new();
     private readonly List<Wet> _wet = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private readonly bool[] _gone = new bool[Puffs];
     private readonly (float X, float Y)[] _puffs = new (float, float)[Puffs];
     private Sprite _body;

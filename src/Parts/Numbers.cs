@@ -69,12 +69,34 @@ internal sealed class Numbers : Part
         _numbers.RemoveAll(number => number.Age > 40);
     }
 
+    // (the game's letters have no percent sign: an empty place, where ours goes)
+    private static ModImage Percent(ModImage picture, string text, uint color)
+    {
+        if (!text.Contains('%'))
+        {
+            return picture;
+        }
+        var px = (uint[])picture.GetPixels().Clone();
+        string[] rows = ["11...1", "11..1.", "...1..", "..1...", ".1..11", "1...11"];
+        for (int i = text.IndexOf('%'); i >= 0; i = text.IndexOf('%', i + 1))
+        {
+            for (int k = 0; k < 36; k++)
+            {
+                if (rows[k / 6][k % 6] == '1')
+                {
+                    px[(k / 6 + 1) * picture.Width + i * 8 + k % 6] = color;
+                }
+            }
+        }
+        return new ModImage(picture.Width, picture.Height, px);
+    }
+
     /// The game's own small letters as a picture.
     public static ModImage Words(string text, uint color)
     {
         if (!s_words.TryGetValue((text, color), out var picture))
         {
-            s_words[(text, color)] = picture = ModImage.Text(text, color, false);
+            s_words[(text, color)] = picture = Percent(ModImage.Text(text, color, false), text, color);
         }
         return picture;
     }

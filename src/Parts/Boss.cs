@@ -22,7 +22,7 @@ internal sealed class Boss : Part
     private readonly List<int> _ring = new();                                 // the platform's outermost tiles
     private StoreyDraw.Drawn _drawn;
     private int _missing;                                                     // so many squares when the ring was drawn
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private BossFight _fight;
     private int _blows;                                                       // so many he takes on this floor
     private Floor _floor;
@@ -147,6 +147,8 @@ internal sealed class Boss : Part
         floor.Record.Wounds = Math.Min(floor.Record.Wounds, _blows - 1);
         fight.Ready(floor, this);
     }
+
+    public override void Resume(Floor floor) => Ready(floor);
 
     public override void Arrive(Floor floor, Way way)
     {

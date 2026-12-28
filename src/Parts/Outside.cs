@@ -8,7 +8,7 @@ internal sealed class Outside : Part
 {
     public override bool OnStage => true;
 
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private (int X, int Y, int Size, uint Color)[] _lamps, _pale;
     private double _clock = -1;
 

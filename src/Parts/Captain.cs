@@ -113,6 +113,14 @@ internal sealed class Captain : Part
 
     // ---- he takes his place
 
+    public override void Resume(Floor floor)
+    {
+        if (RankOf(floor) is { } rank && !floor.Record.Open)
+        {
+            Game.Sprites[rank.Id].HurtLike = SpriteId.CannonTrooper;
+        }
+    }
+
     public override void Ready(Floor floor)
     {
         Forget();

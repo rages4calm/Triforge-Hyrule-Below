@@ -354,21 +354,28 @@ internal sealed class Goals : Part
         }
         var (lx, ly) = floor.LinkAt;
         bool spin = Game.Link.State is LinkState.SpinAttacking or LinkState.SpinAttackMotion;
-        for (int i = 0; i < _lit.Length; i++)
+        bool Reaches(int i)
         {
             int dx = setup.Lamps[i].X * 8 - lx, dy = setup.Lamps[i].Y * 8 - ly - 8;
-            bool hit = spin ? dx * dx + dy * dy < 34 * 34 : Game.Link.Facing switch
+            return spin ? dx * dx + dy * dy < 34 * 34 : Game.Link.Facing switch
             {
                 Facing.Up => dy is < 0 and > -32 && Math.Abs(dx) < 16,
                 Facing.Down => dy is > 0 and < 32 && Math.Abs(dx) < 16,
                 Facing.Left => dx is < 0 and > -32 && Math.Abs(dy) < 16,
                 _ => dx is > 0 and < 32 && Math.Abs(dy) < 16,
             };
-            if (!hit || order && _lit[i] > 0)
+        }
+        for (int i = 0; i < _lit.Length; i++)
+        {
+            if (!Reaches(i) || order && _lit[i] > 0)
             {
                 continue;
             }
             _swung = true;
+            if (order && setup.Order[_next] != i && Reaches(setup.Order[_next]))
+            {
+                continue;   // (one blow over two lamps: the right one takes it)
+            }
             if (order && setup.Order[_next] != i)
             {
                 Array.Clear(_lit);
@@ -660,7 +667,12 @@ internal sealed class Goals : Part
         {
             return;
         }
-        var (x, y) = floor.NearestStand(foe.X - floor.ToWorldX(0), foe.Y - floor.ToWorldY(0));
+        // (where he can walk to: not on an island in a hole)
+        int fx = foe.X - floor.ToWorldX(0), fy = foe.Y - floor.ToWorldY(0);
+        var reach = LootPlaces.Reach(floor.Storey);
+        int at = Enumerable.Range(0, 4096).Where(t => reach[t] && floor.StandTile(t & 63, t >> 6)).DefaultIfEmpty(-1)
+            .MinBy(t => ((t & 63) * 8 - fx) * ((t & 63) * 8 - fx) + ((t >> 6) * 8 - fy) * ((t >> 6) * 8 - fy));
+        var (x, y) = at < 0 ? floor.NearestStand(fx, fy) : ((at & 63) * 8, (at >> 6) * 8);
         _key = (x + 4, y + 2);
         _carrier = 99;
         Game.Sound.PlayEffect(SoundEffect.KeyClink);

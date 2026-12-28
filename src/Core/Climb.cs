@@ -10,7 +10,7 @@ internal sealed class Climb
     public const string Key = "tower";
 
     /// The rules the towers are made by now. Raised when the same name would give another tower than before.
-    public const int NewestRules = 3;
+    public const int NewestRules = 4;
 
     public int Version { get; set; } = 1;
     public int Rules { get; set; } = NewestRules;

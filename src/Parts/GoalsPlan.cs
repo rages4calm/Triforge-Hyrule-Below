@@ -49,11 +49,39 @@ internal sealed class GoalSetup
         return rng.Of(all.Where(g => g != before).ToArray());
     }
 
+    /// What it puts there never stands in the way (climbs from version 0.11.1 on). In an older climb a goal stays as it was,
+    /// unless it cannot be done: then it is made again.
     public static GoalSetup Make(Floor floor, Storey below, ref Goal goal, int riddle)
     {
         var s = floor.Storey;
+        s.Whole(out _);
+        int pockets = s.Pockets();
+        if (Tower.Now.Climb.Rules < 4)
+        {
+            var (body, torches, wanted) = (s.Body.ToArray(), s.Torches.ToArray(), goal);
+            var old = Make(floor, below, ref goal, riddle, null);
+            if (old.CanBeDone(s, pockets))
+            {
+                return old;
+            }
+            s.Body.Clear();
+            s.Body.UnionWith(body);
+            s.Torches.Clear();
+            s.Torches.AddRange(torches);
+            goal = wanted;
+        }
+        return Make(floor, below, ref goal, riddle, (s.Rooms(), pockets));
+    }
+
+    // so many pieces the floor has for somebody a bit wider than he is, and so many places he cannot walk away from: nothing
+    // may make them more. Null: only the stairs and the chests count.
+    private (int Rooms, int Pockets)? _sure;
+
+    private static GoalSetup Make(Floor floor, Storey below, ref Goal goal, int riddle, (int, int)? sure)
+    {
+        var s = floor.Storey;
         var r = floor.Random("goals");
-        var m = new GoalSetup();
+        var m = new GoalSetup { _sure = sure };
         var far = Walk(s, (s.Down.X + 1, s.Down.Y + 6));
         if (s.IsRiddle)
         {
@@ -159,6 +187,80 @@ internal sealed class GoalSetup
     // (and nothing stands where a stone may fall or a star's square may go)
     private static bool Roomy(Storey s, int x, int y) => s.IsFirm(x, y) && !s.IsLanding(x, y) && s.Stand(x - 1, y - 1) && s.Stand(x + 1, y - 1) && s.Stand(x - 1, y + 1) && s.Stand(x + 1, y + 1);
 
+    // ---- can it be done?
+
+    // so near to a lamp that he can strike it: beside it, or with a little gap between them (the sword is long)
+    private static bool IsBy(bool[] reached, (int X, int Y) lamp, int far)
+    {
+        bool At(int x, int y) => (uint)x < 64 && (uint)y < 64 && reached[y * 64 + x];
+        for (int k = 2; k <= far; k++)
+        {
+            for (int a = -1; a <= 1; a++)
+            {
+                if (At(lamp.X + a, lamp.Y + k) || At(lamp.X + a, lamp.Y - k) || At(lamp.X + k, lamp.Y + a) || At(lamp.X - k, lamp.Y + a))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private bool CanBeDone(Storey s, int pockets)
+    {
+        if (!s.Whole(out _) || s.Pockets() > pockets || !Lamps.TrueForAll(l => IsBy(s.Reached, l, 3)))
+        {
+            return false;
+        }
+        return Block is not { } home || LeavesTheWay(s, home, Target, true, pockets) && (Below || At(s, home, Target)[Plates[1].Y * 64 + Plates[1].X] >= 0);
+    }
+
+    // the ways of the floor while its block is there and not at home
+    private static int[] At(Storey s, (int X, int Y) home, (int X, int Y) block, (int X, int Y)? from = null)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            s.Body.Remove((home.Y + k / 2) * 64 + home.X + k % 2);
+        }
+        s.Put(block.X, block.Y, 2, 2);
+        var far = Walk(s, from ?? (s.Down.X + 1, s.Down.Y + 6));
+        for (int k = 0; k < 4; k++)
+        {
+            s.Body.Remove((block.Y + k / 2) * 64 + block.X + k % 2);
+        }
+        s.Put(home.X, home.Y, 2, 2);
+        return far;
+    }
+
+    // he stands behind the block: wherever he pushes it on its way (or only at the end of it), both stairs are open to him
+    private bool LeavesTheWay(Storey s, (int X, int Y) home, (int X, int Y) target, bool onlyTheEnd, int pockets)
+    {
+        int dx = Math.Sign(target.X - home.X) * 2, dy = Math.Sign(target.Y - home.Y) * 2;
+        for (var at = (home.X + dx, home.Y + dy); ; at = (at.Item1 + dx, at.Item2 + dy))
+        {
+            bool end = at == target;
+            if (end && Below)
+            {
+                return true;   // (it has fallen)
+            }
+            if (end || !onlyTheEnd)
+            {
+                var far = At(s, home, at, (at.Item1 - dx, at.Item2 - dy));
+                if (far[(s.Down.Y + 6) * 64 + s.Down.X + 1] < 0 || far[(s.Up.Y + 6) * 64 + s.Up.X + 1] < 0
+                    || end && Enumerable.Range(0, 4096).Count(i => far[i] < 0 && s.Stand(i & 63, i >> 6) && !Touches(i, at) && !Touches(i, home)) > pockets)
+                {
+                    return false;
+                }
+            }
+            if (end)
+            {
+                return true;
+            }
+        }
+
+        static bool Touches(int i, (int X, int Y) block) => Math.Abs((i & 63) - block.X) < 2 && Math.Abs((i >> 6) - block.Y) < 2;
+    }
+
     // ---- lamps: the storey's own torches, so far as he can reach them, and more where there are too few
 
     private bool TakeLamps(Storey s, int[] far, Rng r, int least, int most)
@@ -176,11 +278,20 @@ internal sealed class GoalSetup
             var (x, y) = Spot(s, far, r, 10);
             if (torches.Concat(more).All(t => Math.Abs(t.X - x) + Math.Abs(t.Y - y) > 6) && Bar(s, x, y))
             {
+                if (_sure != null && !torches.Concat(more).Append((x, y)).All(t => IsBy(s.Reached, t, 2)))
+                {
+                    Unbar(s, x, y);   // (it would shut off another one)
+                    continue;
+                }
                 more.Add((x, y));
             }
         }
         if (torches.Count + more.Count < least)
         {
+            if (_sure != null)
+            {
+                more.ForEach(l => Unbar(s, l.X, l.Y));
+            }
             return false;
         }
         s.Torches.RemoveAll(torches.Contains);
@@ -190,18 +301,23 @@ internal sealed class GoalSetup
     }
 
     // something solid here, if every way stays open
-    private static bool Bar(Storey s, int x, int y)
+    private bool Bar(Storey s, int x, int y)
     {
         s.Put(x, y, 2, 2);
-        if (s.Whole(out int reach) && reach > 60)
+        if (s.Whole(out int reach) && reach > 60 && (_sure is not { } most || s.Pockets() <= most.Pockets && s.Rooms() <= most.Rooms))
         {
             return true;
         }
+        Unbar(s, x, y);
+        return false;
+    }
+
+    private static void Unbar(Storey s, int x, int y)
+    {
         for (int k = 0; k < 4; k++)
         {
             s.Body.Remove((y + k / 2) * 64 + x + k % 2);
         }
-        return false;
     }
 
     // ---- the riddles
@@ -258,12 +374,13 @@ internal sealed class GoalSetup
     // a block that falls through a hole onto the plate below it
     private bool Drop(Storey s, Storey below, int[] far, Rng r)
     {
+        Below = true;
         bool Air(int x, int y) => s.At(x, y) == Storey.Pit && s.At(x + 1, y) == Storey.Pit && s.At(x, y + 1) == Storey.Pit && s.At(x + 1, y + 1) == Storey.Pit;
         if (!Lane(s, far, r, (x, y) => Air(x, y) && below.Stand(x, y)))
         {
+            Below = false;
             return false;
         }
-        Below = true;
         return true;
     }
 
@@ -274,15 +391,26 @@ internal sealed class GoalSetup
         {
             return false;
         }
+        var open = Walk(s, (s.Down.X + 1, s.Down.Y + 6));
+        if (_sure != null)
+        {
+            // (he gets to the other plate also when the block lies on this one)
+            var late = At(s, Block.Value, Target);
+            open = Enumerable.Range(0, 4096).Select(i => late[i] < 0 ? -1 : open[i]).ToArray();
+        }
         for (int k = 0; k < 40; k++)
         {
-            var spot = Spot(s, Walk(s, (s.Down.X + 1, s.Down.Y + 6)), r, 12);
+            var spot = Spot(s, open, r, 12);
             if (Math.Abs(spot.X - Target.X) + Math.Abs(spot.Y - Target.Y) > 7)
             {
                 Plates.Add(Target);
                 Plates.Add(spot);
                 return true;
             }
+        }
+        if (_sure != null)
+        {
+            Unbar(s, Block.Value.X, Block.Value.Y);
         }
         Block = null;
         return false;
@@ -326,16 +454,13 @@ internal sealed class GoalSetup
             {
                 var now = Walk(s, (s.Down.X + 1, s.Down.Y + 6));
                 int bx = hx - Math.Sign(tx - hx) * 2, by = hy - Math.Sign(ty - hy) * 2;
-                if (now[by * 64 + bx] >= 0)
+                if (now[by * 64 + bx] >= 0 && (_sure is not { } most || LeavesTheWay(s, (hx, hy), (tx, ty), false, most.Pockets)))
                 {
                     Block = (hx, hy);
                     Target = (tx, ty);
                     return true;
                 }
-                for (int j = 0; j < 4; j++)
-                {
-                    s.Body.Remove((hy + j / 2) * 64 + hx + j % 2);
-                }
+                Unbar(s, hx, hy);
             }
         }
         return false;

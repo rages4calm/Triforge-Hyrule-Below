@@ -43,6 +43,10 @@ internal abstract class Part
     /// The room is ready: the moment to put its foes in.
     public virtual void Ready(Floor floor) { }
 
+    /// A bug report plays on from the middle of a visit: what Ready gives to the game and no field holds (a boss's way to act,
+    /// what a blow does to whom). The game's memory and all fields are put back after it.
+    public virtual void Resume(Floor floor) { }
+
     /// He leaves the floor: the first frame in which he cannot act any more. Tower.Here is still the floor.
     public virtual void Leave(Floor floor, Way way) { }
 

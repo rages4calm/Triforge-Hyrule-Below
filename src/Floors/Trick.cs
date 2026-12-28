@@ -462,13 +462,6 @@ internal static partial class TrickPlan
         {
             return false;
         }
-        foreach (var (cx, cy) in s.Chests)
-        {
-            if (x >= cx - 1 && x < cx + 3 && y >= cy && y < cy + 5)
-            {
-                return false;
-            }
-        }
-        return true;
+        return !s.IsByAChest(x, y);
     }
 }

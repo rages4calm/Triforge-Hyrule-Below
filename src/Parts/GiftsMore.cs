@@ -339,6 +339,8 @@ internal sealed partial class Gifts
         ["shop.Luck"] = ["..ggg.ggg...", ".ggggggggg..", ".ggggggggg..", "..ggggggg...", "...ggwgg....", "..ggggggg...", ".ggggggggg..", ".ggggggggg..", "..ggggggg...", ".....d......", "......d....."],
         ["shop.Coat"] = ["..rrr.rrr...", ".rrrrrrrrr..", "rrrrywyrrrr.", "rr.rrwrr.rr.", "rr.rrwrr.rr.", "...rrwrr....", "...yyyyy....", "...rrrrr....", "..rrrrrrr...", "..rrrrrrr..."],
         ["shop.BombBag"] = ["....yy......", "...yddy.....", "....dd......", "..dddddd....", ".dddbbddd...", ".ddbwbbdd...", ".ddbbbbdd...", ".dddbbddd...", "..dddddd...."],
+        ["have.blue"] = ["....bbbb....", "..bbwbbbbb..", ".bbwwbbbbbb.", ".bwwbbbbbbb.", ".bbbbbbbbbb.", "..bbbbbbbb..", "...bbbbbb...", "....bbbb....", ".....bb....."],
+        ["have.friend"] = ["....yyyy....", "...yyyyyy...", "...wwwwww...", "...wsswws...", "...wwwwww...", "....wwww....", "..gggggggg..", ".gggggggggg.", ".wgggggggww.", "...gggggg...", "...dd..dd..."],
         ["shop.Quiver"] = ["..w..w..w...", ".www.w.www..", "..w..w..w...", ".dddddddd...", ".dyyyyyyd...", ".dddddddd...", "..dddddd....", "..dddddd....", "...dddd.....", "...dddd....."],
     };
 

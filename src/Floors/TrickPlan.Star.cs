@@ -625,7 +625,7 @@ internal static partial class TrickPlan
             s.Star(x, starY);
         }
         s.Star(31, top + h + (low - top - h) / 2 - 1);
-        s.Chests.Add((r.Chance(50) ? 12 : 50, low - 4));
+        s.Chests.Add((r.Chance(50) ? 12 : 50, low - (Storey.SureChests ? 6 : 4)));
         s.Put(s.Chests[0].X, s.Chests[0].Y, 2, 2);
         foreach (int x in new[] { 20, 42 })
         {

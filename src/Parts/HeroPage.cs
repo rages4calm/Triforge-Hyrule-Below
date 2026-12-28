@@ -5,15 +5,20 @@ namespace HyruleBelow;
 /// The hero's page: held Select on a floor shows it, everybody waits. A short tap of Select is still the game's.
 internal sealed class HeroPage : Part
 {
-    private const int Width = 208, Height = 150, Hold = 12;
+    private const int Width = 208, Height = 150, Foot = 16, Hold = 12;
 
     private IDisposable _listening;
     private ModImage _picture;
+    private bool _second;   // the page of what works by itself
     private int _held, _tap, _age;
 
     public bool IsOpen => _picture != null;
 
-    public override void Load() => Options.Load(Tower.Context);
+    public override void Load()
+    {
+        Options.Load(Tower.Context);
+        Game.Items.Inventory.AddPage(new BelongingsPage());
+    }
 
     public override void Begin(bool resumed)
     {
@@ -40,6 +45,12 @@ internal sealed class HeroPage : Part
         if (IsOpen)
         {
             input.Held = Buttons.None;
+            if ((Tower.Pressed & (Buttons.Left | Buttons.Right)) != 0 && Belongings.All().Count > 0)
+            {
+                _second = !_second;
+                _picture = _second ? Second() : Page();
+                Game.Sound.PlayEffect(SoundEffect.MenuCursor);
+            }
             if (!down)
             {
                 Close();
@@ -65,6 +76,7 @@ internal sealed class HeroPage : Part
 
     private void Open()
     {
+        _second = false;
         _picture = Page();
         _age = 0;
         Game.Actors.AreHeld = true;
@@ -88,13 +100,33 @@ internal sealed class HeroPage : Part
             return;
         }
         float t = Math.Min(1, ++_age / 9f);
-        Game.Graphics.DrawScreenInFront(_picture, 128 - Width / 2 + Machine.CameraShift(), 66 + (int)(170 * (1 - t) * (1 - t) * (1 - t)));
+        Game.Graphics.DrawScreenInFront(_picture, 128 - Width / 2 + Machine.CameraShift(), 66 + Height - _picture.Height + (int)(170 * (1 - t) * (1 - t) * (1 - t)));
+    }
+
+    // everything that works by itself, and how
+    private static ModImage Second()
+    {
+        var all = Belongings.All();
+        int height = Math.Max(Height + Foot, 28 + all.Count * 21);
+        var px = Pixels.Plate(Width, height, 0xff30140c);
+        Pixels.Lay(px, Width, Numbers.Words("< ALWAYS WITH YOU", Numbers.Gold), 10, 8);
+        for (int k = 0; k < all.Count; k++)
+        {
+            int y = 25 + k * 21;
+            Pixels.Lay(px, Width, all[k].Icon, 9, y + 2);
+            Pixels.Lay(px, Width, Numbers.Words(all[k].Name.ToUpperInvariant() + (all[k].Count > 1 ? " " + all[k].Count : ""), Numbers.White), 25, y);
+            Pixels.Lay(px, Width, Numbers.Words(all[k].Brief.ToUpperInvariant(), 0xffd0b8a8), 25, y + 9);
+        }
+        return new ModImage(Width, height, px);
     }
 
     private ModImage Page()
     {
         var climb = Tower.Climb;
-        var px = Pixels.Plate(Width, Height, 0xff30140c);
+        // (one line more at the foot when there is something for it)
+        bool foot = Belongings.All().Count > 0;
+        int height = Height + (foot ? Foot : 0);
+        var px = Pixels.Plate(Width, height, 0xff30140c);
         string name = string.IsNullOrWhiteSpace(climb.Name) ? "YOUR TOWER" : climb.Name.ToUpperInvariant();
         name = name.Length > 23 ? name[..23] : name;
         var head = Numbers.Words(name, Numbers.Gold);
@@ -150,7 +182,20 @@ internal sealed class HeroPage : Part
             best += $"  1B {Modes.BestBreath}";
         }
         Text(best, Width - 10 - best.Length * 8, 85, 0xffd0b8a8);
-        return new ModImage(Width, Height, px);
+        if (foot)
+        {
+            Rule(Height - 3);
+            int at = 10;
+            foreach (var good in Belongings.Bought())
+            {
+                Pixels.Lay(px, Width, good.Icon, at, Height + 1);
+                string much = good.Short[(good.Short.IndexOf(' ') + 1)..];
+                Text(much, at + 13, Height + 3, Numbers.White);
+                at += 18 + much.Length * 8;
+            }
+            Text("MORE >", Width - 58, Height + 3, Numbers.Gold);
+        }
+        return new ModImage(Width, height, px);
 
         void Text(string text, int x, int y, uint color) => Pixels.Lay(px, Width, Numbers.Words(text, color), x, y);
 

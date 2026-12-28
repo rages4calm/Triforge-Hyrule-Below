@@ -260,6 +260,8 @@ internal static class Blows
     // the blue mail takes a quarter off, the red one half
     private static float Mail => Game.Memory.link_armor switch { 0 => 1, 1 => .75f, _ => .5f };
 
+    private const string Rest = "blows.rest";
+
     /// What a gift or the easy way takes off every blow against him (1: nothing).
     public static float Armour { get; set; } = 1;
 
@@ -267,7 +269,17 @@ internal static class Blows
     public static int AgainstLink(int floor, bool heavy)
     {
         int block = Math.Clamp((floor - 1) / 10, 0, 9);
-        return Math.Max(1, (int)MathF.Round((heavy ? s_heavy : s_normal)[block] * Armour * Modes.Soft * Mail));
+        float blow = (heavy ? s_heavy : s_normal)[block] * Modes.Soft * Mail;
+        if (Armour >= 1)
+        {
+            return Math.Max(1, (int)MathF.Round(blow));
+        }
+        // (5 percent of a small blow is less than the smallest piece of a heart: what is left over waits for the next blow)
+        var notes = Tower.Now.Climb.Notes;
+        int parts = (int)MathF.Round(MathF.Round(blow) * Armour * 100) + notes.GetValueOrDefault(Rest, 50);
+        int whole = Math.Max(1, parts / 100);
+        notes[Rest] = Math.Clamp(parts - whole * 100, 0, 99);
+        return whole;
     }
 
     /// Is this one's touch a heavy blow? (null: an arrow, a javelin, a fire: a normal one.)

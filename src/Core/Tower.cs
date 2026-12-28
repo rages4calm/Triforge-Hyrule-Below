@@ -153,6 +153,7 @@ internal sealed class Tower
         Scene = new Scene();
         TrickPlan.Old = climb.Rules < 2;
         Storey.FirmChests = climb.Rules >= 3;
+        Storey.SureChests = climb.Rules >= 4;
         LootPlaces.Forget();
         Plans = new Plans(climb.Seed, s_looks, climb.Floor);
         Builder = new Builder(this);
@@ -226,7 +227,7 @@ internal sealed class Tower
         _left = _save = Stage = false;
     }
 
-    // whatever fails at the end of a climb, the rest of it is put away all the same
+    // whatever fails here, the rest goes on all the same
     private static void Try(string what, Action step)
     {
         try
@@ -235,7 +236,7 @@ internal sealed class Tower
         }
         catch (Exception e)
         {
-            Say($"THE END FAILED: {what}: {e}");
+            Say($"FAILED: {what}: {e}");
         }
     }
 
@@ -291,6 +292,20 @@ internal sealed class Tower
         _next = null;
         _done = null;
         Here = null;
+    }
+
+    /// He is on this floor already, as a state of a replay has it: no way in, nothing begins (Files.GoOn).
+    internal bool StandHere(int number, string snapshot)
+    {
+        var floor = this[number];
+        _going = null;
+        Builder.Finish(floor, true);
+        Builder.Around(number);
+        Here = Shown = floor;
+        Parts.Each("Resume", part => part.Resume(floor));
+        Snapshot.Restore(this, snapshot);
+        floor.Platform?.Repaint();
+        return true;
     }
 
     /// Writes the climb into the game file at the next moment he can act.
@@ -523,6 +538,10 @@ internal sealed class Tower
         Builder.Around(floor.Number);
         Parts.Each("Arrive", part => part.Arrive(floor, way));
         SaveSoon();
+        if (way == Way.Load)
+        {
+            Try("the first snapshot", () => Snapshot.Take(this));   // (the first one takes ten times as long: now, while the picture is still dark)
+        }
         var done = _done;
         _done = null;
         try

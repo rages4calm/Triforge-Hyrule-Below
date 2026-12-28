@@ -24,7 +24,7 @@ internal sealed partial class KholdstareFight : BossFight
     private sealed class Eye { public float X, Y, Size; public int Place, Left, Hurt, Look = 4; public bool Gone; }
 
     private readonly List<Eye> _eyes = new();
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private Sprite _body;
     private Boss _boss;
     private Floor _floor;

@@ -250,6 +250,22 @@ internal sealed class Platform
         _floor.Restand();
     }
 
+    /// Its squares were set from outside (a snapshot): the picture follows.
+    public void Repaint()
+    {
+        if (_room)
+        {
+            foreach (var (x, y) in Missing)
+            {
+                foreach (int t in _floor.Storey.TilesOf(x, y))
+                {
+                    _changed.UnionWith(Enumerable.Range(0, 9).Select(k => t + (k / 3 - 1) * 64 + k % 3 - 1).Where(n => _floor.Storey.Loose.Contains(n)));
+                }
+            }
+        }
+        Redraw();
+    }
+
     // the bare stone again, with the rims where its squares now end
     private void Redraw()
     {

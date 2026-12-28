@@ -1,0 +1,27 @@
+namespace HyruleBelow;
+
+/// Chance while he plays (how a blow falls, what a foe drops). Unlike System.Random it can be written down, so that a replay
+/// rolls the same: see Snapshot.
+internal sealed class Dice
+{
+    private uint _state = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
+
+    private uint Roll()
+    {
+        // xorshift, with a last stir: neighbours in the row look nothing like each other
+        _state ^= _state << 13;
+        _state ^= _state >> 17;
+        _state ^= _state << 5;
+        uint x = _state * 0x9E3779B1;
+        return x ^ x >> 15;
+    }
+
+    /// 0 up to most, without most.
+    public int Next(int most) => (int)((ulong)Roll() * (uint)Math.Max(1, most) >> 32);
+
+    public int Next(int least, int most) => least + Next(most - least);
+
+    public float NextSingle() => (Roll() >> 8) / 16777216f;
+
+    public double NextDouble() => Roll() / 4294967296.0;
+}

@@ -8,7 +8,7 @@ internal sealed class Loot : Part
 {
     private const string Mark = "chest.";
     private readonly Dictionary<int, int> _extra = new();   // by floor: which of the room's chests is our first own one
-    private readonly Random _dice = new();
+    private readonly Dice _dice = new();
     private LegChest _legs;
     private string _say;
     private int _sayAt;
@@ -27,6 +27,7 @@ internal sealed class Loot : Part
         Tower.Context.RegisterSprite(_legs);
         Game.Events.Player.ItemGiving.Subscribe(Giving);
         Game.Events.Sprites.PickingUp.Subscribe(Picking);
+        Game.Events.Text.Showing.Subscribe(Telling);
     }
 
     public override void Begin(bool resumed)
@@ -34,9 +35,26 @@ internal sealed class Loot : Part
         _extra.Clear();
         _say = null;
         _opened = null;
+        _told = false;
     }
 
-    public override void End() => _say = null;
+    public override void End()
+    {
+        _say = null;
+        _told = false;
+    }
+
+    private bool _told;   // what he holds up now is ours: a word or a line of ours says what it is
+
+    // The game's own box about the thing he holds up: one text is enough. (With the tower's voice off, a tool keeps it.)
+    private void Telling(MessageShowingArgs text)
+    {
+        if (_told && Tower.Climbing && Game.Memory.link_receiveitem_index + Game.Memory.link_pose_for_item != 0 && !text.HasChoice)
+        {
+            _told = false;
+            text.Skip = true;
+        }
+    }
 
     // ---- the plan
 
@@ -184,6 +202,7 @@ internal sealed class Loot : Part
 
     private void Giving(ItemGivingArgs gift)
     {
+        _told = false;
         if (!Tower.Climbing || Tower.Here is not { Number: > 0 } floor || gift.Source.Kind != ItemSourceKind.Chest)
         {
             return;
@@ -221,6 +240,7 @@ internal sealed class Loot : Part
             "blue" => Blue(floor),
             _ => (ReceiptId.TwentyRupees, "+20"),
         };
+        _told = what != "tool" || Options.Announcements;
         Word(word, what is "tool" or "container" or "blue");
         Tower.SaveSoon();
         Tower.Say($"chest {i} on floor {floor.Number}: {what} -> {word}");
@@ -369,6 +389,14 @@ internal sealed class Loot : Part
                 floor.Plan.Loot.Add(new PlannedFind { What = "legs", X = x * 8, Y = y * 8 });
                 return;
             }
+        }
+    }
+
+    public override void Resume(Floor floor)
+    {
+        if (floor.Plan.Loot.Exists(l => l.What == "legs"))
+        {
+            _legs.Picture(floor);
         }
     }
 
