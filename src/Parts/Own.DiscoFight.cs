@@ -507,6 +507,10 @@ internal sealed partial class DiscoFight : OwnFight
         }
         Go(Does.Totters);
         _bonked = _endY < 262;
+        if (Taken >= 7)
+        {
+            Ring();   // (so sudden a stop shakes it out of him)
+        }
         if (_bonked)
         {
             // up here no edge is left to totter on, but a wall
@@ -688,13 +692,7 @@ internal sealed partial class DiscoFight : OwnFight
         {
             return;
         }
-        // his glitter flies off him in a ring
-        for (int k = 0; k < 8; k++)
-        {
-            float way = (k + .5f) * MathF.Tau / 8;
-            Shots.Add([FightTools.Dot(7, s_light[k % 4]), FightTools.Dot(5, 0xffffffff)], X, Y - 4, 4, 1.5f * MathF.Cos(way), 1.5f * MathF.Sin(way), 0, 80, false);
-        }
-        Game.Sound.PlayEffect(SoundEffect.Pop);
+        Ring();
         if (--_legs > 0 && !IsAtTheStairs(floor))
         {
             Twirl(floor, feet);
@@ -703,6 +701,17 @@ internal sealed partial class DiscoFight : OwnFight
         {
             Glide();
         }
+    }
+
+    // his glitter flies off him all round
+    private void Ring()
+    {
+        for (int k = 0; k < 8; k++)
+        {
+            float way = (k + .5f) * MathF.Tau / 8;
+            Shots.Add([FightTools.Dot(7, s_light[k % 4]), FightTools.Dot(5, 0xffffffff)], X, Y - 4, 4, 1.5f * MathF.Cos(way), 1.5f * MathF.Sin(way), 0, 80, false);
+        }
+        Game.Sound.PlayEffect(SoundEffect.Pop);
     }
 
     // ---- blows
