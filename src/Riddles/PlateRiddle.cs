@@ -37,6 +37,12 @@ internal sealed class PlateRiddle : Riddle
 
     protected override void Work()
     {
+#if LAB
+        if (Lab.Lab.Has("TELLRIDDLE") && Age % 60 == 0)
+        {
+            Tower.Say($"plate link {Cx},{Cy}: " + string.Join(" ", _all.Select(p => $"{p.X:F0},{p.Y:F0} tired {p.Tired} rest {p.Rest} hop {p.Hop}")));
+        }
+#endif
         foreach (var one in _all)
         {
             if (!one.Caught)
@@ -80,7 +86,7 @@ internal sealed class PlateRiddle : Riddle
         }
         if (far > (p.Seen ? 66 : 40))
         {
-            p.Tired = Math.Max(0, p.Tired - 1);
+            p.Tired = Math.Max(0, p.Tired - (Age % 5 == 0 ? 1 : 0));
             return;
         }
         if (!p.Seen)
