@@ -56,9 +56,9 @@ internal sealed class Voice : Part
 
     public override void Always()
     {
-        if (Game.World.Module == GameModule.Interface)
+        if (Game.World.Module == GameModule.Interface || Tower.Part<Complaints>().IsOpen)
         {
-            return;   // (a text or a menu of the game: we wait, the line goes on afterwards)
+            return;   // (a text or a menu of the game, or a complaint: we wait, the line goes on afterwards)
         }
         if (_line == null)
         {

@@ -54,6 +54,7 @@ internal static class Prove
                 if (floor.Kind is FloorKind.Rooms or FloorKind.Treasure)
                 {
                     One(floor, seed);
+                    GeraldTest.Look(floor, seed, Count, Bad);
                 }
             }
             tower.Plans.Stop();
