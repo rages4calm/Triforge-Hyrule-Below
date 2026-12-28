@@ -92,7 +92,7 @@ internal sealed partial class AuditFight
                 Does.Reads => ("read", Age),
                 Does.Watches when Age < 44 => ("point", Age),
                 Does.Whips when Age < Rolled + 20 => ("whip", Age),
-                Does.Sends when _sent < 4 || Age % Beat is >= 24 and < 50 => ("throw", Math.Max(0, Age % Beat - 8)),
+                Does.Sends when _sent < 4 || Age % Beat is >= 52 and < 78 => ("throw", Math.Max(0, Age % Beat - 36)),
                 Does.Woe => ("woe", Age),
                 Does.Takes when Age < 50 => ("point", Age),
                 Does.Takes => ("take", Age),

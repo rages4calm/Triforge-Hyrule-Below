@@ -395,7 +395,7 @@ internal sealed partial class AuditFight : OwnFight
         _missed++;
     }
 
-    private const int Beat = 46, Shown = 26;   // from form to form; so long he holds one up to be read
+    private const int Beat = 84, Shown = 54;   // from form to form; so long he holds one up to be read
 
     private void Sending(Floor floor, (int X, int Y) feet)
     {

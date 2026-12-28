@@ -16,7 +16,7 @@ internal sealed partial class VacuumFight : OwnFight
     private const float Cord = 188;
     private const float SuckReach = 138, BlowReach = 200, Spread = .46f;   // the cone: how far, and its half width per pixel
     private const int Bends = 46;                                       // so long a square cracks before it flies
-    private const int Two = 8, Three = 4;                               // so many blows are left when the setting changes
+    private const int Two = 7, Three = 4;                               // so many blows are left when the setting changes
 
     private enum Does { Rolls, Warns, Sucks, Swallows, Chokes, Coughs, Soft, Rests, Thumps, Changes, Eats, Turns, Blows, Pants, Aims, Charges, Taut, Off, Plugs, Shy }
 

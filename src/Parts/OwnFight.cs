@@ -116,7 +116,7 @@ internal abstract class OwnFight : BossFight
         if (below && SpeaksAside > 0)
         {
             var aside = GeraldArt.Bubble(_words, false);
-            OnScreen(aside, Machine.KeepIn(x - SpeaksAside - aside.Width, aside.Width), Math.Max(y - _high + 20, Game.Camera.Y + 46));
+            OnScreen(aside, Machine.KeepIn(x - SpeaksAside - aside.Width, aside.Width), Math.Max(y - _high + 20, Game.Camera.Y + 60));   // (under the magic meter)
             return;
         }
         var bubble = GeraldArt.Bubble(_words, below);
