@@ -380,7 +380,7 @@ internal sealed partial class VacuumFight
         {
             PaintLane(floor);
         }
-        if (_does == Does.Thumps && Age < 42 && !Dying)
+        if (SlamAge is > 0 and < 42 && !Dying)
         {
             Bits.Lie("mark", 0, _toX, _toY - 2, Age / 5 % 2 == 0 ? 256 : 150);
         }

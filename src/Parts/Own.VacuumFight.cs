@@ -13,7 +13,7 @@ namespace HyruleBelow;
 internal sealed partial class VacuumFight : OwnFight
 {
     private const int SocketX = 401, SocketY = 352;                     // a square at the rim that he never eats
-    private const float Cord = 172;
+    private const float Cord = 188;
     private const float SuckReach = 138, BlowReach = 200, Spread = .46f;   // the cone: how far, and its half width per pixel
     private const int Bends = 46;                                       // so long a square cracks before it flies
     private const int Two = 8, Three = 4;                               // so many blows are left when the setting changes
@@ -34,10 +34,10 @@ internal sealed partial class VacuumFight : OwnFight
     private readonly List<ModImage[]> _belly = new();                   // the squares he has eaten
     private readonly Bucket _bucket = new();
     private Does _does;
-    private int _setting, _next, _turn, _thumps, _runs, _dry, _shown, _bulge, _tellAgain, _seed;
+    private int _setting, _next, _turn, _thumps, _runs, _dry, _shown, _bulge, _tellAgain;
     private float _way, _nx, _ny, _nz, _toX, _toY, _dragX, _dragY, _speed;
     private bool _rides, _jammed, _stairs;
-    private (int X, int Y) _spit;
+    private ModImage[] _stones;
 
     public override int[] Floors => [30];
     public override string Name => "The Cleaning Staff";
@@ -71,6 +71,8 @@ internal sealed partial class VacuumFight : OwnFight
         (_bucket.X, _bucket.Y, _bucket.Z, _bucket.Slides, _bucket.Eaten) = (196, 372, 0, false, false);
         _bucket.Away = _setting == 1 ? 0 : -1;                          // (from setting two on there is none)
         _bucket.Shakes = 0;
+        // (pale: they have to be seen on the floor they come from)
+        _stones = BossArt.Stones(floor).Select(s => s.Recolor(c => c >> 24 == 0 || (c & 0xffffff) == 0x181420 ? c : LandView.Mix(c, 0xffd8f0f8, 130) | 0xff000000)).ToArray();
         LayCord();
     }
 
@@ -126,7 +128,7 @@ internal sealed partial class VacuumFight : OwnFight
             case Does.Blows: Blow(floor, feet); break;
             case Does.Aims: Aim(floor, feet); break;
             case Does.Charges: Charge(floor); break;
-            case Does.Taut: Pull(floor); break;
+            case Does.Taut: Pull(floor, feet); break;
             case Does.Off: PowerOff(); break;
             case Does.Plugs: PlugIn(floor); break;
             case Does.Shy: Shy(); break;
@@ -182,7 +184,14 @@ internal sealed partial class VacuumFight : OwnFight
         if (!_stairs && far > 4)
         {
             float speed = _setting == 1 ? .7f : .95f;
-            Go(floor, X + (toX - X) / far * speed, Y + (toY - Y) / far * speed);
+            float dx = (toX - X) / far, dy = (toY - Y) / far, awayX = X - feet.X, awayY = Y - feet.Y, near = Math.Max(1, MathF.Sqrt(awayX * awayX + awayY * awayY));
+            if (near < 74)
+            {
+                // round Link, not over him: this is no attack
+                float turn = dx * awayY - dy * awayX > 0 ? -1 : 1;
+                (dx, dy) = (awayX / near * .5f - turn * awayY / near * .8f, awayY / near * .5f + turn * awayX / near * .8f);
+            }
+            Go(floor, X + dx * speed, Y + dy * speed);
             if (Every(28))
             {
                 Game.Sound.PlayEffect(SoundEffect.Rattle);
@@ -306,13 +315,14 @@ internal sealed partial class VacuumFight : OwnFight
         Puff(_nx, _ny, 6, 5);
         // onto floor, away from him
         var (sx, sy) = floor.LinkAt;
-        var (vx, vy) = Foes.UpToTheEdge(floor, sx, sy + 8, (int)(MathF.Cos(_way) * 38), (int)(MathF.Sin(_way) * 38));
         var stand = floor.NearestStand(sx, sy + 8);
+        var (vx, vy) = Foes.UpToTheEdge(floor, stand.X, stand.Y, (int)(MathF.Cos(_way) * 38), (int)(MathF.Sin(_way) * 38));
         (link.X, link.Y) = (floor.ToWorldX(stand.X), floor.ToWorldY(stand.Y - 8));
         link.Damage(8);
         Game.Memory.link_incapacitated_timer = 16;
         Game.Memory.link_auxiliary_state = 1;
         (link.VelocityX, link.VelocityY, link.VelocityZ) = (vx, vy, 22);
+        _thumps = 2;              // (no blow right after it: that was enough for once)
         Do(Does.Rests);
         Says("Wrong bin.", 86, 80);
     }
@@ -389,41 +399,61 @@ internal sealed partial class VacuumFight : OwnFight
         Do(Does.Rolls);
     }
 
-    // the nozzle goes up over a place and comes down on it
     private void Thump(Floor floor, (int X, int Y) feet)
     {
-        if (Age == 1)
-        {
-            float far = Math.Max(1, FightTools.Far(X, Y, feet.X, feet.Y)), most = Math.Clamp(far, 44, 98);
-            (_toX, _toY) = (X + (feet.X - X) / far * most, Y + (feet.Y - Y) / far * most);
-            Game.Sound.PlayEffect(SoundEffect.WingFlap);
-        }
-        _way = Turned(_way, MathF.PI / 2, .2f);
-        if (Age < 36)
-        {
-            Reach(_toX, _toY, 44, .16f);
-        }
-        else if (Age < 41)
-        {
-            (_nx, _ny) = (_toX, _toY);
-            _nz = Math.Max(2, _nz - 11);
-        }
-        if (Age == 41)
-        {
-            _nz = 2;
-            Game.Sound.PlayEffect(SoundEffect.HammerPound);
-            Puff(_toX - 14, _toY, 0, 1);
-            Puff(_toX + 14, _toY, 0, 1);
-        }
-        if (Age is >= 40 and < 46)
-        {
-            Strike(floor, _toX, _toY - 2, 13, 8);
-        }
+        Slam(floor, feet, Age);
         if (Age >= 66)
         {
             _thumps++;
             Do(Does.Rests);
             Age = _thumps < 2 ? 34 : 12;
+        }
+    }
+
+    // the frame of a slam he is in: a whole blow, or what he does with his arm while the cord holds him; 0: none
+    private int SlamAge => _does == Does.Thumps ? Age : _does == Does.Taut && Age > 16 ? (Age - 16) % 70 : 0;
+
+    // the nozzle goes up over a place and comes down on it
+    private void Slam(Floor floor, (int X, int Y) feet, int age)
+    {
+        if (age is > 0 and < 12)
+        {
+            // (it follows him for a moment, then it is decided)
+            float far = Math.Max(1, FightTools.Far(X, Y, feet.X, feet.Y)), most = Math.Clamp(far, 44, 98);
+            (_toX, _toY) = (X + (feet.X - X) / far * most, Y + (feet.Y - Y) / far * most);
+            if (age == 1)
+            {
+                Game.Sound.PlayEffect(SoundEffect.WingFlap);
+            }
+        }
+        _way = Turned(_way, MathF.PI / 2, .2f);
+        if (age < 36)
+        {
+            Reach(_toX, _toY, 44, .16f);
+        }
+        else if (age < 41)
+        {
+            (_nx, _ny) = (_toX, _toY);
+            _nz = Math.Max(2, _nz - 11);
+        }
+        if (age == 41)
+        {
+            _nz = 2;
+            Game.Sound.PlayEffect(SoundEffect.HammerPound);
+            Puff(_toX - 14, _toY, 0, 1);
+            Puff(_toX + 14, _toY, 0, 1);
+            // pieces of the floor jump off to all sides: more of them with every setting
+            int many = 3 + _setting;
+            float first = Dice.NextSingle() * MathF.Tau;
+            for (int k = 0; k < many; k++)
+            {
+                float way = first + k * MathF.Tau / many;
+                Shots.Add(_stones, _toX + 12 * MathF.Cos(way), _toY + 9 * MathF.Sin(way), 4, 1.5f * MathF.Cos(way), 1.5f * MathF.Sin(way), 1.6f, 66, true);
+            }
+        }
+        if (age is >= 40 and < 46)
+        {
+            Strike(floor, _toX, _toY - 2, 13, 8);
         }
     }
 
@@ -538,7 +568,7 @@ internal sealed partial class VacuumFight : OwnFight
 
     private void Blow(Floor floor, (int X, int Y) feet)
     {
-        const int each = 46, first = 24, shots = 4;
+        const int each = 42, first = 24, shots = 5;
         AimAt(feet, .014f);
         Point(Age % each is > 24 and < 30 && Age > 20 ? 40 : 46, 9, .4f);
         if (Every(22))
@@ -556,7 +586,7 @@ internal sealed partial class VacuumFight : OwnFight
             }
             // (at him, not at where the nozzle looks: else one step to the side is always enough)
             float dx = feet.X - _nx, dy = feet.Y - 4 - _ny, far = Math.Max(1, MathF.Sqrt(dx * dx + dy * dy));
-            _squares.Add(new Square { Looks = looks, X = _nx, Y = _ny, Z = 8, Dx = dx / far * 2.2f, Dy = dy / far * 2.2f });
+            _squares.Add(new Square { Looks = looks, X = _nx, Y = _ny, Z = 8, Dx = dx / far * 2.5f, Dy = dy / far * 2.5f });
             Game.Sound.PlayEffect(SoundEffect.Cannon);
             Puff(_nx, _ny, 8, 1);
         }
@@ -686,7 +716,6 @@ internal sealed partial class VacuumFight : OwnFight
         bool stopped = FightTools.Far(cx, cy, x, y) > 2 || far <= _speed + 1 || Age > 130;
         if (FightTools.Far(x, y, SocketX, SocketY) >= Cord - 2)
         {
-            (_toX, _toY) = (dx / far, dy / far);
             Game.Sound.PlayEffect(SoundEffect.Boomerang);
             Game.Sound.PlayEffect(SoundEffect.Bonk);
             Do(Does.Taut);
@@ -703,13 +732,20 @@ internal sealed partial class VacuumFight : OwnFight
     }
 
     // at the end of his cord, the wheels still turning
-    private void Pull(Floor floor)
+    private void Pull(Floor floor, (int X, int Y) feet)
     {
-        Trail(-_toX, -_toY);
+        if (SlamAge > 0)
+        {
+            Slam(floor, feet, SlamAge);      // (his arm is long enough)
+        }
+        else
+        {
+            Hang(20);
+        }
         if (Every(16))
         {
             Game.Sound.PlayEffect(SoundEffect.Rattle);
-            Puff(X - _toX * 20, Y - 2, 0, 1);
+            Puff(X + (X < SocketX ? 20 : -20), Y - 2, 0, 1);
         }
         if (Age > 6 && CordPoints().Any(p => FightTools.IsCut(floor, p.X, p.Y - 3, 34, 16)))
         {
@@ -717,11 +753,12 @@ internal sealed partial class VacuumFight : OwnFight
             Game.Sound.PlayEffect(SoundEffect.LinkDies);
             _spark = 18;
             Unplug();
+            Shots.Clear();                   // (what still rolls about must not spoil it)
             Says("I am not ti", 86, 40);
             Do(Does.Off);
             return;
         }
-        if (Age >= 150)
+        if (Age >= 170)
         {
             // it gives him back
             (_toX, _toY) = Carried(floor, X + (SocketX - X) * .3f, Y + (SocketY - Y) * .3f, 26);
@@ -1032,9 +1069,13 @@ internal sealed partial class VacuumFight : OwnFight
         {
             yield return ((int)X, (int)Y - 8, 56);
         }
-        if (_does == Does.Thumps && Age < 46)
+        if (SlamAge is > 0 and < 46)
         {
             yield return ((int)_toX, (int)_toY, 36);
+        }
+        foreach (var stone in Shots.Dangers)
+        {
+            yield return stone;
         }
         foreach (var square in _squares.Where(s => s.Wait > 0))
         {
@@ -1063,7 +1104,14 @@ internal sealed partial class VacuumFight : OwnFight
             }
             case Does.Sucks:
                 return (fx + ux * 30, fy + uy * 30, null);
-            case Does.Eats:
+            case Does.Soft or Does.Pants or Does.Off when IsOpen && Hits < MostHits:
+            {
+                // beside him, and strike
+                int s = fx < X ? -1 : 1;
+                bool there = Math.Abs(fy - Y + 6) < 16 && Math.Abs(fx - X) < 54;
+                return (X + s * 44, Y - 6, there ? (X, Y - 8) : null);
+            }
+            case Does.Eats or Does.Thumps:
                 return (fx, fy, null);
             case Does.Turns or Does.Blows:
             {

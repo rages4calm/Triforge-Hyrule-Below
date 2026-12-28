@@ -9,8 +9,10 @@ internal sealed class VacuumTest : Part
 {
     private const int Up = (int)Buttons.Up, Down = (int)Buttons.Down, Left = (int)Buttons.Left, Right = (int)Buttons.Right, Sword = (int)Buttons.B;
 
+#pragma warning disable CA2255   // (so it joins the parts by itself, and the list in Lab.cs stays as it is)
     [ModuleInitializer]
     internal static void Join() => Parts.All.Add(new VacuumTest());
+#pragma warning restore CA2255
 
     private readonly Queue<string> _seen = new();
     private bool _listens;
@@ -54,6 +56,10 @@ internal sealed class VacuumTest : Part
         while (_seen.Count > Lab.Number("LATE", 12))
         {
             _seen.Dequeue();
+        }
+        if (Lab.Has("HOLD"))
+        {
+            return;
         }
         if (Lab.Text("DUEL") == "1" && floor.LinkAt.Y < 222)
         {

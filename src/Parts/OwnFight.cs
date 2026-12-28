@@ -92,7 +92,7 @@ internal abstract class OwnFight : BossFight
         bool below = y - _high - 4 - tall - Game.Camera.Y < 56;   // (the hearts would hide it)
         var bubble = GeraldArt.Bubble(_words, below);
         // (on the screen: among the pictures in the world whatever stands lower would cover it)
-        Game.Graphics.DrawScreenInFront(bubble, Machine.KeepIn(x - bubble.Width / 2, bubble.Width) - Game.Camera.X + Machine.CameraShift(), (below ? y + 6 : y - _high - 4 - tall) - Game.Camera.Y);
+        Game.Graphics.DrawScreenInFront(bubble, Machine.KeepIn(x - bubble.Width / 2, bubble.Width) - Game.Camera.X + Machine.CameraShift(), below ? Math.Min(y + 6 - Game.Camera.Y, 182 - tall) : y - _high - 4 - tall - Game.Camera.Y);   // (not over his bar at the foot of the picture)
     }
 
     /// He or what he throws meets Link here (its middle): the engine's own touch, with a push.
