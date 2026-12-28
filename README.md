@@ -10,7 +10,9 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ## Install
 
-It needs a Triforge with API 14.27 or newer (newer than 1.0.8). In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-0.11.1.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+**Version 0.12.0 needs a Triforge with modding API 14.27.** That is [Triforge pull request 104](https://github.com/Lejiww/Triforge/pull/104), which is not in Triforge 1.0.8. Until a Triforge with it is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the tower is the same, and the launcher picks the right one for you.
+
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-0.12.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
