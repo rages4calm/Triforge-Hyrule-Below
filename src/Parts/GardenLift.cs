@@ -128,6 +128,7 @@ internal sealed partial class Garden
         {
             return;
         }
+        Tower.Part<LiftGuests>().Enter(from, to);
         Game.Sound.PlayEffect(SoundEffect.HeavyPush);
         Tower.Announce(s_polite[(rides - 1) % s_polite.Length]);
     }
@@ -137,17 +138,25 @@ internal sealed partial class Garden
     private void Cage(Journey ride, ActorPicture link)
     {
         string text = Display(Tower.FloorShown);
-        if (!_cages.TryGetValue(text, out var cage))
+        var guests = Tower.Part<LiftGuests>();
+        var guest = guests.Look(ride.Frame);
+        string key = guest == null ? text : text + ":" + guest.GetHashCode();
+        if (!_cages.TryGetValue(key, out var cage))
         {
             // plate, he himself, and the bars before him
             var all = new GardenArt.Pad(36, 66).Put(GardenArt.Arch(text, true), 0, 0).Put(GardenArt.Plate.Image(), 2, 33).Put(GardenArt.Arch(text, false), 0, 0);
+            if (guest != null)
+            {
+                all.Put(guest, 10 - guest.Width / 2, 50 - guest.Height);   // (two fit in, if nobody breathes)
+            }
             if (link != null)
             {
-                all.Put(link.Image, 10 + link.OffsetX, 27 + link.OffsetY);
+                all.Put(link.Image, (guest == null ? 10 : 18) + link.OffsetX, 27 + link.OffsetY);
             }
-            _cages[text] = cage = all.Box(1, 50, 34, 2, 0xff101828).Box(2, 50, 32, 1, 0xff48b8e8).Image();
+            _cages[key] = cage = all.Box(1, 50, 34, 2, 0xff101828).Box(2, 50, 32, 1, 0xff48b8e8).Image();
         }
         Tower.View.Things.Add(new(cage.GetPixels(), cage.Width, cage.Height, ride.LinkAt.X - 10, ride.LinkAt.Y - 27, -1, 1, 0, 0));
+        guests.Speak(ride, ride.LinkAt.X + 8, ride.LinkAt.Y - 27);
         if (Tower.Frame % 6 == 0 && ride.Part is > .1f and < .85f)
         {
             Game.Sound.PlayEffect(SoundEffect.DashStep);

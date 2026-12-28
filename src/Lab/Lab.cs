@@ -30,6 +30,7 @@ internal static class Lab
         Parts.All.Add(new TextTest());
         Parts.All.Add(new EdgeTest());
         Parts.All.Add(new GiftTests());
+        Parts.All.Add(new GagTests());
         Parts.All.Add(new GardenTest());
         Parts.All.Add(new LastTest());
         Parts.All.Add(new Mage());

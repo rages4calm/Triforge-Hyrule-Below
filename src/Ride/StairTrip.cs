@@ -67,6 +67,10 @@ internal sealed class StairTrip : Trip
             return false;
         }
         Machine.HideRoom();
+        if (_playing == 0)
+        {
+            LinkPicture.InPit(Frame, Tower.Part<Umbrella>().Holds(Frame));   // (he turns over; under an umbrella one stands)
+        }
         if (_playing == 1)
         {
             Machine.ShowSprites();   // (seen from the next frame on)
@@ -101,6 +105,7 @@ internal sealed class StairTrip : Trip
         float x = _linkX + (_landX + To.OffX - _linkX) * Scene.Smooth(_part);
         float y = _linkY + (_landY + To.OffY - _linkY) * Scene.Smooth(_part);
         float size = .35f + .65f * Scene.Smooth(_part * 1.15f);
+        Tower.Part<Umbrella>().Paint(scene, Frame, x - (scene.View.CamX - 128), y - (scene.View.CamY - 113), size);
         LinkPicture.Paint(scene, x - (scene.View.CamX - 128), y - (scene.View.CamY - 113), size);
     }
 
