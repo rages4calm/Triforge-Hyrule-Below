@@ -223,7 +223,7 @@ internal sealed class Scene
     private void See(bool only)
     {
         var shape = Game.Graphics.View.Current;
-        int more = InBetween.MayBe ? 48 : 16;
+        const int more = 48;
         View.From = only ? Math.Clamp(-shape.Sides - more - Left, 0, Width - 64) & ~7 : 0;
         View.To = only ? Math.Clamp(256 + shape.Sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
         View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + more - Top) : Height;
@@ -234,12 +234,6 @@ internal sealed class Scene
     public void Draw(bool lawn = false)
     {
         long start = Stopwatch.GetTimestamp();
-        InBetween.Clear();
-        bool still = InBetween.Works, between = still || InBetween.Shakes;
-        if (still)
-        {
-            InBetween.Begin();
-        }
         int from = View.From, wide = View.To - from;
         var part = _part.AsSpan(0, wide * Strip);
         var kind = _kind.AsSpan(0, wide * Strip);
@@ -251,16 +245,6 @@ internal sealed class Scene
                 _pixels.AsSpan(at, wide).CopyTo(part[(y * wide)..]);
                 View.Room.AsSpan(at, wide).CopyTo(kind[(y * wide)..]);
             }
-            if (!between)
-            {
-                for (int i = 0; i < part.Length; i++)
-                {
-                    if (kind[i] == 2)
-                    {
-                        part[i] = 0xff000000;   // (what shows through the game's own tiles is black)
-                    }
-                }
-            }
             var whole = new ModImage(wide, Strip, _part);   // (it keeps a copy of its own)
             int x = Left + from + _shift, top = Top + k * Strip;
             if (lawn)
@@ -268,18 +252,14 @@ internal sealed class Scene
                 Game.Graphics.DrawBackdropWorld(whole, 0, Game.Camera.X + x, Game.Camera.Y + top);
                 continue;
             }
-            Game.Graphics.DrawBackdrop(whole, 0, x, top);
-            if (still)
-            {
-                InBetween.Still(whole);
-            }
-            if (!between || kind.IndexOfAnyExcept((byte)0) < 0)
+            Game.Graphics.DrawBackdropStill(whole, 0, x, top);
+            if (kind.IndexOfAnyExcept((byte)0) < 0)
             {
                 continue;
             }
             for (int i = 0; i < part.Length; i++)
             {
-                part[i] = kind[i] == 0 ? 0 : kind[i] == 1 ? part[i] : 0xff000000;
+                part[i] = kind[i] == 0 ? 0 : kind[i] == 1 ? part[i] : 0xff000000;   // (what shows through the game's own tiles is black)
             }
             var own = new ModImage(wide, Strip, _part);
             Game.Graphics.DrawBackdropWorld(own, 0, Game.Camera.X + x, Game.Camera.Y + top);
@@ -313,13 +293,7 @@ internal sealed class Scene
                 }
             }
         }
-        var all = new ModImage(allWide, allHigh, cover);
-        var picture = all.Crop(wide, high, wide, high);
-        Game.Graphics.DrawScreenInFront(picture, x, y);
-        if (InBetween.Works)
-        {
-            InBetween.Window(picture, all, wide, high);
-        }
+        Game.Graphics.DrawWindowInFront(new ModImage(allWide, allHigh, cover), wide, high, wide, high, x, y);
     }
 
     /// Puts a picture into this frame's view, size times as large, its left upper corner at a place of the screen

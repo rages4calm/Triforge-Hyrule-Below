@@ -5,7 +5,7 @@ namespace HyruleBelow.Lab;
 
 /// HB_ALIKE=1: one number for each kind of picture the tower takes from the game (all hundred floors, what their tiles do, the
 /// burning lamp, every piece of the bosses), to compare two builds or two versions of Triforge. It also says which foes have no
-/// first picture (Bestiary.FirstPictures). HB_ALIKE=2: the pictures as raw files too (game data, never commit them).
+/// first picture (it is empty in their first moment). HB_ALIKE=2: the pictures as raw files too (game data, never commit them).
 internal sealed class Alike : Part
 {
     private static readonly SpriteId[] s_bosses = [SpriteId.Lanmolas, SpriteId.HelmasaurKing, SpriteId.Arrghus, SpriteId.Blind, SpriteId.Kholdstare, SpriteId.Vitreous];

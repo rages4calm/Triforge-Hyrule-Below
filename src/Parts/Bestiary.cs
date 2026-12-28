@@ -1,4 +1,3 @@
-using System.Reflection;
 using Triforge.Api;
 
 namespace HyruleBelow;
@@ -200,42 +199,6 @@ internal static class Bestiary
             // for the engine a hole is a wall for every foe; only one that is just being pushed and has both of these falls
             foe.FallsInPits = true;
             foe.IgnoresFloor = false;
-        }
-    }
-
-    // ---- pictures
-
-    // These kinds show nothing in their first moment (they wait under the floor or are still unseen), and just that first
-    // picture is what the engine takes a foe's own graphics from: without it they are drawn from whatever is loaded.
-    // Here: a moment (the game's sprite_ai_state) in which they do show themselves.
-    private static readonly (SpriteId Id, int Moment)[] s_hidden =
-    [
-        (SpriteId.Geldman, 2), (SpriteId.Leever, 1), (SpriteId.Blob, 1), (SpriteId.Wizzrobe, 1), (SpriteId.StalfosKnight, 1),
-    ];
-
-    private static bool s_pictures;
-
-    /// Before the first foe is put anywhere, between two frames (not in Load). Wanted from Triforge itself
-    /// (OwnGraphics.BankOf: any picture of the sprite instead of the first), then this can go.
-    public static void FirstPictures()
-    {
-        if (s_pictures)
-        {
-            return;
-        }
-        s_pictures = true;
-        var field = typeof(SpritePictures).GetField("_frames", BindingFlags.NonPublic | BindingFlags.Instance);
-        foreach (var (id, moment) in s_hidden)
-        {
-            var pictures = Game.Sprites[id].Pictures;
-            if (pictures.Frame(0) != null || pictures.Frame(2, 0, moment) is not { } shown)
-            {
-                continue;
-            }
-            if (field?.GetValue(pictures) is Dictionary<(int, int, int), SpriteFrame> frames)
-            {
-                frames[(0, 0, -1)] = shown;
-            }
         }
     }
 }

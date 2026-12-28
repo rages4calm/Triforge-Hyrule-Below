@@ -4,7 +4,7 @@ For everybody who writes a part of it. What the game shall be is in `DESIGN.md`;
 
 ```
 src/HyruleBelowMod.cs   the entry: nothing but Load
-src/Core/               Tower (the one shared object), Part, Parts (the list), Climb (what is saved), Rng, InBetween, Machine
+src/Core/               Tower (the one shared object), Part, Parts (the list), Climb (what is saved), Rng, Machine
 src/Floors/             Floor, FloorPlan, Builder; Storey(s) = the random building; StoreyDraw = its room and picture; Platform; Yard
 src/Ride/               Trip: StairTrip (the game's stairs and pits), Journey (our own long ways)
 src/View/               Scene (one eye for every height), TowerView, LandView: pure drawing, no game in it
@@ -12,7 +12,7 @@ src/Parts/              one file for each part of the game: this is where you wo
 src/Lab/                switches, robot, checks: only in the lab build
 ```
 
-Two places reach past the game's public API: `InBetween.cs` (what is far below stays still under motion smoothing) and `Bestiary.FirstPictures` (five foes whose first picture is empty). Where Triforge changes there, the climb goes on. Everything else uses `Triforge.Api` only (`Game.…`), of Triforge 1.0.7 or newer.
+The mod uses `Triforge.Api` only (`Game.…`) and reaches nowhere past it. It needs API 14.27.
 
 ## A part
 

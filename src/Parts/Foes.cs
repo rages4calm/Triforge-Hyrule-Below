@@ -65,7 +65,6 @@ internal sealed class Foes : Part
     public override void Ready(Floor floor)
     {
         Forget();
-        Bestiary.FirstPictures();
         foreach (var foe in floor.Record.Waiting)
         {
             _coming.Enqueue(new Coming { Kind = foe.Kind, X = foe.X, Y = foe.Y, Fallen = foe });

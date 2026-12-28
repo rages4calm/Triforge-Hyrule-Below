@@ -207,7 +207,6 @@ internal sealed class Tower
             token.Dispose();
         }
         _listening.Clear();
-        Try("the pictures between two frames", InBetween.End);
         Machine.ShowSprites();
         // (a climb that failed while it began may have neither of them)
         Try("the floors", () => Builder?.Clear());
@@ -249,26 +248,12 @@ internal sealed class Tower
         _listening.Add(on.Frame.Ended.Subscribe(_ => RoomNumbers.Keep()));
         _listening.Add(on.World.RoomDrawn.Subscribe(e => RoomDrawn((int)e.Room.Id)));
         _listening.Add(on.World.RoomReady.Subscribe(e => RoomReady((int)e.Room.Id)));
-        // (a lifted pot has no pictures of its own: the engine would give it those of the nearest foe, a bush where that one lives
-        // outdoors. It leaves alone whoever has a look at the moment it checks him)
-        _listening.Add(on.Sprites.Spawned.Subscribe(e => Pot(e.Sprite, null, s_pot), HandlerOrder.First));
-        _listening.Add(on.Sprites.Spawned.Subscribe(e => Pot(e.Sprite, s_pot, null), HandlerOrder.Last));
         _listening.Add(on.Sprites.Damaging.Subscribe(Hit));
         _listening.Add(on.Sprites.Died.Subscribe(e => Beaten(e.Sprite, false)));
         _listening.Add(on.Player.Damaging.Subscribe(Hurt));
         _listening.Add(on.Game.StateLoaded.Subscribe(_ => StateLoaded()));
         _listening.Add(on.Game.Reset.Subscribe(_ => End()));
         _listening.Add(on.Title.Shown.Subscribe(_ => End()));
-    }
-
-    private static readonly ILook s_pot = new Recolor(c => c);
-
-    private static void Pot(Sprite sprite, ILook from, ILook to)
-    {
-        if (sprite?.GameType == SpriteId.ThrownItem && sprite.Look == from)
-        {
-            sprite.Look = to;
-        }
     }
 
     private void ReadButtons(InputArgs input)
