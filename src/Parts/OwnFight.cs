@@ -78,6 +78,29 @@ internal abstract class OwnFight : BossFight
         Game.Sound.PlayEffect(SoundEffect.TextLetter);
     }
 
+    /// Not 0: when the hearts leave no room over his head he speaks at his left, so far from his middle, instead of
+    /// under his feet (for a boss Link stands in front of).
+    protected virtual int SpeaksAside => 0;
+
+    /// Over everything in the room, also over what stands in front of Link. x, y: the left upper corner, places of the world.
+    protected static void Over(Floor floor, ModImage picture, int x, int y) => Game.Graphics.DrawWorldStanding(picture, 0, x, y, floor.ToWorldY(800));
+
+    /// On the screen itself, at a place of the world: nothing in the world covers it.
+    private static void OnScreen(ModImage picture, int x, int y) => Game.Graphics.DrawScreenInFront(picture, x - Game.Camera.X, y - Game.Camera.Y);
+
+    /// The view leans from Link towards him, so that his head is not lost behind the hearts or over the picture's edge.
+    private (int X, int Y)? Look()
+    {
+        if (_floor is not { } floor || Tower.Now.Here != floor || Body == null || IsAtTheStairs(floor))
+        {
+            return null;
+        }
+        int x = Game.Link.X + 8, y = Game.Link.Y + 12;
+        return (x + Math.Clamp((floor.ToWorldX((int)X) - x) / 3, -40, 40), y + Math.Clamp((floor.ToWorldY((int)Y) - 56 - y) / 2, -72, 40));
+    }
+
+    private bool _looks;
+
     private string _words;
     private int _high, _saysFor;
 
@@ -90,9 +113,15 @@ internal abstract class OwnFight : BossFight
         }
         int x = floor.ToWorldX((int)X), y = floor.ToWorldY((int)(Y - Z)), tall = GeraldArt.Bubble(_words, false).Height;
         bool below = y - _high - 4 - tall - Game.Camera.Y < 56;   // (the hearts would hide it)
+        if (below && SpeaksAside > 0)
+        {
+            var aside = GeraldArt.Bubble(_words, false);
+            OnScreen(aside, Machine.KeepIn(x - SpeaksAside - aside.Width, aside.Width), Math.Max(y - _high + 20, Game.Camera.Y + 46));
+            return;
+        }
         var bubble = GeraldArt.Bubble(_words, below);
-        // (on the screen itself: in the world whatever stands lower would be drawn over his words)
-        Game.Graphics.DrawScreenInFront(bubble, Machine.KeepIn(x - bubble.Width / 2, bubble.Width) - Game.Camera.X, (below ? y + 6 : y - _high - 4 - tall) - Game.Camera.Y);
+        // (never over his bar at the foot of the picture)
+        OnScreen(bubble, Machine.KeepIn(x - bubble.Width / 2, bubble.Width), below ? Math.Min(y + 6, Game.Camera.Y + 182 - tall) : y - _high - 4 - tall);
     }
 
     /// He or what he throws meets Link here (its middle): the engine's own touch, with a push.
@@ -141,6 +170,11 @@ internal abstract class OwnFight : BossFight
         Body.SwordClinks = false;
         Body.Invincible = false;
         Begin(floor);
+        if (!Game.Camera.HasOwnFollow)   // (another mod's own camera stays as it is)
+        {
+            Game.Camera.FollowWith(Look, 3);
+            _looks = true;
+        }
         Body.Behavior = Behavior.From(_ => Turn(floor));
         Move(floor);
     }
@@ -148,6 +182,11 @@ internal abstract class OwnFight : BossFight
     public sealed override void End()
     {
         Leave();
+        if (_looks)
+        {
+            Game.Camera.FollowWith(null);
+            _looks = false;
+        }
         Game.Sprites[Id].HurtLike = Id;
         Motes.Clear();
         Shots.Clear();

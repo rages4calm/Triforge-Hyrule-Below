@@ -81,7 +81,7 @@ internal static class Machine
         return Math.Clamp(x, left, Math.Max(left, left + 248 + 2 * sides - width));
     }
 
-    /// How far the wide camera moves this frame's picture, as the engine works it out. (Add it to an x for DrawScreenInFront.)
+    /// How far the wide camera moves this frame's picture, as the engine works it out. (Add it to a fixed x for DrawScreenInFront; a place of the world needs none.)
     public static int CameraShift()
     {
         var view = Game.Graphics.View.Current;
