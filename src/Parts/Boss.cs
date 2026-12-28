@@ -9,7 +9,7 @@ namespace HyruleBelow;
 internal sealed class Boss : Part
 {
     // (one for every tenth floor; should one be missing, Moldorm stands in)
-    private static readonly BossFight[] s_fights = [new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight(), new ArrghusFight(), new BlindFight(), new KholdstareFight(), new VitreousFight()];
+    private static readonly BossFight[] s_fights = [new ReceptionFight(), new VacuumFight(), new HenFight(), new DiscoFight(), new AuditFight(), new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight(), new ArrghusFight(), new BlindFight(), new KholdstareFight(), new VitreousFight()];
 
     private const int Rim = 32;                                               // one square
     private const int Left = 96, Top = 208, Columns = 10, Rows = 8;           // the platform of a roof, in squares
@@ -39,7 +39,7 @@ internal sealed class Boss : Part
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
     public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - _floor.Record.Wounds / (float)_blows) : null;
 
-    private static BossFight Of(Floor floor) => floor.Kind != FloorKind.Boss ? null : Array.Find(s_fights, f => f.IsBuilt && f.Floors.Contains(floor.Number)) ?? s_fights[0];
+    private static BossFight Of(Floor floor) => floor.Kind != FloorKind.Boss ? null : Array.Find(s_fights, f => f.IsBuilt && f.Floors.Contains(floor.Number)) ?? s_fights.First(f => f is MoldormFight);
 
     public override void Begin(bool resumed) => Forget();
 
