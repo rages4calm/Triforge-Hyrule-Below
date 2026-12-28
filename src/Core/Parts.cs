@@ -7,8 +7,8 @@ internal static class Parts
 {
     public static readonly List<Part> All =
     [
-        new CheatsLock(), new Files(), new Opening(), new FirstEnding(), new LastMorning(), new Crumble(), new Star(), new Ferry(), new Slips(), new Wind(), new Belts(), new Ice(), new Riddles(), new Blocks(), new Goals(), new Foes(), new Loot(), new Levels(),
-        new Gifts(), new Captain(), new Boss(), new Prizes(), new Garden(), new Keepsakes(), new Captives(), new Gerald(), new Complaints(), new FloorJokes(), new Losing(), new Shadow(), new LastFight(), new Outside(), new Numbers(),
+        new CheatsLock(), new Files(), new Opening(), new FirstEnding(), new LastMorning(), new Crumble(), new Star(), new Ferry(), new Slips(), new Wind(), new Belts(), new Ice(), new Riddles(), new Blocks(), new Goals(), new Knock(), new OddOnes(), new Foes(), new Loot(), new Levels(),
+        new Gifts(), new Captain(), new Boss(), new Prizes(), new Garden(), new Keepsakes(), new Captives(), new Gerald(), new Reviews(), new Complaints(), new FloorJokes(), new Losing(), new Shadow(), new LastFight(), new Outside(), new Numbers(),
         new Umbrella(), new LiftGuests(), new Occupied(), new IdleChicken(), new Dizzy(), new SecretCode(),
         new Hud(), new HeroPage(), new Tunes(), new Voice(),
     ];
@@ -17,6 +17,11 @@ internal static class Parts
 
     /// How often a part has failed in this run (for the tests).
     public static int Failures { get; private set; }
+
+    private static readonly HashSet<(int Floor, string Part)> s_failed = new();
+
+    /// One of these parts has failed while he was on this floor; null: none.
+    public static string FailedOn(int floor, HashSet<string> parts) => s_failed.FirstOrDefault(f => f.Floor == floor && parts.Contains(f.Part)).Part;
 
     public static void Load()
     {
@@ -120,6 +125,10 @@ internal static class Parts
     public static void Failed(Part part, string hook, Exception e)
     {
         Failures++;
+        if (Tower.Now.Here is { } floor)
+        {
+            s_failed.Add((floor.Number, part.GetType().Name));
+        }
         if (s_told.Add(part.GetType().Name + "." + hook))
         {
             Tower.Say($"PART FAILED: {part.GetType().Name}.{hook}: {e}");

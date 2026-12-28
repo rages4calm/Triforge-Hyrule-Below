@@ -6,13 +6,13 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ![Falling past all 100 floors, from night into morning, down to the castle lawn](docs/fall.webp)
 
-> **Beta.** All 100 floors are built and can be played. The first player has climbed the whole tower and won. Version 0.10 adds a lot that is new from floor 51 on, and only a test robot has played that. If something is too hard, too easy or broken, please [open an issue](https://github.com/rages4calm/Triforge-Hyrule-Below/issues).
+If something is too hard, too easy or broken, please [open an issue](https://github.com/rages4calm/Triforge-Hyrule-Below/issues). The bug report of Triforge (with its recording) helps most.
 
 ## Install
 
-**Version 0.13.0 needs a Triforge with modding API 14.27.** That is [Triforge pull request 104](https://github.com/Lejiww/Triforge/pull/104), which is not in Triforge 1.0.8. Until a Triforge with it is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the tower is the same, and the launcher picks the right one for you.
+**Version 1.0.0 needs a Triforge with modding API 14.29 and [pull request 104](https://github.com/Lejiww/Triforge/pull/104).** Triforge 1.0.8 does not have them yet. Until one with both is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the launcher picks the right one for you.
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-0.13.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.0.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
@@ -28,7 +28,9 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **An RPG.** Damage numbers, life bars, levels, treasure, 21 things to find in the big chests, and one gift of three after every boss. A gift taken again gets stronger.
 - **Some of it stays for ever.** Free the four people in their cages and they help in every garden from then on. Blue treasures are yours again at the start of every later climb. The hero's page keeps your best height and time.
 - **Riddles, if you want them.** In the Puzzle climb every other floor is a riddle: catch a plate that has legs, conduct a chicken choir, find out which guard is lying, park a sleeping guard, pass a quiz about your own mistakes.
-- **The tower has staff.** Gerald sweeps up after you and keeps count of the pots. Thirty complaints about you hang on the walls.
+- **Nobody gets stuck.** Think as long as you like: the stairs never open behind your back. You get a hint, later a better one, and then you may knock, and Gerald lets you through without a prize. If a room is really broken, the stairs open at once and the mod writes down what went wrong.
+- **The tower has staff.** Gerald sweeps up after you and keeps count of the pots. Thirty complaints about you hang on the walls. After every captain and boss he reviews your fight, in writing.
+- **Not every foe is ordinary.** Look out for Big Doug, Tiny Tim and the Manager, who has three interns.
 - **Five ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift.
 - **Losing costs a fall and your purse,** not your level.
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
@@ -64,13 +66,15 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 ## Tested, and not yet
 
-**Tested on Windows with Triforge 1.0.5 and Living World:** the plans of 1000 floors, a robot with a real sword on every floor of one tower and on many of others, every boss from the first to the last blow, and the start, the fall, several floors and all the bosses' looks in the real game.
+**By players:** one has climbed all 100 floors and won (version 0.9.3), and others have played up to 0.12.
 
-**Not yet:** the new floors, finds and ways to play by a person, how hard they feel, the sound, a controller, slower PCs, the Steam Deck, and Linux. It is for one player.
+**By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow, and all twelve kinds of riddles in every difficulty.
+
+**Not yet:** the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
 
 ## Build it yourself
 
-You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.27 or newer (newer than 1.0.8) installed with your own copy of the game added.
+You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.29 or newer (newer than 1.0.8) installed with your own copy of the game added.
 
 ```
 dotnet publish -p:PublishProfile=Triforge

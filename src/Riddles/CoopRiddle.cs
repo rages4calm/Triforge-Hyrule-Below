@@ -17,6 +17,7 @@ internal sealed class CoopRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "The chicken is out. Please bring her in. Do not run. Do not wave. Do not breathe." : Hard == 1 ? "Two chickens are out. They have a plan." : "Everybody is out. Nobody left the gate open. Nobody.";
     public override string Help => "They walk away from you. Get behind them, seen from the coop.";
+    public override string More => "Go all the way round until the chicken stands between you and the coop. Then walk slowly towards it.";
     public override string Bravo => Hard == 0 ? "Please close the gate. Thank you. No, the other way." : null;
 
     public override void Start()

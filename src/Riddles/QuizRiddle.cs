@@ -35,6 +35,7 @@ internal sealed class QuizRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "A short quiz. Stand on your answer." : Floor.Number == 99 ? "The last quiz. It is about you." : "Quiz time. We have been taking notes.";
     public override string Help => "Stand still on an answer until it is counted. A wrong one only costs you your pride.";
+    public override string More => "You may guess. There are only three answers, and nobody minds.";
     public override string Bravo => Slips == 0 ? "All correct. Were you up here before?" : "Passed. Barely counts as well.";
 
     public override void Start()

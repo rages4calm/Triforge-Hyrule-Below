@@ -11,6 +11,7 @@ internal sealed class LightsRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "Bedtime. Step on somebody and he goes to sleep. His neighbours are light sleepers." : Hard == 1 ? "Bedtime again. There are more of them." : "Nobody up here sleeps. Please do something.";
     public override string Help => "A step turns a slab and the four beside it. The order does not matter, and twice is like never.";
+    public override string More => Enumerable.Range(0, _n * _n).Where(k => _press[k]).Select(k => $"Step on row {k / _n + 1}, number {k % _n + 1} from the left. That one helps.").FirstOrDefault() ?? Help;
     public override string Bravo => Hard == 0 ? "All asleep. Now quietly..." : null;
 
     public override void Start()

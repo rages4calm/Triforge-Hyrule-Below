@@ -68,6 +68,7 @@ internal static class FoePlan
                 plan.Add(new PlannedFoe { Kind = (int)kind.Id, X = at.X * 8, Y = at.Y * 8, Elite = elite });
             }
         }
+        OddOnes.Choose(plan, storey, floor, seed);
         return plan;
     }
 

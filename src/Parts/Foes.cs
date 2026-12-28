@@ -7,10 +7,10 @@ namespace HyruleBelow;
 internal sealed class Foes : Part
 {
     /// One that stands here: its number in the plan, or the note of one who fell down here.
-    private sealed class Living { public Sprite Body; public int Index = -1; public WaitingFoe Fallen; public bool Elite; public int Over, Rest, Walled; }
+    private sealed class Living { public Sprite Body; public int Index = -1; public WaitingFoe Fallen; public bool Elite, Greeted; public int Over, Rest, Walled, Odd, Shaken, Aloft; }
 
     /// One that has not come yet: more than MostAtOnce would crowd the engine's sixteen places.
-    private sealed class Coming { public int Kind, X, Y, Index = -1; public WaitingFoe Fallen; public bool Elite; }
+    private sealed class Coming { public int Kind, X, Y, Index = -1; public WaitingFoe Fallen; public bool Elite; public int Odd; }
 
     // on their way down
     private sealed class Falling { public int Floor; public float X, Y, Deep, Speed; public uint[] Px; public int Width, Height; }
@@ -20,6 +20,7 @@ internal sealed class Foes : Part
 
     private readonly List<Living> _living = new();
     private readonly Queue<Coming> _coming = new();
+    private readonly Queue<Coming> _interns = new();
     private readonly List<Falling> _falling = new();
     private readonly SpriteFrame[] _looks = new SpriteFrame[16];   // by slot: how he looked while he still stood
     private readonly Dice _dice = new();
@@ -48,6 +49,7 @@ internal sealed class Foes : Part
     {
         _living.Clear();
         _coming.Clear();
+        _interns.Clear();
         _alone = 0;
         Array.Clear(_looks);
     }
@@ -74,7 +76,7 @@ internal sealed class Foes : Part
             var foe = floor.Plan.Foes[i];
             if ((floor.Record.Beaten >> i & 1) == 0)
             {
-                _coming.Enqueue(new Coming { Kind = foe.Kind, X = foe.X, Y = foe.Y, Index = i, Elite = foe.Elite });
+                _coming.Enqueue(new Coming { Kind = foe.Kind, X = foe.X, Y = foe.Y, Index = i, Elite = foe.Elite, Odd = foe.Odd });
             }
         }
         while (_coming.Count > 0 && _living.Count < MostAtOnce)
@@ -86,14 +88,14 @@ internal sealed class Foes : Part
     private void Put(Floor floor, Coming foe)
     {
         var kind = Bestiary.Of(foe.Kind);
-        var living = new Living { Index = foe.Index, Fallen = foe.Fallen, Elite = foe.Elite };
+        var living = new Living { Index = foe.Index, Fallen = foe.Fallen, Elite = foe.Elite, Odd = foe.Odd };
         living.Body = Game.Sprites[(SpriteId)foe.Kind].Spawn(floor.ToWorldX(foe.X), floor.ToWorldY(foe.Y), body =>
         {
             living.Body = body;
             Bestiary.Prepare(body);
             if (kind is { Blows: > 0 })
             {
-                Blows.Give(body, kind.Blows * (foe.Elite ? 2 : 1), floor.Number);
+                Blows.Give(body, foe.Odd == OddOnes.Intern ? 1 : kind.Blows * (foe.Elite ? 2 : 1), floor.Number, OddOnes.Of(foe.Odd)?.Life ?? 1);
             }
         });
         if (living.Body == null)
@@ -101,8 +103,17 @@ internal sealed class Foes : Part
             Tower.Say($"floor {floor.Number}: no place for {kind?.Name ?? foe.Kind.ToString("X2")}");
             return;
         }
+        OddOnes.Give(living.Body, foe.Odd);
+        if (foe.Odd == OddOnes.Intern)
+        {
+            var box = living.Body.HitBox;
+            Tower.Say($"floor {floor.Number}: an intern comes, at {living.Body.X}, {living.Body.Y}, body {box.X}, {box.Y}, {box.Width}x{box.Height}");
+        }
         _living.Add(living);
     }
+
+    /// The odd one of this floor, for the tests.
+    public Sprite OddOne => _living.Find(l => l.Odd > 0)?.Body;
 
     /// Everybody who can be beaten is beaten (what opens the stairs of such a floor).
     public bool AllBeaten(Floor floor)
@@ -120,6 +131,8 @@ internal sealed class Foes : Part
     /// The strong one of a floor: twice the life, a heavy hand, three times the experience.
     public bool IsElite(Sprite foe) => foe != null && _living.Exists(l => l.Elite && l.Body == foe);
 
+    private bool IsOdd(Sprite foe) => _living.Exists(l => l.Odd is > 0 and not OddOnes.Intern && l.Body == foe);
+
     /// One of this floor's own foes. (The game also calls an arrow, a soldier's bomb or a split-off piece a foe that dies.)
     public bool IsOurs(Sprite foe) => foe != null && _living.Exists(l => l.Body == foe);
 
@@ -134,7 +147,7 @@ internal sealed class Foes : Part
         {
             return 60;
         }
-        return IsOurs(foe) ? (Bestiary.Of(foe.GameType)?.Experience ?? 1) * (IsElite(foe) ? 3 : 1) : 0;
+        return IsOurs(foe) ? (Bestiary.Of(foe.GameType)?.Experience ?? 1) * (IsElite(foe) ? 3 : IsOdd(foe) ? 2 : 1) : 0;
     }
 
     // ---- every frame
@@ -152,6 +165,15 @@ internal sealed class Foes : Part
             OverAHole(floor, foe);
             Restless(floor, foe);
             InAWall(floor, foe);
+            if (foe.Odd > 0 && !foe.Greeted && Math.Abs(foe.Body.X - Game.Link.X) < 100 && Math.Abs(foe.Body.Y - Game.Link.Y) < 80)
+            {
+                foe.Greeted = true;
+                Tower.Part<OddOnes>().Greets(foe.Body, OddOnes.Of(foe.Odd), floor);
+            }
+        }
+        while (_interns.Count > 0)
+        {
+            Put(floor, _interns.Dequeue());
         }
         Hidden(floor);
         if (_coming.Count > 0 && _living.Count < MostAtOnce - 2)
@@ -179,6 +201,16 @@ internal sealed class Foes : Part
     private static void OverAHole(Floor floor, Living foe)
     {
         var body = foe.Body;
+        if (foe.Odd == OddOnes.Pilot && body.State == SpriteState.Active && IsOpen(floor, body.X - floor.ToWorldX(0) + 8, body.Y - floor.ToWorldY(0) + 10))
+        {
+            if (++foe.Aloft > 240)   // (out of reach the stairs might wait for him for ever: he is out of fuel)
+            {
+                body.Traits.Clear();
+                body.Z = 0;
+                Drop(body);
+            }
+            return;
+        }
         if (body.Slot > 15 || body.State is not (SpriteState.Active or SpriteState.Stunned) || Bestiary.Of(body.GameType) is not { CanFall: true })
         {
             return;
@@ -335,11 +367,16 @@ internal sealed class Foes : Part
             return;
         }
         Blows.Land(foe, blow, Tower.Here.Number, Blows.AttackOf(Tower.Climb.Level, Game.Memory.link_sword_type), _dice.Next(100));
+        if (!blow.Cancel && _living.Find(l => l.Body == foe) is { Odd: OddOnes.Purse, Shaken: < 8 } purse)
+        {
+            purse.Shaken++;
+            Tower.Part<Loot>().Coins(foe.X, foe.Y, 2);
+        }
     }
 
     public override void Hurt(DamageArgs blow)
     {
-        if (blow.Amount > 0)
+        if (blow.Amount > 0 && blow.Status == null)   // (an effect that hurts for a while has its own small measure)
         {
             blow.Amount = Blows.AgainstLink(Tower.Here.Number, Blows.IsHeavy(blow.Attacker, IsElite(blow.Attacker)));
         }
@@ -404,10 +441,35 @@ internal sealed class Foes : Part
             {
                 floor.Record.Waiting.Remove(living.Fallen);
             }
+            if (OddOnes.Of(living.Odd) is { } odd && living.Odd != OddOnes.Intern)
+            {
+                Goodbye(foe, odd, floor, pushed);
+            }
         }
         if (pushed && living != null)
         {
             Land(foe, floor);
+        }
+    }
+
+    private void Goodbye(Sprite foe, OddOnes.Odd odd, Floor floor, bool pushed)
+    {
+        Tower.Part<OddOnes>().SaysGoodbye(foe, odd, floor);
+        Tower.Say($"floor {floor.Number}: {odd.Title} is beaten");
+        if (pushed)
+        {
+            return;
+        }
+        if (odd.Id != OddOnes.Manager)
+        {
+            Tower.Part<Loot>().Coins(foe.X, foe.Y, 4);
+            return;
+        }
+        // he has people for that
+        for (int k = -1; k <= 1; k++)
+        {
+            var (x, y) = floor.NearestStand(foe.X - floor.ToWorldX(0) + k * 24, foe.Y - floor.ToWorldY(0) - 8);
+            _interns.Enqueue(new Coming { Kind = (int)foe.GameType, X = x, Y = y, Odd = OddOnes.Intern });
         }
     }
 
@@ -470,6 +532,10 @@ internal sealed class Foes : Part
         {
             foreach (var foe in _living)
             {
+                if (foe.Odd > 0 && foe.Body is { Exists: true, IsAlive: true } odd)
+                {
+                    Tower.Part<OddOnes>().Tag(odd, OddOnes.Of(foe.Odd));
+                }
                 if (foe.Elite && foe.Body is { Exists: true, IsAlive: true } body)
                 {
                     Game.Graphics.DrawWorldInFront(Crown(), 0, body.X + 4, body.Y - body.Z - 9, 3);

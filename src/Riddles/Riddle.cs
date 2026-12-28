@@ -21,6 +21,9 @@ internal abstract class Riddle
     public abstract string Hello { get; }
     public abstract string Help { get; }
 
+    /// The better hint, for who has tried for three minutes: it may give away a piece of the answer.
+    public abstract string More { get; }
+
     /// Before the first frame of a visit.
     public virtual void Start()
     {

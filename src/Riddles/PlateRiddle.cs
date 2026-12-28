@@ -23,6 +23,7 @@ internal sealed class PlateRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "One plate. Just step on it. What could go wrong." : Hard == 1 ? "The plate again. It has been training." : "They have organised.";
     public override string Help => "It runs, but it is not fit. Keep after it until it puffs.";
+    public override string More => "It always runs straight away from you. Drive it into a corner. When it puffs, step on it.";
     public override string Bravo => Hard == 0 ? "We are sorry. The new plates are a bit shy." : null;
 
     public override void Start()

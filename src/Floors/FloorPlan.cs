@@ -49,6 +49,9 @@ internal sealed class PlannedFoe
     public int X;
     public int Y;
     public bool Elite;
+
+    /// Not like the others (OddOnes); 0: like them.
+    public int Odd;
 }
 
 /// Something to find: what (the part that puts it here decides the words) and where, in room pixels.

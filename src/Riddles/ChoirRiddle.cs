@@ -17,6 +17,7 @@ internal sealed class ChoirRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "Choir practice. Listen first. Then the plates." : Hard == 1 ? "The choir has learned a longer song. We are sorry." : "The choir. Tonight: everything they know.";
     public override string Help => "Wait until they have finished. Then step on the plates in the same order.";
+    public override string More => "The colours are the tune. Say them aloud while the chickens sing: red, blue, red... Then walk it.";
     public override string Bravo => Hard == 0 ? "The choir thanks you. They only know the one song." : null;
 
     public override void Start()

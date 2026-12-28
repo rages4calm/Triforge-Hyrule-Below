@@ -17,6 +17,7 @@ internal sealed class BedRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "The night guard is asleep. In a bed with wheels. Please park him on his mat." : Hard == 1 ? "He is asleep again. The wheels were a mistake." : "Same guard. More furniture.";
     public override string Help => "The bed rolls until something stops it. Lean against it for a moment.";
+    public override string More => "Look where the bed would stop: at a crate or at the edge. Then push it so that it stops in line with the way out.";
     public override string Bravo => Hard == 0 ? "He never noticed. Neither did his boss." : null;
 
     public override void Start()

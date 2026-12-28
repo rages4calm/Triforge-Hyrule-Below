@@ -7,6 +7,8 @@ namespace HyruleBelow.Lab;
 /// HB_PUT=frame:x:y,...: Link stands there (the visit goes on). HB_ORB=frame,...: the first orb is struck, wherever he is (frame:1: with every
 /// foe set on a row that rises);
 /// HB_ORBTELL=n: every n frames who is in a block that is up.
+/// HB_HINT1=s, HB_HINT2=s: seconds until the hints. HB_KNOCK=0..2: once he may, Link knocks and gives this answer. HB_STRAY=frame: a foe is put
+/// out of reach. HB_FAIL=frame: the part Goals fails.
 /// HB_PATIENCE=n: after so many frames the stairs open by themselves. HB_GOALALL=1: all goals of the tower, checked.
 internal sealed class GoalSwitches : Part
 {
@@ -14,7 +16,10 @@ internal sealed class GoalSwitches : Part
     {
         var goals = Parts.All.OfType<Goals>().First();
         goals.Riddle = Lab.Number("RIDDLE", 0);
+        OddOnes.KeepsBody = !Lab.Has("NOBODY");   // (HB_NOBODY=1: does Triforge itself get a resized hit box right?)
         goals.Patience = Lab.Number("PATIENCE", goals.Patience);
+        Parts.All.OfType<Knock>().First().FirstHint = Lab.Number("HINT1", 90);
+        Parts.All.OfType<Knock>().First().SecondHint = Lab.Number("HINT2", 180);
         goals.All = Enum.TryParse(Lab.Text("GOAL"), out Goal goal) ? goal : null;
     }
 
@@ -26,11 +31,37 @@ internal sealed class GoalSwitches : Part
         }
     }
 
+    private int _knocks, _stray = -1;
     private readonly HashSet<int> _told = new();
 
     public override void Frame(Floor floor)
     {
         Pots(floor);
+        if (Lab.Has("KNOCK") && Knock.IsOffered(floor) && Tower.Part<Goals>().IsShut(floor))
+        {
+            if (++_knocks == 1)
+            {
+                (Game.Link.X, Game.Link.Y) = (floor.ToWorldX(floor.Storey.Up.X * 8 + 8), floor.ToWorldY(92));
+            }
+            int t = _knocks - 40, n = Lab.Number("KNOCK", 0);
+            Robot.Keys = t is >= 0 and < 4 || t is >= 160 and < 164 ? (int)Buttons.A : t >= 40 && t < 40 + n * 20 && t % 20 < 4 ? (int)Buttons.Down : 0;
+        }
+        if (Tower.Frame >= Lab.Number("STRAY", int.MaxValue) && Tower.Part<Goals>().Wanted().FirstOrDefault() is { } lost)
+        {
+            var reach = LootPlaces.Reach(floor.Storey);
+            // the wall tile that is farthest from every place he can get to
+            int Far(int t) => Enumerable.Range(0, 4096).Where(q => reach[q]).Min(q => Math.Max(Math.Abs((q & 63) - (t & 63)), Math.Abs((q >> 6) - (t >> 6))));
+            _stray = _stray >= 0 ? _stray : Enumerable.Range(0, 4096).Where(t => floor.Storey.At(t & 63, t >> 6) is Storey.Wall).MaxBy(Far);
+            if (Tower.Frame % 600 == 0)
+            {
+                Tower.Say($"STRAY {lost.Name} in the wall at ({_stray & 63}, {_stray >> 6}), {Far(_stray)} tiles away");
+            }
+            (lost.X, lost.Y) = (floor.ToWorldX((_stray & 63) * 8), floor.ToWorldY((_stray >> 6) * 8));
+        }
+        if (Tower.Frame == Lab.Number("FAIL", -1))
+        {
+            Parts.Failed(Tower.Part<Goals>(), "Test", new Exception("made by HB_FAIL"));
+        }
         foreach (var put in Lab.List("PUT"))
         {
             if (put[0] == Tower.Frame)

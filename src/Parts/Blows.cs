@@ -80,7 +80,7 @@ internal static class Blows
     public static event Action<Sprite, int, bool> Landed;
 
     /// Gives a foe its life: so many cuts for a hero as strong as this floor expects, one less for him at the block's end.
-    public static void Give(Sprite foe, int blows, int floor)
+    public static void Give(Sprite foe, int blows, int floor, float times = 1)
     {
         float cuts = blows switch
         {
@@ -90,7 +90,7 @@ internal static class Blows
             4 => 3.5f,
             _ => blows - 0.4f,
         };
-        float life = cuts * Expected(floor) * Extra(floor) * (Modes.IsHard ? 1.3f : 1);
+        float life = cuts * Expected(floor) * Extra(floor) * (Modes.IsHard ? 1.3f : 1) * times;
         foe.Properties.Set(s_life, life);
         foe.Properties.Set(s_full, life);
         foe.Health = Alive;

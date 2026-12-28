@@ -294,6 +294,10 @@ internal sealed class Duel : Part
         var (lx, ly) = floor.LinkAt;
         lx += 8;
         ly += 16;
+        if (Lab.Has("ODDTELL") && Tower.Frame % 20 == 0 && Tower.Part<Foes>().OddOne is { } odd)
+        {
+            Tower.Say($"ODD {Tower.Frame}: him ({lx}, {ly}) {Game.Link.Facing}, wants ({fx}, {fy}), odd ({odd.X - floor.ToWorldX(0)}, {odd.Y - floor.ToWorldY(0)}) box {odd.HitBox.X - floor.ToWorldX(0)},{odd.HitBox.Y - floor.ToWorldY(0)} {odd.HitBox.Width}x{odd.HitBox.Height}, {odd.State}, left {Blows.Left(odd)}, cuts {_cuts}");
+        }
         int dx = fx - lx, dy = fy - ly;
         bool side = Math.Abs(dx) > Math.Abs(dy);
         int far = side ? Math.Abs(dx) : Math.Abs(dy), off = side ? dy : dx, face = side ? dx > 0 ? Right : Left : dy > 0 ? Down : Up;

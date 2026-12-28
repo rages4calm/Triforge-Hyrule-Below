@@ -15,6 +15,7 @@ internal sealed class LiarsRiddle : Riddle
 
     public override string Hello => _honest == 1 ? "One of these three has the key. Only one of them tells the truth." : "One of these three has the key. Two of them tell the truth.";
     public override string Help => "Walk up to each guard and read. Then ask yourself who can be right.";
+    public override string More => $"I should not say this. It is not {s_names[Enumerable.Range(0, 3).First(k => k != _key)]}.";
     public override string Bravo => Slips == 0 ? "They have never been so embarrassed." : null;
 
     public override void Start()

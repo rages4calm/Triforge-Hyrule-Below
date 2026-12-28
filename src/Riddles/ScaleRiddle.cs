@@ -11,6 +11,7 @@ internal sealed class ScaleRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "Weigh out the right number of chickens. Please don't ask why." : Hard == 1 ? "The chickens are back. They have eaten." : "Chickens again. Now with a fox.";
     public override string Help => "Every slab has a number. Together they must make the number on the scale. Step again to take one back.";
+    public override string More => Enumerable.Range(0, _worth.Length).Where(k => (_answer >> k & 1) != 0 && !_on[k]).Select(k => $"One of the right slabs is the {_worth[k]}. You did not hear that from me.").FirstOrDefault() ?? "You stand on enough slabs. One of them is too much.";
     public override string Bravo => Hard == 0 ? "Exactly right. The chickens will be billed." : null;
 
     private int Columns => _worth.Length switch { <= 6 => 3, _ => 4 };

@@ -16,6 +16,7 @@ internal sealed class WatchRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "Behind the guard is a plate. Past the yellow line nobody moves while he looks. He is new." : Hard == 1 ? "The guard has had training. One day of it." : "The guard drinks coffee now.";
     public override string Help => "When he turns to you: stand still. Be furniture.";
+    public override string More => "Walk only while he looks away. Stop early. Two steps, stop, two steps.";
     public override string Bravo => Hard == 0 ? "He will say it was the wind." : null;
 
     private const float GuardX = 256, GuardY = 272;

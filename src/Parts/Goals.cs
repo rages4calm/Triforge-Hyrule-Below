@@ -14,11 +14,8 @@ internal sealed class Goals : Part
     public int Riddle;
     public Goal? All;
 
-    /// After so many frames on a floor its stairs open by themselves.
-    public int Patience = 4 * 60 * 60;
-
-    /// After so many he is told that waiting helps.
-    private const int Hint = 90 * 60;
+    /// For the tests: after so many frames of a visit the stairs open. (For a player they never do: Knock.)
+    public int Patience = int.MaxValue;
 
     private readonly ConditionalWeakTable<Floor, GoalSetup> _setups = new();
     private readonly List<(int X, int Y, ActorPicture Look)> _trail = new();
@@ -228,23 +225,52 @@ internal sealed class Goals : Part
                 Work(floor, setup);
             }
         }
-        if (!_open && floor.Plan.Goal is not (Goal.Captain or Goal.Boss) && floor.Storey.HasUp)
+        if (_here >= Patience && IsShut(floor))
         {
-            var notes = floor.Record.Notes;
-            if (_here % 60 == 0)
-            {
-                notes["goals.time"] = notes.GetValueOrDefault("goals.time") + 60;
-                if (notes["goals.time"] == Hint)
-                {
-                    Tower.Announce(Tower.Part<Riddles>().Of(floor)?.Help ?? "Good things come to those who wait.");
-                }
-            }
-            if (notes.GetValueOrDefault("goals.time") >= Patience)
-            {
-                Tower.Announce("Four minutes. We have opened the stairs. Nobody needs to know.");
-                Open(floor);
-            }
+            Open(floor);   // (a robot has had enough)
         }
+    }
+
+    // ---- for Knock: he is stuck, or something is broken
+
+    public bool IsShut(Floor floor) => !_open && floor.Plan.Goal != Goal.Open && floor.Storey.HasUp;
+
+    public void OpenFor(Floor floor)
+    {
+        if (!_open)
+        {
+            Open(floor);
+        }
+    }
+
+    /// The foes he still has to beat here.
+    public IEnumerable<Sprite> Wanted() => Alive();
+
+    /// A hint for a floor without a riddle of the new kind, and a better one.
+    public string Help(Floor floor) => floor.Plan.Goal switch
+    {
+        Goal.Foes => "Somebody is still here. They don't leave by themselves.",
+        Goal.Key => "There is a key on this floor. Keys like company.",
+        Goal.Trick => "The sign beside the stairs counts what is still missing.",
+        _ => "Look at the sign beside the stairs. It knows what they want.",
+    };
+
+    public string More(Floor floor)
+    {
+        var setup = SetupOf(floor);
+        return floor.Plan.Goal switch
+        {
+            Goal.Foes => "Walk along all the walls once. The last one always stands in the corner you skipped.",
+            Goal.Key when floor.Record.Notes.ContainsKey("goals.key") => "You have the key already. Take it to the stairs.",
+            Goal.Key => setup?.Carried == true ? "Somebody walks around with the key over his head. Take it from him." : "The key lies on the floor. Walk through every room once.",
+            Goal.Lamps when setup?.Fire == true => "Touch the burning lamp: now you carry fire. Take it straight to the next one. No detours.",
+            Goal.Lamps when setup?.Order != null => "Look down through a hole. The lights blink one by one, then they pause. Strike the lamps in that order.",
+            Goal.Lamps => "A lamp burns for twenty seconds. Begin with the one that is farthest from the others.",
+            Goal.Switch when setup?.Echo == true => "Stand on one plate for a moment, then walk to the other. Five seconds later your echo stands on the first.",
+            Goal.Switch when setup?.Below == true => "Push the block into the hole right above the plate.",
+            Goal.Switch => "Push the block onto one plate. Then stand on the other one yourself.",
+            _ => "Do what the floor does best, and watch the sign beside the stairs. Every step counts there.",
+        };
     }
 
     /// The stairs up open, with the game's own door sound.

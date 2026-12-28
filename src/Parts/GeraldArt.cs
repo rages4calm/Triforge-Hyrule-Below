@@ -153,6 +153,43 @@ internal static class GeraldArt
         return pad.Put(name, w - 14 - name.Width, h - 22).Image();
     });
 
+    /// He asks something: the answers one below the other, a red mark at the chosen one.
+    public static ModImage Asks(string who, string what, IReadOnlyList<string> answers, int at) => Kept("asks" + at + what, () =>
+    {
+        const int w = 176;
+        int h = 46 + answers.Count * 16;
+        var pad = new GardenArt.Pad(w, h).Box(1, 0, w - 2, h, s_line).Box(0, 1, w, h - 2, s_line).Box(1, 1, w - 2, h - 2, s_edge).Box(2, 2, w - 4, h - 4, s_paper);
+        pad.Put(Ink(who, C(88, 64, 136)), 12, 5).Put(Ink(what), 12, 20).Box(12, 36, w - 24, 1, s_edge);
+        for (int k = 0; k < answers.Count; k++)
+        {
+            int y = 40 + k * 16;
+            if (k == at)
+            {
+                pad.Box(12, y + 5, 2, 7, s_red).Box(14, y + 6, 2, 5, s_red).Box(16, y + 7, 2, 3, s_red);
+            }
+            pad.Put(Ink(answers[k], k == at ? s_red : s_ink), 24, y);
+        }
+        return pad.Image();
+    });
+
+    /// What he thinks of a fight: the grade is a red stamp.
+    public static ModImage Review(string grade, string facts, string text, string foot)
+    {
+        var rows = Rows(text, 132);
+        const int w = 152;
+        int h = 60 + rows.Count * 13;
+        var pad = new GardenArt.Pad(w, h).Box(1, 0, w - 2, h, s_line).Box(0, 1, w, h - 2, s_line).Box(1, 1, w - 2, h - 2, s_edge).Box(2, 2, w - 4, h - 4, s_paper);
+        pad.Put(Ink("Your fight", s_red), 9, 5).Put(Ink(facts), 9, 21).Box(9, 36, w - 18, 1, s_edge);
+        var stamp = Ink(grade, s_red);
+        pad.Box(w - 29, 5, 20, 19, s_red).Box(w - 27, 7, 16, 15, s_paper).Put(stamp, w - 19 - stamp.Width / 2, 7);
+        for (int k = 0; k < rows.Count; k++)
+        {
+            pad.Put(Ink(rows[k]), 9, 38 + k * 13);
+        }
+        var name = Ink("-Gerald", C(88, 64, 136));
+        return pad.Put(Ink(foot, C(40, 120, 56)), 9, h - 19).Put(name, w - 10 - name.Width, h - 19).Image();
+    }
+
     // the game's letters without their dark edge, as if they were written
     private static ModImage Ink(string text) => Ink(text, s_ink);
 

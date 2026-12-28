@@ -13,6 +13,7 @@ internal sealed class FollowRiddle : Riddle
 
     public override string Hello => Hard == 0 ? "Some of these slabs squeak. The chicken knows which." : Hard == 1 ? "The chicken has a new way. She found it herself." : "She is in a hurry today.";
     public override string Help => "Stand beside the slabs and watch where she walks. Then take the same ones, from the top.";
+    public override string More => "Remember only left, middle or right for each row. Walk off the slabs and she shows it again.";
     public override string Bravo => Hard == 0 ? "She says you walk like a cow. But a quiet one." : null;
 
     private float OriginX => 256 - _wide * Cell / 2;

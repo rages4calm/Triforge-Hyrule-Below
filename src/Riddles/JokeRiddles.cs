@@ -7,6 +7,7 @@ internal sealed class EasyRiddle : Riddle
 {
     public override string Hello => "This riddle has defeated kings. Take all the time you need.";
     public override string Help => "The plate. The one with the arrows. All of the arrows.";
+    public override string More => "Walk to the plate. Stand on it. I believe in you.";
     public override string Bravo => "INCREDIBLE. We will name this floor after you.";
     public override int Extra => 30;
 
@@ -84,6 +85,7 @@ internal sealed class DoNotRiddle : Riddle
 
     public override string Hello => "Please do not step on the plate.";
     public override string Help => "You could also just not do it. Nobody has ever tried.";
+    public override string More => "Just stay off the plate for a while. Or step on it. Everybody does.";
     public override string Bravo => _steps == 0 ? "You really didn't. Nobody has ever not. Here, take more money." : null;
     public override int Extra => _steps == 0 ? 70 : 0;
 
