@@ -37,7 +37,7 @@ internal sealed class GoalSwitches : Part
     public override void Frame(Floor floor)
     {
         Pots(floor);
-        if (Lab.Has("KNOCK") && Knock.IsOffered(floor) && Tower.Part<Goals>().IsShut(floor))
+        if (Lab.Has("KNOCK") && Tower.Frame > 90 && (Knock.IsOffered(floor) || Tower.Part<PerkCards>().PassesFor(floor) > 0) && Tower.Part<Goals>().IsShut(floor))
         {
             if (++_knocks == 1)
             {

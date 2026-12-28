@@ -154,7 +154,7 @@ internal static class GeraldArt
     });
 
     /// He asks something: the answers one below the other, a red mark at the chosen one.
-    public static ModImage Asks(string who, string what, IReadOnlyList<string> answers, int at) => Kept("asks" + at + what, () =>
+    public static ModImage Asks(string who, string what, IReadOnlyList<string> answers, int at) => Kept("asks" + at + what + answers[1], () =>
     {
         const int w = 176;
         int h = 46 + answers.Count * 16;

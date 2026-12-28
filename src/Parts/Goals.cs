@@ -239,6 +239,7 @@ internal sealed class Goals : Part
     {
         if (!_open)
         {
+            _given = true;
             Open(floor);
         }
     }
@@ -274,8 +275,15 @@ internal sealed class Goals : Part
     }
 
     /// The stairs up open, with the game's own door sound.
+    private bool _given;   // (Knock opens, not he)
+
     private void Open(Floor floor)
     {
+        if (!_given && floor.Plan.Goal is Goal.Lamps or Goal.Switch or Goal.Trick)
+        {
+            Tower.Part<PerkCards>().Solved();
+        }
+        _given = false;
         _open = true;
         _gateUp = 0;
         floor.Record.Open = true;

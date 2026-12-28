@@ -25,6 +25,10 @@ internal sealed class Knock : Part
         "That one is hard. I walked around it for nine years.",
     ];
 
+    private static readonly string[] s_withPass = ["No. I can do this.", "I have a pass.", "Something is broken."];
+
+    private string[] Choices => Tower.Here is { } floor && Tower.Part<PerkCards>().PassesFor(floor) > 0 ? s_withPass : s_choices;
+
     private int _choice, _age, _lost, _frames;
     private bool _near, _picked, _shut;
     private (ushort X, ushort Y) _at;
@@ -111,12 +115,12 @@ internal sealed class Knock : Part
         {
             Count(floor);
         }
-        if (!IsOffered(floor) || !IsAtTheStairs(floor) || Game.Link.State != LinkState.Ground || Quiet.IsBusy() || Tower.Part<Complaints>().IsOpen || Quiet.IsFight(40))
+        if (!IsOffered(floor) && Tower.Part<PerkCards>().PassesFor(floor) == 0 || !IsAtTheStairs(floor) || Game.Link.State != LinkState.Ground || Quiet.IsBusy() || Tower.Part<Complaints>().IsOpen || Quiet.IsFight(40))
         {
             return;
         }
         _near = true;
-        var sign = GardenArt.Sign("A: Knock", Numbers.White);
+        var sign = GardenArt.Sign(Tower.Part<PerkCards>().PassesFor(floor) > 0 ? "A: Show the pass" : "A: Knock", Numbers.White);
         Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(floor.Storey.Up.X * 8 + 16 - sign.Width / 2), sign.Width), floor.ToWorldY(floor.LinkAt.Y - 22), 3);
         if ((Tower.Pressed & Buttons.A) != 0)
         {
@@ -140,11 +144,11 @@ internal sealed class Knock : Part
         var notes = floor.Record.Notes;
         int time = notes[Time] = notes.GetValueOrDefault(Time) + 1;
         var riddle = Tower.Part<Riddles>().Of(floor);
-        if (time == FirstHint)
+        if (time == Sooner(FirstHint))
         {
             Tell(riddle?.Help ?? Tower.Part<Goals>().Help(floor));
         }
-        else if (time == SecondHint)
+        else if (time == Sooner(SecondHint))
         {
             Tell(riddle?.More ?? Tower.Part<Goals>().More(floor));
             Tell("No hurry. If you have had enough: knock on the stairs. Gerald has a key.");
@@ -152,6 +156,8 @@ internal sealed class Knock : Part
             Tower.SaveSoon();
         }
     }
+
+    private int Sooner(int seconds) => Math.Max(5, (int)(seconds / Tower.Part<PerkCards>().HintSpeed));
 
     // (who has switched the lift's voice off still gets his help)
     private void Tell(string text)
@@ -172,10 +178,10 @@ internal sealed class Knock : Part
         {
             return;
         }
-        int way = (pressed & Buttons.Down) != 0 ? 1 : (pressed & Buttons.Up) != 0 ? s_choices.Length - 1 : 0;
+        int way = (pressed & Buttons.Down) != 0 ? 1 : (pressed & Buttons.Up) != 0 ? Choices.Length - 1 : 0;
         if (way != 0)
         {
-            _choice = (_choice + way) % s_choices.Length;
+            _choice = (_choice + way) % Choices.Length;
             Game.Sound.PlayEffect(SoundEffect.MenuCursor);
         }
         _picked = (pressed & Buttons.A) != 0;
@@ -188,7 +194,15 @@ internal sealed class Knock : Part
         (IsOpen, _picked, _shut) = (false, false, false);
         Game.Actors.AreHeld = false;
         string says = "That's the spirit. I will wait. I have been waiting since I died.";
-        if (choice == 1)
+        if (choice == 1 && Tower.Part<PerkCards>().PassesFor(floor) > 0)
+        {
+            Tower.Part<PerkCards>().UsePass(floor);
+            int left = Tower.Part<PerkCards>().PassesFor(floor);
+            Tower.Part<Riddles>().Skip(floor);
+            says = left > 0 ? $"Backstage, very good. That pass has {left} more." : "Backstage, very good. The buffet is empty. It was me.";
+            Tower.Say($"floor {floor.Number}: with the pass past {floor.Storey.Puzzle}");
+        }
+        else if (choice == 1)
         {
             var notes = Tower.Climb.Notes;
             int times = notes.GetValueOrDefault(GivenUp);
@@ -281,7 +295,7 @@ internal sealed class Knock : Part
         {
             return;
         }
-        var paper = GeraldArt.Asks("Gerald, behind the stairs:", "Having trouble?", s_choices, _choice);
+        var paper = GeraldArt.Asks("Gerald, behind the stairs:", "Having trouble?", Choices, _choice);
         float t = Math.Min(1, _age / 9f);
         Game.Graphics.DrawScreenInFront(paper, 128 - paper.Width / 2 + Machine.CameraShift(), 196 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
     }

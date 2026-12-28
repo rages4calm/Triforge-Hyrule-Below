@@ -123,7 +123,7 @@ internal static class Blows
             return;
         }
         bool lucky = luck < Lucky;
-        float points = worth * attack * Gift * (lucky ? 2 : 1);
+        float points = worth * attack * Gift * (float)Game.Perks.Damage.For(blow) * (lucky ? 2 : 1);
         float life = foe.Properties.Get(s_life) - points;
         foe.Properties.Set(s_life, life);
         if (life > 0.001f)
@@ -135,6 +135,7 @@ internal static class Blows
         {
             foe.Health = 1;
             blow.Amount = Deadly;
+            Tower.Now.Part<PerkCards>().Fell(foe, blow);
         }
         Landed?.Invoke(foe, Math.Max(1, (int)MathF.Round(points * 10)), lucky);
     }
@@ -157,6 +158,10 @@ internal static class Blows
     /// So many cuts is this blow worth.
     public static float Worth(DamageArgs blow)
     {
+        if (blow.Perk != null)
+        {
+            return (float)blow.Cuts;   // (a perk of the API, ours or another mod's)
+        }
         var stroke = Of(blow);
         return stroke == Stroke.Other ? blow.Sprite.Properties.Get(s_own) : stroke == Stroke.Beam ? Beam : Worth(stroke);
     }

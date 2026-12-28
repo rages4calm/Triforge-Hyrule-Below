@@ -20,7 +20,7 @@ internal sealed partial class Gifts
     }
 
     // an ordinary one: no captain, no boss, nothing of another mod, no trap
-    private static bool Common(Sprite foe) => foe.Kind == ActorKind.Enemy && foe.ModType == null && !foe.IsLookout && !Captain.Is(foe) && Bestiary.Of(foe.GameType) is { Role: not FoeRole.Trap };
+    internal static bool Common(Sprite foe) => foe.Kind == ActorKind.Enemy && foe.ModType == null && !foe.IsLookout && !Captain.Is(foe) && Bestiary.Of(foe.GameType) is { Role: not FoeRole.Trap };
 
     private void More()
     {
@@ -319,6 +319,45 @@ internal sealed partial class Gifts
                     Sparks(px, f < 1 ? MidX + 22 : MidX - 20, MidY, Math.Min(12, f < 1 ? t - 14 : t - 42));
                 }
                 return true;
+            case "ears":
+                Body(px, "Down", MidX - 22, MidY - 8, 0);
+                Inside(px, IconOf("ears"), MidX - 20, MidY - 26);
+                for (int k = 0; k < 3; k++)
+                {
+                    if (t % 30 > k * 6)
+                    {
+                        Diamond(px, MidX + 4 + k * 12, MidY - 2 - k * 5, 2 + k, k == 2 ? Numbers.Gold : 0xffffffff);
+                    }
+                }
+                return true;
+            case "pass":
+                int walk = Math.Min(t, 40);
+                for (int y = 0; y < 34; y++)
+                {
+                    for (int x = 0; x < 24; x++)
+                    {
+                        bool rim = x is 0 or 23 || y == 0, bar = x % 5 == 2 && y < 34 - Math.Max(0, t - 14) * 2;
+                        Dot(px, MidX + 12 + x, MidY - 22 + y, rim ? 0xff88b8c8 : bar ? 0xffc8c8c8 : 0xff201818);
+                    }
+                }
+                Body(px, "Right", 14 + walk, MidY - 12, t);
+                Inside(px, IconOf("pass"), 16 + walk, MidY - 28);
+                return true;
+            case "proud":
+                float big = 1 + t / 20 * .5f;
+                Swing(px, MidX - 26, MidY - 14, t % 20 < 10 ? t % 20 / 10f : 1);
+                Foe(px, MidX + 8 + (t % 20 < 6 ? 5 : 0), MidY - 8, 1);
+                for (int k = 0; k <= t / 20; k++)
+                {
+                    Diamond(px, MidX - 26 + k * 10, MidY - 24, (int)(2 * big), Numbers.Gold);
+                }
+                return true;
+            case "guard":
+                Foe(px, MidX + 22 + (t % 30 > 22 ? 4 : 0), MidY - 8, 1);
+                Body(px, "Right", MidX - 8, MidY - 14, 0);
+                float turn = t * MathF.Tau / 60;
+                Inside(px, RiddleArt.Chicken(t / 5, MathF.Sin(turn) < 0).Image, MidX + (int)(28 * MathF.Cos(turn)), MidY + (int)(20 * MathF.Sin(turn)));
+                return true;
             default:
                 return false;
         }
@@ -327,6 +366,10 @@ internal sealed partial class Gifts
     // icons by letters: . nothing, w white, y gold, r red, b blue, g green, s steel, d brown
     private static readonly Dictionary<string, string[]> s_signs = new()
     {
+        ["ears"] = ["...ddddd....", "..dyyyyyd...", ".dyddddyyd..", ".dydyyydyd..", "..dydddyyd..", "...dyydyyd..", "...dydyyd...", "..dyydyyd...", "..dyyyyd....", "...dddd....."],
+        ["pass"] = ["....r..r....", ".....rr.....", ".yyyyyyyyyy.", ".ywwwwwwwwy.", ".ywbbwwggwy.", ".ywbbwwwwwy.", ".ywwwwwggwy.", ".ywrrrrrrwy.", ".ywwwwwwwwy.", ".yyyyyyyyyy."],
+        ["proud"] = [".....y......", ".y...y...y..", ".yy.yyy.yy..", ".yyyyyyyyy..", ".yryybyyry..", ".yyyyyyyyy..", "............", "..ww...ww...", "..w.www.w..."],
+        ["guard"] = ["......rr....", ".....wwww...", ".....wbwwyy.", ".....wwww...", ".w...wwww...", ".wwwwwwww...", ".wwwsswww...", "..wwwwww....", "...y..y.....", "..yy.yy....."],
         ["orbit"] = ["....yyyy....", "..yy....yy..", ".y........y.", "y....ww...ww", "y...wwww..ww", "y...wwww....", "y....ww....y", "y..........y", ".y........y.", "..yy....yy..", "....yyyy...."],
         ["boom"] = ["y....y....y.", ".y...y...y..", "..yrryrry...", "..ryyyyyr...", ".ryywwwyyr..", "yyywwwwwyyyy", ".ryywwwyyr..", "..ryyyyyr...", "..yrryrry...", ".y...y...y..", "y....y....y."],
         ["frost"] = [".....b......", "..b..b..b...", "...b.w.b....", "....bwb.....", ".bbbwwwbbb..", "....bwb.....", "...b.w.b....", "..b..b..b...", ".....b......"],

@@ -139,6 +139,18 @@ internal sealed class Riddles : Part
         }
     }
 
+    /// With the backstage pass: it counts as solved, but not as his first try.
+    public void Skip(Floor floor)
+    {
+        if (_now?.Floor == floor && _now.Won == 0)
+        {
+            _now.Slips++;
+            (_now.Won, _now.Done) = (1, _now.Count);
+            Count(floor);
+            Pay(floor);
+        }
+    }
+
     // ---- what he gets for it
 
     private void Pay(Floor floor)

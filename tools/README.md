@@ -115,6 +115,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_PATIENCE=n`, `HB_PUT=frame:x:y,...` | the stairs open by themselves after n frames (only for robots); Link stands there, the visit goes on |
 | `HB_HINT1=s`, `HB_HINT2=s`, `HB_KNOCK=0..2` | seconds until the two hints; Link knocks at the stairs and gives this answer (0 go on, 1 give up, 2 broken) |
 | `HB_STRAY=frame`, `HB_FAIL=frame` | a foe is put out of reach, a part fails: both must open the stairs and write BUG |
+| `HB_CARDS=ears,pass,guard`, `HB_PRIDE=1` or `n` | just these cards are offered; what the perk gifts do in the log, with n riddles in a row |
 | `HB_ODD=1..6` | the odd one of every floor is this one (OddOnes) |
 | `HB_MODE=4`, `HB_PUZZLE=name`, `HB_PUZZLEHARD=0..3`, `HB_TELLRIDDLE=1` | the puzzle climb; only this riddle, this hard; its state in the log |
 | `HB_GOALS=1`, `HB_GOALALL=1` | what each floor wants, in the log; the goals of all hundred floors, checked |

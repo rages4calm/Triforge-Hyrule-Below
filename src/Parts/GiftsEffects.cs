@@ -67,6 +67,7 @@ internal sealed partial class Gifts
     // the rules of the game the gifts need
     private void Apply()
     {
+        Tower.Part<PerkCards>().Sync();
         var rules = Game.Items.Functions;
         if (Has("dash"))
         {

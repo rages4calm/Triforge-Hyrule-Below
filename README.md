@@ -10,7 +10,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 ## Install
 
-**Version 1.0.0 needs a Triforge with modding API 14.29 and [pull request 104](https://github.com/Lejiww/Triforge/pull/104).** Triforge 1.0.8 does not have them yet. Until one with both is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the launcher picks the right one for you.
+**Version 1.0.0 needs a Triforge with modding API 14.31.** That is Triforge with the pull requests [114](https://github.com/Lejiww/Triforge/pull/114) (perks, by Beardmo) and [104](https://github.com/Lejiww/Triforge/pull/104). Triforge 1.0.8 does not have them yet. Until one with both is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the launcher picks the right one for you.
 
 In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.0.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
@@ -29,6 +29,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **Some of it stays for ever.** Free the four people in their cages and they help in every garden from then on. Blue treasures are yours again at the start of every later climb. The hero's page keeps your best height and time.
 - **Riddles, if you want them.** In the Puzzle climb every other floor is a riddle: catch a plate that has legs, conduct a chicken choir, find out which guard is lying, park a sleeping guard, pass a quiz about your own mistakes.
 - **Nobody gets stuck.** Think as long as you like: the stairs never open behind your back. You get a hint, later a better one, and then you may knock, and Gerald lets you through without a prize. If a room is really broken, the stairs open at once and the mod writes down what went wrong.
+- **Gifts for thinkers.** Good Ears bring hints sooner, a Backstage Pass skips a riddle and keeps the prize, Show-Off makes you stronger with every riddle until somebody hurts you. And one gift is a chicken.
 - **The tower has staff.** Gerald sweeps up after you and keeps count of the pots. Thirty complaints about you hang on the walls. After every captain and boss he reviews your fight, in writing.
 - **Not every foe is ordinary.** Look out for Big Doug, Tiny Tim and the Manager, who has three interns.
 - **Five ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift.
@@ -60,7 +61,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 - Eight tricks of the floor (crumbling stone, stars, clouds, wind, belts, carried fire, ice, colour blocks), riddles of their own for the first four, and three riddles between two floors.
 - Twelve kinds of riddles in the Puzzle climb, on 40 floors, besides the ones above.
 - Captains on every 5th floor. Bosses: Moldorm (on floors 10 and 30), Lanmolas, Helmasaur King, Agahnim, Arrghus, Blind, Kholdstare, Vitreous, and somebody on the roof.
-- Levels, 14 gifts, gardens with a bed, a lift and a shop whose goods change, and the hero's page (hold Select).
+- Levels, 18 gifts, gardens with a bed, a lift and a shop whose goods change, and the hero's page (hold Select).
 - Two endings, one halfway and one at the top.
 - The climb is saved at every floor. Save states work too.
 
@@ -74,7 +75,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 ## Build it yourself
 
-You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.29 or newer (newer than 1.0.8) installed with your own copy of the game added.
+You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.31 or newer (newer than 1.0.8) installed with your own copy of the game added.
 
 ```
 dotnet publish -p:PublishProfile=Triforge

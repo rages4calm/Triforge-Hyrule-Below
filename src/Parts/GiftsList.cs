@@ -28,6 +28,10 @@ internal sealed partial class Gifts
         new("anger", "BAD MOOD", ["FEW HEARTS?", "YOU HIT MUCH", "HARDER"], "cut"),
         new("magnet", "MAGNET", ["COINS AND", "HEARTS COME", "TO YOU"], "cut"),
         new("breath", "DEEP BREATH", ["YOUR MAGIC", "COMES BACK", "BY ITSELF"], "cut"),
+        new("ears", "GOOD EARS", ["HINTS COME", "THREE TIMES", "AS FAST"], "cut"),
+        new("pass", "BACKSTAGE PASS", ["SKIP ONE", "RIDDLE, KEEP", "THE PRIZE"], "cut"),
+        new("proud", "SHOW-OFF", ["SOLVE STUFF,", "HIT HARDER.", "UNTIL HURT"], "cut"),
+        new("guard", "BODYGUARD", ["IT IS A", "CHICKEN. IT", "IS ANGRY"], "cut"),
         new("leech", "SECOND HELPING", ["EVERY TENTH", "FOE GIVES", "A HEART"], "cut"),
     ];
 
@@ -47,6 +51,10 @@ internal sealed partial class Gifts
         ["anger"] = (["AN EVEN WORSE", "MOOD"], ["THE WORST", "MOOD OF ALL"]),
         ["magnet"] = (["IT PULLS FROM", "FARTHER AWAY"], ["IT PULLS FROM", "EVERYWHERE"]),
         ["breath"] = (["MAGIC COMES", "BACK FASTER"], ["MAGIC COMES", "BACK FASTER", "STILL"]),
+        ["ears"] = (["HINTS COME", "FIVE TIMES", "AS FAST"], ["YOU HEAR THEM", "ALMOST AT", "ONCE"]),
+        ["pass"] = (["TWO RIDDLES", "IN EVERY", "TEN FLOORS"], ["THREE RIDDLES", "IN EVERY", "TEN FLOORS"]),
+        ["proud"] = (["EVEN HARDER.", "EVEN PROUDER"], ["NOBODY CAN", "STAND YOU"]),
+        ["guard"] = (["TWO CHICKENS"], ["THREE", "CHICKENS. YOU", "WERE WARNED"]),
         ["leech"] = (["EVERY EIGHTH", "FOE GIVES", "A HEART"], ["EVERY SIXTH", "FOE GIVES", "A HEART"]),
     };
 
@@ -68,6 +76,9 @@ internal sealed partial class Gifts
             return _owned;
         }
     }
+
+    /// For the tests.
+    public static Card CardOf(string id) => s_all.First(card => card.Id == id);
 
     /// He has it from now on.
     public void Give(string id)
@@ -109,7 +120,7 @@ internal sealed partial class Gifts
         int number = Tower.Climb.Gifts.Count;
         var chance = floor.Random(bought ? "gifts" + number : "gifts");
         // two he has not and a stronger one of what he has: he can go for many or for a few good ones
-        var left = s_all.Where(card => !Has(card.Id)).ToList();
+        var left = s_all.Where(card => !Has(card.Id) && PerkCards.Comes(card.Id)).ToList();
         var again = s_all.Where(card => Count(card.Id) is > 0 and < Most).Select(card => card with { Lines = Count(card.Id) == 1 ? s_more[card.Id].Two : s_more[card.Id].Three }).ToList();
         var cards = new List<Card>();
         while (cards.Count < 3 && left.Count + again.Count > 0)

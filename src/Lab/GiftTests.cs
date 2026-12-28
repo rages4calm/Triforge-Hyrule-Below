@@ -29,6 +29,18 @@ internal sealed class GiftTests : Part
         {
             Tower.Part<Gifts>().OfferHere(floor);
         }
+        if (n == 100 && Lab.Has("CARDS"))   // HB_CARDS=ears,pass,guard: just these
+        {
+            Tower.Part<Gifts>().Offer([.. Lab.Text("CARDS").Split(',').Select(Gifts.CardOf)], card => Tower.Part<Gifts>().Give(card.Id));
+        }
+        if (Lab.Has("PRIDE") && n % 60 == 0)
+        {
+            if (n == 60 && Lab.Number("PRIDE", 0) > 1)   // HB_PRIDE=n: so many riddles in a row
+            {
+                Tower.Climb.Notes["gifts.proud"] = Lab.Number("PRIDE", 0);
+            }
+            Tower.Say($"PRIDE {n}: damage x{Game.Perks.Damage.Now:0.00}, hints x{Tower.Part<PerkCards>().HintSpeed}, passes {Tower.Part<PerkCards>().PassesFor(floor)}, hearts {Game.Link.Health}");
+        }
         if (n == Lab.Number("RELOAD", -1) && !_again)   // the climb as it is written, read and begun again
         {
             _again = true;
