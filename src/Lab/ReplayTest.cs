@@ -3,13 +3,21 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// HB_REPLAY=from:frames: a replay is recorded from that frame of the climb on while he walks about and strikes, then it is
-/// played (as a bug report is). In which frame is the first thing different: where he is, his hearts, the foes?
+/// played (as a bug report is). With HB_ROBOT=1 the walker goes up floor by floor meanwhile.
+/// In which frame is the first thing different: where he is, his hearts, the foes?
 internal sealed class ReplayTest
 {
-    private readonly record struct Moment(int Floor, int X, int Y, int Health, int Foes, int Rupees, int Loot);
+    private readonly record struct Moment(int Floor, int Storey, int X, int Y, int Health, int Foes, int Rupees, int Loot);
 
     private static readonly List<Moment> s_first = new(), s_again = new();
     private static ReplayRecord s_record;
+
+    /// The recording is being played.
+    public static bool Again => s_record != null;
+
+    // "3 at 0, 4 at 512": when he came to which floor
+    private static string Floors(List<Moment> all) => string.Join(", ", all.Select((m, i) => (m.Storey, i)).Where(p => p.Storey >= 0 && (p.i == 0 || all.Take(p.i).LastOrDefault(b => b.Storey >= 0, new Moment()).Storey != p.Storey)).Select(p => $"{p.Storey} at {p.i}"));
+
     private static int s_t, s_from, s_frames;
 
     public static void Load()
@@ -82,7 +90,7 @@ internal sealed class ReplayTest
         {
             foes = foes * 31 + (Game.Memory.Get_sprite_state(k) == 0 ? 0 : 1 + Game.Memory.Get_sprite_type(k) + 256 * (Game.Memory.Get_sprite_x_lo(k) + 256 * Game.Memory.Get_sprite_y_lo(k)));
         }
-        return new Moment((int)(Game.World.Room ?? 0), Game.Link.X, Game.Link.Y, Game.Memory.link_health_current, foes, Game.Link.Rupees, Tower.Now.Climb?.Xp ?? -1);
+        return new Moment((int)(Game.World.Room ?? 0), Tower.Now.Here?.Number ?? -1, Game.Link.X, Game.Link.Y, Game.Memory.link_health_current, foes, Game.Link.Rupees, Tower.Now.Climb?.Xp ?? -1);
     }
 
     private static void Ended()
@@ -111,10 +119,14 @@ internal sealed class ReplayTest
                 s_first.Add(Now());
             }
             int way = (int)((uint)(s_t / 37 * 2654435761L) >> 13) & 3;
-            Robot.Keys = (16 << way) | (s_t % 23 < 3 ? (int)Buttons.B : 0);
+            if (Lab.Text("ROBOT") != "1")
+            {
+                Robot.Keys = (16 << way) | (s_t % 23 < 3 ? (int)Buttons.B : 0);
+            }
             if (s_t > s_frames)
             {
                 s_record = Game.Replay.StopRecording();
+                s_record.Save("walk");   // (to open it in a game started afresh)
                 Robot.Keys = 0;
                 var why = Game.Replay.Play(s_record);
                 Tower.Say($"REPLAY {s_record.Frames} frames recorded, now played; reasons against it: {string.Join("; ", why)}");
@@ -153,6 +165,8 @@ internal sealed class ReplayTest
         {
             Tower.Say($"   frame {i}: first {s_first[i]}, again {(i + shift < s_again.Count ? s_again[i + shift] : null)}");
         }
+        Tower.Say($"FLOORS first: {Floors(s_first)}");
+        Tower.Say($"FLOORS again: {Floors(s_again)}");
         Tower.Say($"   end: first {s_first[^1]}, again {s_again[^1]}");
         Robot.Finished = true;
         s_from = int.MaxValue;

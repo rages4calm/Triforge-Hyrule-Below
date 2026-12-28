@@ -24,6 +24,10 @@ internal sealed class Walker : Part
         Robot.Keys = 0;
         var m = Game.Memory;
         m.link_health_current = m.link_health_capacity;   // (it does not fight)
+        if (ReplayTest.Again)   // (the recording's buttons count now)
+        {
+            return;
+        }
         if (Tower.Playing)
         {
             Walk(Tower.Here);
