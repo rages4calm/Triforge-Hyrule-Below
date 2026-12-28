@@ -11,7 +11,7 @@ internal static partial class Guides
         return riddle == null || riddle.Won > 0 || riddle.IsThrown ? 0 : riddle.Play((x, y, not) => Steer(floor, x, y, not));
     }
 
-    private static int Steer(Floor floor, float tx, float ty, Func<int, int, bool> not)
+    public static int Steer(Floor floor, float tx, float ty, Func<int, int, bool> not)
     {
         var (lx, ly) = floor.LinkAt;
         int cx = lx + 8, cy = ly + 16;

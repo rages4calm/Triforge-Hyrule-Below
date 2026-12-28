@@ -10,9 +10,9 @@ Every climb has new rooms. There is no black around them: you look down on the r
 
 ## Install
 
-**Version 0.12.0 needs a Triforge with modding API 14.27.** That is [Triforge pull request 104](https://github.com/Lejiww/Triforge/pull/104), which is not in Triforge 1.0.8. Until a Triforge with it is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the tower is the same, and the launcher picks the right one for you.
+**Version 0.13.0 needs a Triforge with modding API 14.27.** That is [Triforge pull request 104](https://github.com/Lejiww/Triforge/pull/104), which is not in Triforge 1.0.8. Until a Triforge with it is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the tower is the same, and the launcher picks the right one for you.
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-0.12.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-0.13.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
@@ -27,7 +27,9 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **A garden grows where the boss died.** That is the rest area: a bed, a shop, upgrades.
 - **An RPG.** Damage numbers, life bars, levels, treasure, 21 things to find in the big chests, and one gift of three after every boss. A gift taken again gets stronger.
 - **Some of it stays for ever.** Free the four people in their cages and they help in every garden from then on. Blue treasures are yours again at the start of every later climb. The hero's page keeps your best height and time.
-- **Four ways to play.** Climb is the real thing. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift.
+- **Riddles, if you want them.** In the Puzzle climb every other floor is a riddle: catch a plate that has legs, conduct a chicken choir, find out which guard is lying, park a sleeping guard, pass a quiz about your own mistakes.
+- **The tower has staff.** Gerald sweeps up after you and keeps count of the pots. Thirty complaints about you hang on the walls.
+- **Five ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift.
 - **Losing costs a fall and your purse,** not your level.
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
 - **Outside the day goes on.** With the Living World mod its day, night, weather and seasons are over the land, never in the rooms.
@@ -47,12 +49,14 @@ The whole design is in [DESIGN.md](DESIGN.md).
 | ![A fight with numbers and levels](docs/7-fight.png) Push a soldier over the edge and he lands one floor down | ![Arrghus lands](docs/8-boss.png) Floor 60: Arrghus lands, and the floor under him goes |
 | ![The roof at night](docs/12-roof.png) Floor 100: the roof, in the last dark minute before sunrise | ![Falling at sunrise](docs/11-fall.png) The way down: all hundred floors are really there |
 | ![A dark figure one floor below](docs/9-somebody-below.png) Somebody walks where you walked a minute ago | ![The Dark World below](docs/10-dark-world.png) Floor 51: a wave runs over the land, and light turns to dark |
+| ![Parking the night guard](docs/15-bed.png) Puzzle climb: park the night guard, and do not wake him | ![Gerald on strike](docs/16-gerald.png) Gerald is on strike. You know why |
 
 ## What is in it
 
 - The roof, the fall past all hundred floors, and the castle lawn.
 - 100 random floors, with foes that fit them, chests, pots and treasure floors.
 - Eight tricks of the floor (crumbling stone, stars, clouds, wind, belts, carried fire, ice, colour blocks), riddles of their own for the first four, and three riddles between two floors.
+- Twelve kinds of riddles in the Puzzle climb, on 40 floors, besides the ones above.
 - Captains on every 5th floor. Bosses: Moldorm (on floors 10 and 30), Lanmolas, Helmasaur King, Agahnim, Arrghus, Blind, Kholdstare, Vitreous, and somebody on the roof.
 - Levels, 14 gifts, gardens with a bed, a lift and a shop whose goods change, and the hero's page (hold Select).
 - Two endings, one halfway and one at the top.

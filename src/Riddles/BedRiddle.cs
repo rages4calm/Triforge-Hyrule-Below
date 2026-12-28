@@ -61,11 +61,36 @@ internal sealed class BedRiddle : Riddle
         return from;
     }
 
-    // (he pushes from the cell behind it: outside of the field there is room everywhere)
+    // where he can walk with the bed there: the field and the free way all round it (R x R), from outside
+    private const int R = N + 2;
+
+    private bool[] Walks((int X, int Y) bed)
+    {
+        var free = new bool[R * R];
+        var next = new Queue<int>();
+        free[0] = true;
+        next.Enqueue(0);
+        while (next.TryDequeue(out int t))
+        {
+            foreach (var (dx, dy) in s_ways)
+            {
+                int x = t % R + dx, y = t / R + dy;
+                if (x is < 0 or >= R || y is < 0 or >= R || free[y * R + x] || (x - 1, y - 1) == bed || x is > 0 and <= N && y is > 0 and <= N && _stone[(y - 1) * N + x - 1])
+                {
+                    continue;
+                }
+                free[y * R + x] = true;
+                next.Enqueue(y * R + x);
+            }
+        }
+        return free;
+    }
+
+    // he gets behind it, and is not shut in when it has rolled away
     private bool CanPush((int X, int Y) at, int way)
     {
-        int x = at.X - s_ways[way].X, y = at.Y - s_ways[way].Y;
-        return x is < 0 or >= N || y is < 0 or >= N || !_stone[y * N + x];
+        int behind = (at.Y - s_ways[way].Y + 1) * R + at.X - s_ways[way].X + 1;
+        return Walks(at)[behind] && Walks(Roll(at, way))[behind];
     }
 
     private void Measure()
@@ -127,8 +152,11 @@ internal sealed class BedRiddle : Riddle
             }
             return;
         }
-        // from here no way leads there: he gets up, still asleep, and wheels himself home
-        if (_far[_at.Y * N + _at.X] < 0 && ++_stuck > 50)
+        // from here no way leads there, or Link is shut in: he gets up, still asleep, and wheels himself home
+        int cx = Math.Clamp((int)MathF.Floor((Cx - Puzzles.Left) / (float)Cell) + 1, 0, R - 1), cy = Math.Clamp((int)MathF.Floor((Cy - Puzzles.Top) / (float)Cell) + 1, 0, R - 1);
+        bool shut = !Walks(_at)[cy * R + cx] && (cx - 1, cy - 1) != _at && !Blocked(cx - 1, cy - 1);
+        _stuck = shut || _far[_at.Y * N + _at.X] < 0 ? _stuck + 1 : 0;
+        if (_stuck > 50)
         {
             if (Math.Abs(Cx - Puzzles.Left - _home.X * Cell - 16) < 30 && Math.Abs(Cy - Puzzles.Top - _home.Y * Cell - 16) < 30)
             {

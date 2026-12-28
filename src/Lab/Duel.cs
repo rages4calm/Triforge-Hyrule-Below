@@ -176,6 +176,10 @@ internal sealed class Duel : Part
     private int? Task(Floor floor)
     {
         var goals = Tower.Part<Goals>();
+        if (floor.Record.Open && floor.Storey.Puzzle != Puzzle.None && floor.LinkAt.Y > 140)
+        {
+            return Guides.Steer(floor, floor.Storey.Up.X * 8 + 16, 146, null);   // (around what stands there)
+        }
         if (floor.Record.Open || goals.SetupOf(floor) is not { } set)
         {
             return null;
