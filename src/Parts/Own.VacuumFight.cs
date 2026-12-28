@@ -378,7 +378,7 @@ internal sealed partial class VacuumFight : OwnFight
         {
             _jammed = false;
             Do(Does.Soft);
-            Mutters("I need... a moment.", "That was a bucket.", "Do not look at my bag.");
+            Mutters("I need... a moment.", _setting == 1 ? "That was a bucket." : "That was my floor.", "Do not look at my bag.");
         }
     }
 
@@ -1087,6 +1087,9 @@ internal sealed partial class VacuumFight : OwnFight
         }
     }
 
+    // for the lab: where he stands while blows count
+    public (int X, int Y)? OpenAt => IsOpen && Hits < MostHits ? ((int)X, (int)Y) : null;
+
     /// Where somebody stands now who has understood him (his feet, room pixels); strikes: there is something to strike at.
     /// Null: he does what one always does with a boss.
     public (float X, float Y, (float X, float Y)? Strikes)? Wish(Floor floor)
@@ -1108,7 +1111,7 @@ internal sealed partial class VacuumFight : OwnFight
             {
                 // beside him, and strike
                 int s = fx < X ? -1 : 1;
-                bool there = Math.Abs(fy - Y + 6) < 16 && Math.Abs(fx - X) < 54;
+                bool there = Math.Abs(fy - Y + 6) < 16 && Math.Abs(fx - X) < 49;
                 return (X + s * 44, Y - 6, there ? (X, Y - 8) : null);
             }
             case Does.Eats or Does.Thumps:

@@ -52,6 +52,10 @@ internal sealed class VacuumTest : Part
             }
             (_now, _from, _hearts) = (fight.Now, Tower.Frame, Game.Link.Health);
         }
+        if (Lab.Has("VTELL") && Tower.Frame % 20 == 0 && fight.OpenAt is { } open)
+        {
+            Tower.Say($"{Tower.Frame}: open, Link {FightTools.Feet(floor)} looks {Game.Link.Facing}, the boss {open}, wish {fight.Wish(floor)}");
+        }
         _seen.Enqueue(fight.Now);
         while (_seen.Count > Lab.Number("LATE", 12))
         {
