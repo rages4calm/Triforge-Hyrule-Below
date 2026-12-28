@@ -12,6 +12,8 @@ internal enum Mode
     OneBreath,
     /// More foes and tougher ones, harder blows, fewer hearts.
     Hard,
+    /// A riddle on every other floor, and fewer foes.
+    Puzzles,
 }
 
 internal static class Modes
@@ -27,7 +29,7 @@ internal static class Modes
     {
         get
         {
-            var open = new List<Mode> { Mode.Climb, Mode.Hard };
+            var open = new List<Mode> { Mode.Climb, Mode.Puzzles, Mode.Hard };
             if (Kept.Get(WalkOpen, false))
             {
                 open.Add(Mode.Walk);
@@ -44,6 +46,7 @@ internal static class Modes
     {
         Mode.Walk => ("Walk", "Half the damage, short falls"),
         Mode.OneBreath => ("One Breath", "One life, no lift"),
+        Mode.Puzzles => ("Puzzle climb", "Half riddles, half fights"),
         Mode.Hard => ("Hard climb", "More foes, fewer hearts"),
         _ => ("Climb", "The tower as it was meant to be"),
     };

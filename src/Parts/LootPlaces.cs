@@ -69,6 +69,10 @@ internal static class LootPlaces
             for (int k = 0; k < 4; k++)
             {
                 int low = block * 10 + steps[(first + k) % 4];
+                if (Puzzles.Of(seed, low).What != Puzzle.None)
+                {
+                    continue;
+                }
                 if (TrickPlan.Of(seed, low) == Trick.Edge || TrickPlan.Of(seed, low + 1) == Trick.Edge)
                 {
                     continue;   // (platforms in the wind are laid out by hand: no hole more)

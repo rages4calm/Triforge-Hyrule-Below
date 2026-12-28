@@ -318,7 +318,7 @@ internal static partial class TrickPlan
     public static Trick Of(ulong seed, int floor)
     {
         int block = (floor - 1) / 10, step = (floor - 1) % 10 + 1;
-        if (floor is < 11 or > 99 or 95 || step is 4 or 10)
+        if (floor is < 11 or > 99 or 95 || step is 4 or 10 || Puzzles.Of(seed, floor).What != Puzzle.None)
         {
             return Trick.None;
         }
@@ -400,6 +400,10 @@ internal static partial class TrickPlan
     /// q: the block's outline; the stairs up are at q.B, the stairs down at q.A.
     public static Storey Own(ulong seed, int floor, Storeys.Section q)
     {
+        if (Puzzles.Own(seed, floor, q) is { } riddle)
+        {
+            return riddle;
+        }
         return Of(seed, floor) switch
         {
             Trick.Crumble => CrumbleOwn(seed, floor, q),

@@ -107,6 +107,9 @@ internal static class Lab
             Level = Number("LEVEL", 1),
             Rules = Number("RULES", Climb.NewestRules),
         };
+        Modes.Set(climb, (Mode)Number("MODE", 0));
+        Puzzles.Only = Enum.TryParse(Text("PUZZLE"), out Puzzle only) ? only : Puzzle.None;
+        Puzzles.OnlyHard = Number("PUZZLEHARD", -1);
         var watch = Stopwatch.StartNew();
         bool begun = Tower.Now.Begin(climb, false);
         Tower.Say($"LAB: the climb {(begun ? "begins" : "does NOT begin")} on floor {climb.Floor}, seed {climb.Seed}, {watch.Elapsed.TotalMilliseconds:F0} ms");

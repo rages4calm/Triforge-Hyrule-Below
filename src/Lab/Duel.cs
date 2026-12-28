@@ -53,6 +53,10 @@ internal sealed class Duel : Part
     {
         if (On)
         {
+            if (Tower.Part<HyruleBelow.Riddles>().Now is { } riddle && riddle.Floor == floor)
+            {
+                Tower.Say($"RIDDLE {floor.Storey.Puzzle} hard {floor.Storey.Hard}: {(riddle.Won > 0 ? "solved" : "OPEN")} after {riddle.Age - riddle.Won} frames, {riddle.Slips} slips, {riddle.Done}/{riddle.Count}");
+            }
             Tower.Say($"frame {Tower.Frame}: leaves floor {floor.Number} by {way} after {Tower.Frame - _since} frames; {_cuts} cuts; hurt by {string.Join("; ", _hurt.Select(h => $"{h.Key} x{h.Value}"))}");
             _hurt.Clear();
             _cuts = 0;

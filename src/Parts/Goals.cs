@@ -70,7 +70,11 @@ internal sealed class Goals : Part
             return;
         }
         var goal = GoalSetup.For(Tower.Climb.Seed, floor.Number);
-        if (All is { } all && floor.Kind == FloorKind.Rooms)
+        if (floor.Storey.Puzzle != Puzzle.None)
+        {
+            goal = Goal.Trick;
+        }
+        else if (All is { } all && floor.Kind == FloorKind.Rooms)
         {
             goal = all;
         }
@@ -232,7 +236,7 @@ internal sealed class Goals : Part
                 notes["goals.time"] = notes.GetValueOrDefault("goals.time") + 60;
                 if (notes["goals.time"] == Hint)
                 {
-                    Tower.Announce("Good things come to those who wait.");
+                    Tower.Announce(Tower.Part<Riddles>().Of(floor)?.Help ?? "Good things come to those who wait.");
                 }
             }
             if (notes.GetValueOrDefault("goals.time") >= Patience)

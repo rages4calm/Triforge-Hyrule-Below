@@ -5,7 +5,7 @@ namespace HyruleBelow.Lab;
 internal static partial class Guides
 {
     /// The next keys for the riddle of the floor's trick (Goal.Trick).
-    public static int Riddle(Floor floor, Func<IReadOnlyList<(int X, int Y)>, int> walk) => floor.Storey.Trick switch
+    public static int Riddle(Floor floor, Func<IReadOnlyList<(int X, int Y)>, int> walk) => floor.Storey.Puzzle != Puzzle.None ? Riddles(floor) : floor.Storey.Trick switch
     {
         Trick.Crumble => Field(floor, walk),
         Trick.Star => StarRiddle(floor, walk),

@@ -151,6 +151,7 @@ internal sealed class Tower
         Game.Rules.Enemies.LetSpritesWorkAnywhere();
         Scene = new Scene();
         TrickPlan.Old = climb.Rules < 2;
+        Puzzles.On = Modes.Of(climb) == Mode.Puzzles;
         Storey.FirmChests = climb.Rules >= 3;
         Storey.SureChests = climb.Rules >= 4;
         LootPlaces.Forget();
