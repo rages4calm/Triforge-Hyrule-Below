@@ -621,10 +621,39 @@ internal sealed class GreatFall : Trip
         return _looks[BodyPose.Walking, 0, c is >= 26 and < 50 or >= 128 and < 146 ? Facing.Left : c is >= 62 and < 88 ? Facing.Right : Facing.Down];
     }
 
-    /// The places of the soldier and of the chicken that get in on the way. Not built yet: h tells the floor (the soldier
-    /// at 60, the chicken at 40), he is in the middle of the picture (view.CamX - 8, view.CamY - 13), both sides are free.
+    /// Who gets in on the way: the seller hangs under his umbrella and is passed by (floor 84; the Umbrella part goes on with
+    /// him), a soldier rides from 62 to 48, a chicken from 40 to 26. They look straight ahead, as one does in a lift.
     private void Guests(Scene scene, float h)
     {
+        var view = scene.View;
+        void Put(ModImage look, float dx, float dy)
+        {
+            if (look != null)
+            {
+                _cast.Add((2, () => view.Things.Add(new(look.GetPixels(), look.Width, look.Height, view.CamX + dx - look.Width / 2, view.CamY + dy - look.Height, 0, 1, 0, 0))));
+            }
+        }
+        // (they step in from the side, and out again)
+        void Rides(ModImage look, float from, float to, int side)
+        {
+            float t = (from - h) / (from - to);
+            if (t is > 0 and < 1)
+            {
+                float away = 1 - Scene.Smooth(t / .16f) + Scene.Smooth((t - .84f) / .16f);
+                Put(look, side * (30 + 190 * away), 12 + 3 * MathF.Sin(_t * .13f + side));
+            }
+        }
+        if (h is < 90 and > 74)
+        {
+            float t = (90 - h) / 16, x = 62, y = 150 - 300 * t;
+            if (Tower.Climb == null || !Umbrella.Has)
+            {
+                Put(Extras.Umbrella, x, y - 1);
+            }
+            Put(Extras.Look(SpriteId.BottleVendor, 0, 0, true), x, y + 12);
+        }
+        Rides(Extras.Look(SpriteId.GreenSwordSoldier), 62, 48, -1);
+        Rides(Extras.Look(SpriteId.Cucco, h is < 34 and > 31 ? _t / 4 % 2 : 0), 40, 26, 1);
     }
 
     // ---- the garden: nothing happens, and then he comes

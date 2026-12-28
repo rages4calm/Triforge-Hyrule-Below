@@ -52,6 +52,25 @@ internal static class LinkPicture
         Take(!landed);
     }
 
+    private static readonly ActorPicture[] s_ways = new ActorPicture[4];   // as he last stood there, down, left, up, right
+
+    /// While he stands about on a floor: keeps how he looks to each side. In a pit the game itself does not draw him.
+    public static void Remember()
+    {
+        int way = Game.Link.Facing switch { Facing.Down => 0, Facing.Left => 1, Facing.Up => 2, _ => 3 };
+        s_ways[way] = Now(true) ?? s_ways[way];
+    }
+
+    /// In a pit he turns round and round (upright: he hangs quietly), as he was remembered.
+    public static void InPit(int frame, bool upright)
+    {
+        var ways = s_ways.Where(way => way != null).ToArray();
+        if (ways.Length > 0)
+        {
+            s_last = upright ? s_ways[0] ?? ways[0] : ways[frame / 6 % ways.Length];
+        }
+    }
+
     /// Into the view's picture; x, y: his body's left upper corner on the screen; size: 1 as the game draws him.
     public static void Paint(Scene scene, float x, float y, float size)
     {

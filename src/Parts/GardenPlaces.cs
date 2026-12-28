@@ -290,7 +290,7 @@ internal sealed partial class Garden
         {
             if (Asks(floor, "Talk", s_keeper.X + 8, s_keeper.Y - 16))
             {
-                Speak(s_welcome[_spoken++ % s_welcome.Length]);
+                Speak(Umbrella.Greets() ?? s_welcome[_spoken++ % s_welcome.Length]);
             }
             return true;
         }

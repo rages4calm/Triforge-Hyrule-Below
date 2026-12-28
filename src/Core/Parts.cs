@@ -9,6 +9,7 @@ internal static class Parts
     [
         new CheatsLock(), new Files(), new Opening(), new FirstEnding(), new LastMorning(), new Crumble(), new Star(), new Ferry(), new Slips(), new Wind(), new Belts(), new Ice(), new Blocks(), new Goals(), new Foes(), new Loot(), new Levels(),
         new Gifts(), new Captain(), new Boss(), new Prizes(), new Garden(), new Keepsakes(), new Captives(), new Losing(), new Shadow(), new LastFight(), new Outside(), new Numbers(),
+        new Umbrella(), new LiftGuests(), new Occupied(), new IdleChicken(), new Dizzy(), new SecretCode(),
         new Hud(), new HeroPage(), new Tunes(), new Voice(),
     ];
 

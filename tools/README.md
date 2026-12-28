@@ -76,6 +76,11 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_LOOT=n`, `HB_LOOTGO=frame:what,...`, `HB_CHASE=frame` | says where the special chests of n towers are; jumps to `hole` (above the drop chest), `drop`, `great`, `legs`, `chest`, `pot` (`hole` to `legs`: not onto the floor he is on); from then on he runs after the chest on legs |
 | `HB_CARDS=frame`, `HB_MOVES=1` | three gifts to choose from; records Link's moves for their pictures (frames 60-372, before the cards) |
 | `HB_GIFTS=wide,push` | he has these gifts at once (wide, beam, spin, push, dash, catch, decoy) |
+| `HB_UMBRELLA=n` | the falling seller has asked n times (0: asks on the next fall, 5: gives it away, 6: Link has it); `HB_HOLES=n` falls so far. With `HB_ROBOT=1 HB_FALLS=1 HB_SEED=2 HB_FLOOR=12` the first fall is at frame 132 |
+| `HB_LIFT=frame:floor,...` | takes the garden's lift there; `HB_GUEST=n` (0 to 12) with this passenger, 1 is the chicken |
+| `HB_BONKS=n` | so many walls run into already (9: the next one brings the invoice); with `HB_GIFTS=dash` |
+| `HB_IDLE=n` | the chicken comes after n still frames; `HB_SAT=n`: it has sat on him n times (3: it stays on) |
+| `HB_PIT=frame,...` | puts him over a hole |
 | `HB_OPEN=frame`, `HB_OFFER=frame` | the floor's stairs open as if its captain were beaten (the offer follows); an offer at once |
 | `HB_WOUNDS=n` | the boss has already taken n blows |
 | `HB_CAP=n`, `HB_CAPACITY=n` | Link has n hearts (9 on floor 60, then one more for each ten floors) |
