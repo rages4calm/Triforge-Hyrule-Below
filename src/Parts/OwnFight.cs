@@ -78,6 +78,14 @@ internal abstract class OwnFight : BossFight
         Game.Sound.PlayEffect(SoundEffect.TextLetter);
     }
 
+    /// Over everything in the room, also over what stands in front of Link (DrawWorldInFront is only over Link himself).
+    /// x, y: the left upper corner, places of the world.
+    protected static void Over(Floor floor, ModImage picture, int x, int y) => Game.Graphics.DrawWorldStanding(picture, 0, x, y, floor.ToWorldY(800));
+
+    /// Not 0: when the hearts leave no room over his head he speaks at his left, so far from his middle, instead of
+    /// under his feet (for a boss Link stands in front of).
+    protected virtual int SpeaksAside => 0;
+
     private string _words;
     private int _high, _saysFor;
 
@@ -90,8 +98,14 @@ internal abstract class OwnFight : BossFight
         }
         int x = floor.ToWorldX((int)X), y = floor.ToWorldY((int)(Y - Z)), tall = GeraldArt.Bubble(_words, false).Height;
         bool below = y - _high - 4 - tall - Game.Camera.Y < 56;   // (the hearts would hide it)
+        if (below && SpeaksAside > 0)
+        {
+            var aside = GeraldArt.Bubble(_words, false);
+            Over(floor, aside, Machine.KeepIn(x - SpeaksAside - aside.Width, aside.Width), Math.Max(y - _high + 20, Game.Camera.Y + 46));
+            return;
+        }
         var bubble = GeraldArt.Bubble(_words, below);
-        Game.Graphics.DrawWorldInFront(bubble, 0, Machine.KeepIn(x - bubble.Width / 2, bubble.Width), below ? y + 6 : y - _high - 4 - tall, 3);
+        Over(floor, bubble, Machine.KeepIn(x - bubble.Width / 2, bubble.Width), below ? y + 6 : y - _high - 4 - tall);
     }
 
     /// He or what he throws meets Link here (its middle): the engine's own touch, with a push.
