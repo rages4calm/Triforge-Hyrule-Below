@@ -26,6 +26,8 @@ internal static class Lab
         Parts.All.Add(new Heroics());
         Parts.All.Add(new Sheet());
         Parts.All.Add(new LootCheck());
+        Parts.All.Add(new TextTest());
+        Parts.All.Add(new EdgeTest());
         Parts.All.Add(new GiftTests());
         Parts.All.Add(new GardenTest());
         Parts.All.Add(new LastTest());
@@ -38,6 +40,33 @@ internal static class Lab
         {
             Check.Run();
             return;
+        }
+        if (Has("PROVE"))
+        {
+            int wait = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (++wait == 3)
+                {
+                    Prove.Run();
+                }
+            });
+            return;
+        }
+        if (Has("DUMP"))   // HB_DUMP=folder: the whole memory in the 660 frames after every 1800th on a floor, to compare a recording with its replay
+        {
+            Game.Events.Frame.Starting.Subscribe(_ =>
+            {
+                if (Tower.Now.Here != null && Tower.Now.Frame % 1800 < 660)
+                {
+                    System.IO.Directory.CreateDirectory(Text("DUMP"));
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(Text("DUMP"), Tower.Now.Frame + ".bin"), [.. Game.Memory.g_ram, .. Game.Memory.sram]);
+                }
+            });
+        }
+        if (Has("REPLAY"))
+        {
+            ReplayTest.Load();
         }
         int frames = 0;
         Game.Events.Frame.Starting.Subscribe(_ =>

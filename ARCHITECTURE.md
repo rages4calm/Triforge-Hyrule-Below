@@ -84,6 +84,8 @@ Saved as JSON in the game file: `Version`, `Rules`, `Name`, `Seed`, `Floor`, `Hi
 - A save state, a death or another mod's travel: `End`, then `Begin(true)`, and he stands at his floor's `Entry` again. A loaded state sets `Helped`.
 - The story's step stays 1 in these files, the world he sees is the one after the rain (`WorldStepRule`).
 
+A replay (the bug report's recording) brings the game's whole state every 30 seconds. `Snapshot` puts the mod's own state beside it: the fields of the tower and of all parts, by reflection, so a new field is in it by itself. Therefore dice are `Dice`, never `Random`, and nothing that counts for the play may hang on the clock or on the picture. Small pictures go along; what a part makes when its floor is made (big pictures, a fight) it makes again in `Resume`. `HB_REPLAY` checks it.
+
 ### Journey
 
 ```csharp

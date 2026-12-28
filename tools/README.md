@@ -119,3 +119,10 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_SIMPLE=1`, `HB_SIMPLEAT=frame:0,...` | "Simple view" on; switched on (1) or off (0) at that frame |
 | `HB_ORB=frame,...`, `HB_ORBTELL=n` | the first orb is struck, wherever he is; every n frames who stands in a block that is up |
 | `HB_GOALS=1`, `HB_GOALALL=1` | what each floor wants, in the log; the goals of all hundred floors, checked |
+| `HB_PROVE=n`, `HB_ONLY=floor` | can every riddle, chest and stair of n towers be reached, and does every chest stand safely (from `HB_SEED` on, rules `HB_RULES`)? `HB_TELL=n` more examples, `HB_WHERE=1` the places, `HB_HASH=1` a number for every riddle, to compare two builds |
+| `HB_EDGES=n`, `HB_SAFE=1` | Link walks up to n chests at an edge from nine sides and opens them: how often did he fall? With `HB_SAFE` chests in the middle of a room, to compare |
+| `HB_TEXTS=ALL` or `8,...` | he opens a big chest with each find; how long is the game's own box there? |
+| `HB_WITH=edge:2,luck:1,coat:1`, `HB_BLOWS=frame,...` | bought goods; what a hundred blows against him are worth |
+| `HB_LAND=x,y`, `HB_HARDCLIMB=1` | where he lands who falls to this tile; a hard climb |
+| `HB_REPLAY=from:frames` | records these frames as the bug report does, plays them and compares every frame |
+| `HB_DUMP=folder` | the whole memory of 660 frames after every 1800th, to compare a recording with its replay in the real program |

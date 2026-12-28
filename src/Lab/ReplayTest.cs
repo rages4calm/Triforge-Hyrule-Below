@@ -1,0 +1,160 @@
+using Triforge.Api;
+
+namespace HyruleBelow.Lab;
+
+/// HB_REPLAY=from:frames: a replay is recorded from that frame of the climb on while he walks about and strikes, then it is
+/// played (as a bug report is). In which frame is the first thing different: where he is, his hearts, the foes?
+internal sealed class ReplayTest
+{
+    private readonly record struct Moment(int Floor, int X, int Y, int Health, int Foes, int Rupees, int Loot);
+
+    private static readonly List<Moment> s_first = new(), s_again = new();
+    private static ReplayRecord s_record;
+    private static int s_t, s_from, s_frames;
+
+    public static void Load()
+    {
+        var list = Lab.List("REPLAY")[0];
+        (s_from, s_frames) = (list[0], list[1]);
+        Game.Events.Frame.Ended.Subscribe(_ => Ended());
+    }
+
+    // the lab's climb has no game file: here it gets one, as a player's has (replays only know those)
+    private static void AsAFile()
+    {
+        var files = Tower.Now.Part<Files>();
+        var climb = Tower.Now.Climb;
+        climb.Id = 12345;
+        climb.Counter = 1;
+        var block = Block.OfGame();
+        Block.SetMark(block, climb.Id);
+        Block.ToGame(block);
+        const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+        block.CopyTo((byte[])typeof(Files).GetField("_block", own).GetValue(files), 0);
+        block.CopyTo((byte[])typeof(Files).GetField("_world", own).GetValue(files), 0);
+        typeof(Files).GetField("_file", own).SetValue(files, 1);
+        typeof(Files).GetProperty("Current", own).SetValue(files, climb);
+        typeof(Files).GetMethod("TellTime", own).Invoke(files, null);
+        Tower.Say($"file mark {Block.MarkOf(Block.OfGame())}, module {Game.World.Module}, srm {Game.Memory.srm_var1}");
+        if (Game.Memory.srm_var1 == 0)
+        {
+            Game.Memory.srm_var1 = 2;
+        }
+    }
+
+    // every byte of the game's memory at some frames, as Triforge's own check sums it up
+    private static readonly List<byte[]> s_bytes = new();
+    private static readonly List<Dictionary<string, string>> s_mine = new();
+
+    private static void Bytes(int frame, bool again)
+    {
+        if (frame % 60 is not (1 or 57) || frame > 60 * 20)
+        {
+            return;
+        }
+        var mine = Snapshot.Take(Tower.Now) == null ? null : Snapshot.Fields(Tower.Now);
+        if (!again)
+        {
+            s_mine.Add(mine);
+        }
+        else if (s_mine.ElementAtOrDefault(frame / 60 * 2 + frame % 60 / 57) is { } then && mine != null && then.Keys.Where(k => then[k] != mine.GetValueOrDefault(k)).ToList() is { Count: > 0 } differ)
+        {
+            Tower.Say($"MINE frame {frame}: " + string.Join(" ", differ.Select(k => then[k].Length < 40 ? $"{k}:{then[k]}>{mine[k]}" : k)));
+        }
+        byte[] now = [.. Game.Memory.g_ram, .. Game.Memory.sram];   // (from 20000 on: the save memory)
+        if (!again)
+        {
+            s_bytes.Add(now);
+            return;
+        }
+        var was = s_bytes.ElementAtOrDefault(frame / 60 * 2 + frame % 60 / 57);
+        var other = Enumerable.Range(0, was?.Length ?? 0).Where(k => was[k] != now[k]).ToList();
+        if (other.Count > 0)
+        {
+            Tower.Say($"BYTES frame {frame}: {other.Count} other: " + string.Join(" ", other.Take(24).Select(k => $"{k:X}:{was[k]:X2}>{now[k]:X2}")));
+        }
+    }
+
+    private static Moment Now()
+    {
+        int foes = 17;
+        for (int k = 0; k < 16; k++)
+        {
+            foes = foes * 31 + (Game.Memory.Get_sprite_state(k) == 0 ? 0 : 1 + Game.Memory.Get_sprite_type(k) + 256 * (Game.Memory.Get_sprite_x_lo(k) + 256 * Game.Memory.Get_sprite_y_lo(k)));
+        }
+        return new Moment((int)(Game.World.Room ?? 0), Game.Link.X, Game.Link.Y, Game.Memory.link_health_current, foes, Game.Link.Rupees, Tower.Now.Climb?.Xp ?? -1);
+    }
+
+    private static void Ended()
+    {
+        if (s_record == null)
+        {
+            if (!Tower.Now.Climbing || Tower.Now.Here == null && s_t == 0 || s_t == 0 && Tower.Now.Frame < s_from)
+            {
+                return;
+            }
+            if (s_t++ == 0)
+            {
+                AsAFile();
+                Tower.Say($"REPLAY recording from frame {Tower.Now.Frame}, floor {Tower.Now.Here.Number}, Link at {Tower.Now.Here.LinkAt}, mode {Modes.IsHard}");
+                for (int k = 0; k < 4; k++)
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    int size = Snapshot.Take(Tower.Now)?.Length ?? 0;
+                    Tower.Say($"SNAPSHOT {size} letters in {watch.Elapsed.TotalMilliseconds:F1} ms");
+                }
+                Game.Replay.Record();
+            }
+            else
+            {
+                Bytes(s_first.Count, false);
+                s_first.Add(Now());
+            }
+            int way = (int)((uint)(s_t / 37 * 2654435761L) >> 13) & 3;
+            Robot.Keys = (16 << way) | (s_t % 23 < 3 ? (int)Buttons.B : 0);
+            if (s_t > s_frames)
+            {
+                s_record = Game.Replay.StopRecording();
+                Robot.Keys = 0;
+                var why = Game.Replay.Play(s_record);
+                Tower.Say($"REPLAY {s_record.Frames} frames recorded, now played; reasons against it: {string.Join("; ", why)}");
+            }
+            return;
+        }
+        Bytes(s_again.Count, true);
+        s_again.Add(Now());
+        if (Game.Replay.IsPlaying && s_again.Count < s_frames + 60)
+        {
+            return;
+        }
+        // (one frame more or less between the two lists: the better of them counts)
+        int best = -1, shift = 0, same = 0;
+        foreach (int d in new[] { 0, 1, -1, 2 })
+        {
+            int n = 0, all = 0;
+            bool still = true;
+            for (int i = 2; i < s_first.Count; i++)
+            {
+                if (i + d >= 0 && i + d < s_again.Count)
+                {
+                    bool equal = s_first[i] == s_again[i + d];
+                    all += equal ? 1 : 0;
+                    still &= equal;
+                    n += still ? 1 : 0;
+                }
+            }
+            if (n > best || n == best && all > same)
+            {
+                (best, shift, same) = (n, d, all);
+            }
+        }
+        Tower.Say($"REPLAY RESULT: {s_first.Count} frames; the same from the start for {best} frames, {same} frames the same in all (shift {shift})");
+        for (int i = best + 2; i < s_first.Count && i < best + 5; i++)
+        {
+            Tower.Say($"   frame {i}: first {s_first[i]}, again {(i + shift < s_again.Count ? s_again[i + shift] : null)}");
+        }
+        Tower.Say($"   end: first {s_first[^1]}, again {s_again[^1]}");
+        Robot.Finished = true;
+        s_from = int.MaxValue;
+    }
+}
