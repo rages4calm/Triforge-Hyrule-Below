@@ -136,7 +136,14 @@ internal sealed class HeroPage : Part
         Line(1, 0, "ATTACK", Tower.Part<Levels>().Attack.ToString());
         Line(0, 1, "FLOOR", climb.Floor == 0 ? "G" : climb.Floor.ToString());
         Line(1, 1, "HIGHEST", climb.Highest.ToString());
-        Line(0, 2, "FOES", climb.Foes.ToString());
+        if (Modes.Of(climb) == Mode.Puzzles)
+        {
+            Line(0, 2, "RIDDLES", $"{Riddles.SolvedIn(climb)}/40");
+        }
+        else
+        {
+            Line(0, 2, "FOES", climb.Foes.ToString());
+        }
         Line(1, 2, "FALLS", climb.Falls.ToString());
         long minutes = climb.Frames / 3600;
         Line(0, 3, "TIME", $"{minutes / 60}H{minutes % 60:D2}");

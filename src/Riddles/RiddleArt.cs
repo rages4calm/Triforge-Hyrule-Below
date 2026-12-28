@@ -130,7 +130,7 @@ internal static class RiddleArt
         var pad = new GardenArt.Pad(w, h);
         for (int k = 0; k < 150; k++)
         {
-            int x = k * 37 % (w - 6), y = k * 23 % h;
+            int x = (int)(k * 7919L * k % (w - 6)), y = (int)(k * 104729L % 1009 % h);
             pad.Box(x, y, 3 + k % 4, 1, k % 3 == 0 ? C(0xf0d070) : k % 3 == 1 ? C(0x8c6820) : C(0xd8b050));
         }
         return pad.Image();
@@ -219,7 +219,7 @@ internal static class RiddleArt
     public static readonly Pic Pillar = Of(new GardenArt.Pad(28, 34).Box(1, 0, 26, 34, s_line).Box(0, 1, 28, 32, s_line).Box(1, 1, 26, 20, C(0xb0a894)).Box(1, 1, 26, 1, C(0xe8e0cc)).Box(4, 4, 20, 14, C(0x989078)).Box(4, 4, 20, 1, C(0x686050))
         .Box(1, 21, 26, 12, C(0x706854)).Box(1, 21, 26, 1, C(0x484030)).Box(3, 24, 22, 1, C(0x8c846c)).Box(3, 29, 22, 1, C(0x585040)));
 
-    public static readonly Pic Mat = Of(new GardenArt.Pad(32, 32).Box(1, 1, 30, 30, s_line).Box(2, 2, 28, 28, C(0xb03038)).Box(4, 4, 24, 24, C(0xf0c860)).Box(5, 5, 22, 22, C(0x902030)).Put(Numbers.Words("BED", Numbers.Gold), 7, 12));
+    public static readonly Pic Mat = Of(new GardenArt.Pad(32, 32).Box(1, 1, 30, 30, s_line).Box(2, 2, 28, 28, C(0xb03038)).Box(4, 4, 24, 24, C(0xf0c860)).Box(5, 5, 22, 22, C(0x902030)).Put(Numbers.Words("BED", Numbers.Gold), 16 - Numbers.Words("BED", Numbers.Gold).Width / 2, 12));
 
     public static Pic BedWith(Pic sleeper)
     {

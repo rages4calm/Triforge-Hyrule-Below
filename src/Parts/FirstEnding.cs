@@ -344,6 +344,10 @@ internal sealed class FirstEnding : Part
         Row("Falls", climb.Falls.ToString());
         Row("Foes beaten", climb.Foes.ToString());
         Row("Level", climb.Level.ToString());
+        if (Modes.Of(climb) == Mode.Puzzles)
+        {
+            Row("Riddles solved", $"{Riddles.SolvedIn(climb)}");
+        }
         y += 34;
         Middle("Fifty floors up.", White, 1, 17);
         Middle("Fifty to go.", White, 1, 0);

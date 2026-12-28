@@ -30,7 +30,6 @@ internal sealed class QuizRiddle : Riddle
         ("Is this|a question?", ["Yes", "No", "Maybe"], "Correct. That was a warm-up.", "It had a mark at the end and everything."),
     ];
 
-    private readonly List<int> _asked = new();
     private Question _q;
     private int _on = -1, _stay, _wait, _made;
 
@@ -50,16 +49,17 @@ internal sealed class QuizRiddle : Riddle
         // about him: every second question, and nearly all on the last floors
         bool own = Floor.Number == 99 || _made % 2 == 0;
         int kinds = own ? 8 : s_sense.Length, first = own ? 100 : 0, pick;
-        if (_asked.Count(a => a / 100 == first / 100) >= kinds)
-        {
-            _asked.RemoveAll(a => a / 100 == first / 100);
-        }
+        // (none twice in a climb before all were there)
+        var notes = Tower.Climb.Notes;
+        string key = own ? "riddle.own" : "riddle.sense";
+        int asked = notes.GetValueOrDefault(key);
+        asked = asked == (1 << kinds) - 1 ? 0 : asked;
         do
         {
             pick = first + r.Below(kinds);
         }
-        while (_asked.Contains(pick));
-        _asked.Add(pick);
+        while ((asked >> pick - first & 1) != 0);
+        notes[key] = asked | 1 << pick - first;
         var (asks, answers, yes, no) = own ? About(pick - 100, r) : s_sense[pick];
         int turn = r.Below(3);
         _q = new Question { Asks = asks.Split('|'), Answers = Enumerable.Range(0, 3).Select(k => answers[(k + turn) % 3]).ToArray(), Right = (3 - turn) % 3, Yes = yes, No = no };
