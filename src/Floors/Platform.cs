@@ -8,6 +8,7 @@ namespace HyruleBelow;
 internal sealed class Platform
 {
     private const uint Grass = 0xff4a9c4a, Front = 0xffb8f0a0;
+    private const int Shakes = 10;     // a square that gives way shakes so long, and still carries him
 
     private sealed class Loose { public uint[] Px; public float X, Y; public int Age; }
     private sealed class Rising { public uint[] Px; public int X, Y, Age; }
@@ -74,7 +75,10 @@ internal sealed class Platform
         Redraw();
     }
 
-    /// This square falls away now. Floor.Break.
+    /// The missing squares that are holes by now, without the ones that still shake.
+    public IEnumerable<(int X, int Y)> Open => Missing.Where(m => !_loose.Exists(l => l.Age < Shakes && (int)l.X == m.X && (int)l.Y == m.Y));
+
+    /// This square falls away now: it shakes, then the hole, its picture and what falls come in the same frame. Floor.Break.
     public void Break(int x, int y)
     {
         if (Missing.Contains((x, y)))
@@ -83,8 +87,6 @@ internal sealed class Platform
         }
         _loose.Add(new Loose { Px = Piece(_floor.Level.Px, x, y), X = x, Y = y });
         Missing.Add((x, y));
-        Square(x, y, Storey.Pit);
-        Redraw();
     }
 
     /// All squares as they are when he comes here, at once and unseen.
@@ -174,15 +176,24 @@ internal sealed class Platform
     {
         foreach (var piece in _loose)
         {
-            piece.Age++;
-            float deep = piece.Age < 10 ? 0 : .055f * (piece.Age - 10) * (piece.Age - 10);
+            if (++piece.Age < Shakes)
+            {
+                view.Things.Add(new(piece.Px, Size, Size, piece.X + piece.Age % 4 / 2, piece.Y, 0, 1, 0, 0));
+                continue;
+            }
+            if (piece.Age == Shakes)
+            {
+                Square((int)piece.X, (int)piece.Y, Storey.Pit);
+                _dirty = true;
+            }
+            int since = piece.Age - Shakes;
+            float deep = 3 + 1.4f * since + .16f * since * since;   // (he falls with it: it may not seem to stay, so it is dark at once too)
             if (deep > view.Step - 4 && view.Levels.Count > 1 && view.Levels[1].Foot[Math.Clamp((int)piece.Y + Size / 2, 0, 511) * 512 + Math.Clamp((int)piece.X + Size / 2, 0, 511)] == 1)
             {
                 piece.Age = 999;   // (it lies on the floor below: gone)
                 continue;
             }
-            float shake = piece.Age < 10 ? piece.Age % 4 / 2 : 0;
-            view.Things.Add(new(piece.Px, Size, Size, piece.X + shake, piece.Y, Math.Max(.6f, deep), 1, Math.Max(view.Gloom.Much, Math.Min(200, (int)(deep * .12f))), view.Gloom.Much > 0 ? view.Gloom.Color : 0xffb0a090));
+            view.Things.Add(new(piece.Px, Size, Size, piece.X, piece.Y, deep, 1, Math.Max(view.Gloom.Much, Math.Min(190, 80 + (int)deep)), view.Gloom.Much > 0 ? view.Gloom.Color : 0xff201a26));
         }
         _loose.RemoveAll(piece => piece.Age > 170);
     }
@@ -207,7 +218,7 @@ internal sealed class Platform
                 continue;
             }
             float t = square.Age / (float)frames;
-            float deep = 150 * MathF.Pow(1 - t, 2.2f) - 3 * MathF.Sin(t * MathF.PI) * t;
+            float deep = 150 * MathF.Pow(1 - t, 1.4f);   // (seen on its way until it is there: before that it does not carry him)
             square.Px ??= Piece(_whole, square.X, square.Y);
             view.Things.Add(new(square.Px, Size, Size, square.X, square.Y, Math.Max(.6f, deep), 1, Math.Max(view.Gloom.Much, (int)(150 * (1 - t))), view.Gloom.Much > 0 ? view.Gloom.Color : 0xfffff0d8));
         }

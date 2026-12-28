@@ -380,9 +380,9 @@ internal sealed class Boss : Part
     public override void Frame(Floor floor)
     {
         // (squares also come back after the fight)
-        if (_ring.Count > 0 && floor.Platform is { } platform && platform.Missing.Count != _missing)
+        if (_ring.Count > 0 && floor.Platform is { } platform && platform.Open.Count() != _missing)
         {
-            _missing = platform.Missing.Count;
+            _missing = platform.Open.Count();
             DrawRing(floor);
         }
         if (floor != _floor || _fight == null)

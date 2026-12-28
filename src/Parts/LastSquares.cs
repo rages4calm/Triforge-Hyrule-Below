@@ -78,11 +78,12 @@ internal sealed class LastSquares(Floor floor)
     public void Frame()
     {
         // where one has fallen or come up the ones beside it were drawn anew, without their cracks
-        var changed = _before.Except(floor.Platform.Missing).Concat(floor.Platform.Missing.Except(_before)).ToArray();
+        var open = floor.Platform.Open.ToList();
+        var changed = _before.Except(open).Concat(open.Except(_before)).ToArray();
         if (changed.Length > 0)
         {
             _before.Clear();
-            _before.AddRange(floor.Platform.Missing);
+            _before.AddRange(open);
             foreach (var slab in _cracks.Where(s => s.Age > 0 && Array.Exists(changed, c => Math.Abs(c.X - s.X) <= Size && Math.Abs(c.Y - s.Y) <= Size)))
             {
                 Cracked(slab);
