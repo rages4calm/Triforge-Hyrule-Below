@@ -23,7 +23,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 **Up is stairs, and the land sinks. Down is a fall, and the land comes back.**
 
 - **Ten blocks of ten floors.** Each has its own look. Floors crumble, stars swap floor and sky, bells call a cloud that carries you, and wind pushes you towards an open edge. Higher up belts carry you, lamps want a flame you bring them, ice lets go of your feet and orbs raise and sink walls of coloured blocks. In the last ten floors the tower mixes everything.
-- **A captain on every 5th floor, a big boss on every 10th.** Each big boss fights in a new way, and most of them break the platform while you stand on it.
+- **A captain on every 5th floor, a big boss on every 10th.** Each big boss fights in a new way, and most of them break the platform while you stand on it. Five of them exist only here: a front desk that makes you take a number, a vacuum cleaner that eats the floor, a very large hen, a disco knight and a vampire who audits your climb.
 - **A garden grows where the boss died.** That is the rest area: a bed, a shop, upgrades.
 - **An RPG.** Damage numbers, life bars, levels, treasure, 21 things to find in the big chests, and one gift of three after every boss. A gift taken again gets stronger.
 - **Some of it stays for ever.** Free the four people in their cages and they help in every garden from then on. Blue treasures are yours again at the start of every later climb. The hero's page keeps your best height and time.
@@ -60,7 +60,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 - 100 random floors, with foes that fit them, chests, pots and treasure floors.
 - Eight tricks of the floor (crumbling stone, stars, clouds, wind, belts, carried fire, ice, colour blocks), riddles of their own for the first four, and three riddles between two floors.
 - Twelve kinds of riddles in the Puzzle climb, on 40 floors, besides the ones above.
-- Captains on every 5th floor. Bosses: Moldorm (on floors 10 and 30), Lanmolas, Helmasaur King, Agahnim, Arrghus, Blind, Kholdstare, Vitreous, and somebody on the roof.
+- Captains on every 5th floor. Bosses of our own: The Front Desk (10), The Cleaning Staff (30), Mother Cluck (50), Saturday Knight (70), Count Taxula (90). In between, old ones with new tricks, and somebody on the roof.
 - Levels, 18 gifts, gardens with a bed, a lift and a shop whose goods change, and the hero's page (hold Select).
 - Two endings, one halfway and one at the top.
 - The climb is saved at every floor. Save states work too.
@@ -69,7 +69,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 **By players:** one has climbed all 100 floors and won (version 0.9.3), and others have played up to 0.12.
 
-**By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow, and all twelve kinds of riddles in every difficulty.
+**By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow (the five new ones with the level of their floor and no gifts), and all twelve kinds of riddles in every difficulty.
 
 **Not yet:** the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
 

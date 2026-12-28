@@ -134,8 +134,31 @@ namespace HyruleBelow.Lab
             }
         }
 
+        private int _held;
+
+        // HB_WRITE=1: once he has had the money for a second, the climb is written as on a staircase (then end the game and start it
+        // again). HB_COUNT=n: every n frames, what Link has and what he holds.
+        private void Count()
+        {
+            if (Tower.Climb is not { } climb)
+            {
+                return;
+            }
+            int held = climb.Notes.GetValueOrDefault("audit.held");
+            if (Lab.Has("WRITE") && held > 0 && ++_held == 60)
+            {
+                Tower.Part<Files>().SaveNow();
+                Tower.Say($"MONEY written: rupees {Game.Link.Rupees}, held {held}, together {Game.Link.Rupees + held}");
+            }
+            if (Lab.Number("COUNT", 0) is > 0 and var every && Tower.Frame % every == 0)
+            {
+                Tower.Say($"MONEY counted on floor {Tower.Here?.Number}: rupees {Game.Link.Rupees}, held {held}");
+            }
+        }
+
         public override void Always()
         {
+            Count();
             if (Tower.Riding && _start > 0 && !_won && Tower.Climb.Losses > Lab.Number("LOSSES", 2))
             {
                 _won = true;
