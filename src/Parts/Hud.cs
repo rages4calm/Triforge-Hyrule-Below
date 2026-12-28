@@ -202,18 +202,19 @@ internal sealed class Hud : Part
         // between two floors both numbers are in the window, one above the other
         int below = Math.Clamp((int)MathF.Floor(Tower.Height), 0, 100), part = (int)((Tower.Height - below) * 9);
         part = Math.Clamp(part, 0, 8);
-        if (_floors.TryGetValue((below, part), out var known))
+        bool twelve = below == 13 && part == 0 && Tower.Part<FloorJokes>().IsTwelveB;
+        if (_floors.TryGetValue((twelve ? -13 : below, part), out var known))
         {
             return known;
         }
         var px = Pixels.Plate(PlateWidth, Height, Pixels.AmberDim);
         Pixels.Small(px, PlateWidth, "FLOOR", 5, 4, Pixels.Amber);
-        Number(Name(below), 3 + part);
+        Number(twelve ? "12B" : Name(below), 3 + part);
         if (part > 0)
         {
             Number(Name(below + 1), 3 + part - 9);
         }
-        return _floors[(below, part)] = new ModImage(PlateWidth, Height, px);
+        return _floors[(twelve ? -13 : below, part)] = new ModImage(PlateWidth, Height, px);
 
         void Number(string text, int y) => Pixels.Digits(px, PlateWidth, text, 37 - text.Length * 3, y, Pixels.Amber, 2, Height - 2);
     }

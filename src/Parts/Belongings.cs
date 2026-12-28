@@ -30,6 +30,12 @@ internal static class Belongings
         {
             all.Add(new("Freed friends", Picture("friend"), Captives.Freed, "They help in gardens", "They help in gardens", ""));
         }
+        if (Complaints.Read > 0)
+        {
+            bool all30 = Tower.Now.Part<Complaints>().IsManagement;
+            all.Add(all30 ? new("The management", GeraldArt.Note, 1, "That is you", "That is you", "")
+                : new("Complaints read", GeraldArt.Note, 1, $"{Complaints.Read} of {Complaints.All}", $"{Complaints.Read} of {Complaints.All}", ""));
+        }
         return all;
     }
 

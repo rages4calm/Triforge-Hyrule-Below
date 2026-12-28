@@ -39,6 +39,7 @@ internal static class Lab
         Parts.All.Add(new Grounds());
         Parts.All.Add(new SpeedTest());
         Parts.All.Add(new Alike());
+        Parts.All.Add(new GeraldTest());
         if (Has("CHECK"))
         {
             Check.Run();

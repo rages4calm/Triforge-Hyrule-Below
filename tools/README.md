@@ -130,5 +130,8 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_TEXTS=ALL` or `8,...` | he opens a big chest with each find; how long is the game's own box there? |
 | `HB_WITH=edge:2,luck:1,coat:1`, `HB_BLOWS=frame,...` | bought goods; what a hundred blows against him are worth |
 | `HB_LAND=x,y`, `HB_HARDCLIMB=1` | where he lands who falls to this tile; a hard climb |
+| `HB_GERALDGO=frame:gerald,frame:note,frame:by` | Link stands before Gerald (or his sign, his pot), on the complaint of this floor, or beside it. Gerald: 3, 8, 16, 23, 29, 38, 63, 72, 79, 86, 92, 95, 98 |
+| `HB_POTS_BROKEN=n`, `HB_NOTESREAD=n` | so many pots are broken, so many complaints read (29: only floor 99 is left) |
+| `HB_GERALDART=1` | all pictures of Gerald and his things. `HB_PROVE` also counts his places and the complaints', and whether he is in the way |
 | `HB_REPLAY=from:frames` | records these frames as the bug report does, plays them and compares every frame |
 | `HB_DUMP=folder` | the whole memory of 660 frames after every 1800th, to compare a recording with its replay in the real program |
