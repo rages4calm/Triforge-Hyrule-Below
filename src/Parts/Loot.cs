@@ -439,7 +439,6 @@ internal sealed class Loot : Part
             Tower.Announce(_say);
             _say = null;
         }
-        Engine.FixExplosions();   // (the lifted pots too; the engine asks for own pictures only from the first foe on)
         Pots(floor);
         // through the right hole he can see it: one hint, once per tower
         var drop = Tower.DropOf(floor.Block);

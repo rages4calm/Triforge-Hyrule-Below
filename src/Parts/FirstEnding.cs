@@ -260,8 +260,6 @@ internal sealed class FirstEnding : Part
     // The game draws its sprites for its own camera, which follows Link again in every frame: they are told where ours will be.
     private sealed class Along(FirstEnding scene) : ILook
     {
-        private readonly Recolor _asItIs = new(c => c);
-
         public void Draw(Actor actor, int priority)
         {
             var (cx, cy) = (Game.Camera.X, Game.Camera.Y);
@@ -274,8 +272,7 @@ internal sealed class FirstEnding : Part
                 return;
             }
             int right = cx - scene._next.X, down = cy - scene._next.Y;
-            Engine.MovePieces((x, y, _) => x + right is > -200 and < 456 && y + down is > -24 and < 248 ? (x + right, y + down) : null);
-            _asItIs.Draw(actor, priority);
+            Game.Graphics.DrawGamePicture(piece => piece.X + right is > -200 and < 456 && piece.Y + down is > -24 and < 248 ? piece with { X = piece.X + right, Y = piece.Y + down } : null);
         }
     }
 

@@ -9,15 +9,13 @@ internal sealed class Tunes : Part
     private const int Fade = 40;   // frames from the fade's command to the next tune
     private const int Once = 300;
 
-    // The game keeps one set of songs in its sound chip at a time, and in a room that is the set for rooms: 0x10 to 0x1f.
-    // Any other song is not there. Its player then follows an empty address, and can go on for ever: the whole game stands.
     private static readonly MusicTrack[] s_blocks =
     [
         MusicTrack.HyruleCastle, MusicTrack.LightWorldDungeon, MusicTrack.FortuneTeller, MusicTrack.Sanctuary, MusicTrack.Cave,
         MusicTrack.DarkWorldDungeon, MusicTrack.CrystalMaiden, MusicTrack.LightWorldDungeon, MusicTrack.Pyramid, MusicTrack.HyruleCastle,
     ];
 
-    private static bool IsForRooms(MusicTrack track) => (int)track is >= 0x10 and <= 0x1f;
+    private static bool IsForRooms(MusicTrack track) => (int)track is >= 0x10 and <= 0x1f;   // (the others are for outdoors and for the end)
 
     private MusicTrack _before, _playing, _next;
     private int _wait, _once;
@@ -101,7 +99,6 @@ internal sealed class Tunes : Part
 
     public override void End()
     {
-        Engine.SongsForRooms(onlyAfterTheEnd: true);
         if (Game.Memory.queued_music_control == 0)
         {
             Game.Memory.queued_music_control = _queued;
@@ -125,14 +122,8 @@ internal sealed class Tunes : Part
         _playing = _next == MusicTrack.None ? Want() : _next;
         _next = _playing;
         _wait = 0;
-        if (_playing != MusicTrack.None && !IsForRooms(_playing))
-        {
-            Tower.Say($"no such song in a room: {_playing}");
-            _playing = _next = MusicTrack.HyruleCastle;
-        }
         if (_playing != MusicTrack.None)
         {
-            Engine.SongsForRooms();
             Game.Sound.PlayMusic(_playing);
         }
     }

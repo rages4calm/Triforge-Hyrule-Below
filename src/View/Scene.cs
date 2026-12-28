@@ -223,7 +223,7 @@ internal sealed class Scene
     private void See(bool only)
     {
         var shape = Game.Graphics.View.Current;
-        int more = InBetween.Works ? 48 : 16;
+        int more = InBetween.MayBe ? 48 : 16;
         View.From = only ? Math.Clamp(-shape.Sides - more - Left, 0, Width - 64) & ~7 : 0;
         View.To = only ? Math.Clamp(256 + shape.Sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
         View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + more - Top) : Height;
@@ -235,8 +235,8 @@ internal sealed class Scene
     {
         long start = Stopwatch.GetTimestamp();
         InBetween.Clear();
-        bool between = InBetween.Works;
-        if (between)
+        bool still = InBetween.Works, between = still || InBetween.Shakes;
+        if (still)
         {
             InBetween.Begin();
         }
@@ -262,13 +262,18 @@ internal sealed class Scene
                 }
             }
             var whole = new ModImage(wide, Strip, _part);   // (it keeps a copy of its own)
-            Game.Graphics.DrawBackdrop(whole, 0, Left + from + _shift, Top + k * Strip);
-            if (!between)
+            int x = Left + from + _shift, top = Top + k * Strip;
+            if (lawn)
             {
+                Game.Graphics.DrawBackdropWorld(whole, 0, Game.Camera.X + x, Game.Camera.Y + top);
                 continue;
             }
-            InBetween.Tell(whole, lawn ? InBetween.Goes.WithRoom : InBetween.Goes.Not);
-            if (lawn || kind.IndexOfAnyExcept((byte)0) < 0)
+            Game.Graphics.DrawBackdrop(whole, 0, x, top);
+            if (still)
+            {
+                InBetween.Still(whole);
+            }
+            if (!between || kind.IndexOfAnyExcept((byte)0) < 0)
             {
                 continue;
             }
@@ -277,8 +282,7 @@ internal sealed class Scene
                 part[i] = kind[i] == 0 ? 0 : kind[i] == 1 ? part[i] : 0xff000000;
             }
             var own = new ModImage(wide, Strip, _part);
-            Game.Graphics.DrawBackdrop(own, 0, Left + from + _shift, Top + k * Strip);
-            InBetween.Tell(own, InBetween.Goes.WithRoom);
+            Game.Graphics.DrawBackdropWorld(own, 0, Game.Camera.X + x, Game.Camera.Y + top);
         }
         Cost[1] = Stopwatch.GetTimestamp() - start;
     }
@@ -314,7 +318,7 @@ internal sealed class Scene
         Game.Graphics.DrawScreenInFront(picture, x, y);
         if (InBetween.Works)
         {
-            InBetween.Tell(picture, all, wide, high);
+            InBetween.Window(picture, all, wide, high);
         }
     }
 

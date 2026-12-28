@@ -12,16 +12,13 @@ internal static class StoreyDraw
     {
         public ushort[] Tiles;
         public byte[] Kinds;
-        public ushort[] Graphics;
-        public ushort[] Colors;
+        public RoomDrawing Room;
         public string Look;
         public ushort[] Floor;   // the same look's bare floor, for the slanted walls' inner half
     }
 
     private const uint Grass = 0xff4a9c4a;
 
-    /// The four tiles of a burning torch: left upper, right upper, left lower, right lower. From the game's own data.
-    private static ushort[] s_torch;
     private static readonly Dictionary<string, ushort[]> s_floors = new();
     private static readonly ConcurrentDictionary<string, uint[]> s_floorPictures = new();
 
@@ -109,26 +106,31 @@ internal static class StoreyDraw
     /// Lets the game draw the room away from the screen. Only on the game's own thread.
     public static Drawn Read(Storey s, RoomDefinition d)
     {
-        s_torch ??= TorchTiles();
-        var (tiles, kinds) = Engine.DrawRoom(d);
-        var (graphics, colors) = Engine.Look(d);
+        var room = Game.Graphics.RoomDrawing(d);
         if (!s_floors.TryGetValue(s.Look, out var floor))
         {
             var bare = LookOf(s.Look);
             bare.Layout = RoomLayout.OneRoom;
             bare.Floor2 = 14;
             BareFloor(bare, 3);
-            s_floors[s.Look] = floor = Engine.DrawRoom(bare).Tiles;
+            s_floors[s.Look] = floor = TilesOf(Game.Graphics.RoomDrawing(bare));
         }
-        return new Drawn { Tiles = tiles, Kinds = kinds, Graphics = graphics, Colors = colors, Look = s.Look, Floor = floor };
+        var kinds = new byte[4096];
+        for (int i = 0; i < 4096; i++)
+        {
+            kinds[i] = (byte)room.BehaviorAt(i & 63, i >> 6);
+        }
+        return new Drawn { Tiles = TilesOf(room), Kinds = kinds, Room = room, Look = s.Look, Floor = floor };
     }
 
-    // the game keeps a room object's tiles in one table; the burning torch's four begin at 0xECA (column by column)
-    private static ushort[] TorchTiles()
+    private static ushort[] TilesOf(RoomDrawing room)
     {
-        var table = Game.Data.Assets.Get("kPredefinedTileData");
-        ushort Word(int n) => BitConverter.ToUInt16(table, 0xECA + n * 2);
-        return [Word(0), Word(2), Word(1), Word(3)];
+        var tiles = new ushort[4096];
+        for (int i = 0; i < 4096; i++)
+        {
+            tiles[i] = room.TileAt(i & 63, i >> 6);
+        }
+        return tiles;
     }
 
     /// Tiles the view draws instead of the game: the slanted walls' two edges, the ends of a wall's front, the wall beside the stairs, a garden, squares that come and go.
@@ -202,7 +204,7 @@ internal static class StoreyDraw
             ushort word = Changed(s, s.M, t, rim) ?? drawn.Tiles[t];
             if ((word & 0x3ff) != Machine.NoTile)
             {
-                Engine.Tile(drawn.Graphics, drawn.Colors, word, tile);
+                drawn.Room.DrawTile(word, tile);
             }
             for (int y = 0; y < 8; y++)
             {
@@ -353,19 +355,14 @@ internal static class StoreyDraw
         {
             return;
         }
-        var tile = new uint[64];
+        var lamp = Torch(drawn);
         foreach (var (x, y) in s.Torches)
         {
-            for (int k = 0; k < 4; k++)
+            for (int i = 0; i < 256; i++)
             {
-                Array.Clear(tile);
-                Engine.Tile(drawn.Graphics, drawn.Colors, s_torch[k], tile);
-                for (int i = 0; i < 64; i++)
+                if (lamp[i] >> 24 != 0)
                 {
-                    if (tile[i] >> 24 != 0)
-                    {
-                        px[((y + k / 2) * 8 + i / 8) * 512 + (x + k % 2) * 8 + i % 8] = tile[i];
-                    }
+                    px[(y * 8 + i / 16) * 512 + x * 8 + i % 16] = lamp[i];
                 }
             }
         }
@@ -374,16 +371,12 @@ internal static class StoreyDraw
     /// The burning torch of this look, 16 x 16: for lamps a boss has of his own.
     public static uint[] Torch(Drawn drawn)
     {
-        var px = new uint[256];
-        var tile = new uint[64];
-        for (int k = 0; k < 4; k++)
+        var px = drawn.Room.Lamp(true).GetPixels();
+        for (int i = 0; i < 256; i++)
         {
-            Array.Clear(tile);
-            Engine.Tile(drawn.Graphics, drawn.Colors, s_torch[k], tile);
-            for (int i = 0; i < 64; i++)
-            {
-                px[(k / 2 * 8 + i / 8) * 16 + k % 2 * 8 + i % 8] = tile[i];
-            }
+            // (a picture's colours are rounded another way than DrawTile's: here they are the same again)
+            uint Of(int bits) => (px[i] >> bits + 3 & 31) * 255 / 31 << bits;
+            px[i] = px[i] >> 24 == 0 ? 0 : 0xff000000 | Of(16) | Of(8) | Of(0);
         }
         return px;
     }
@@ -399,7 +392,7 @@ internal static class StoreyDraw
                 continue;
             }
             Array.Clear(tile);
-            Engine.Tile(drawn.Graphics, drawn.Colors, tiles[t], tile);
+            drawn.Room.DrawTile(tiles[t], tile);
             for (int y = 0; y < 8; y++)
             {
                 Array.Copy(tile, y * 8, px, (t / 64 * 8 + y) * 512 + t % 64 * 8, 8);

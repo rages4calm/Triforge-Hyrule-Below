@@ -103,7 +103,6 @@ internal sealed class HelmasaurFight : BossFight
 
     public override void Die(Floor floor, Sprite foe, Action<int, int> gone)
     {
-        Engine.FixExplosions();
         _gone = gone;
         Do(Does.Dies, 150);
         _shots.Clear();

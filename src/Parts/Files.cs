@@ -738,7 +738,7 @@ internal sealed class Files : Part
         Tower.Say($"file {_file} is an adventure again, its climb of floor {climb.Floor} is kept in climb{_file}.old.json");
     }
 
-    private static string Refusal(Climb climb) => Engine.Problem ?? Parts.Refusal(climb);
+    private static string Refusal(Climb climb) => Parts.Refusal(climb);
 
     // ---- the files on the disk
 

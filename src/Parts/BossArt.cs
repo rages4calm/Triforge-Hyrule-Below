@@ -8,22 +8,18 @@ namespace HyruleBelow;
 internal sealed class BossArt
 {
     private const uint Shade = 0xff181018;
-    private readonly ushort[] _tiles, _colors;
+    private readonly SpriteFrame _from;   // (a picture knows all the sprite tiles and colours it was made with)
     private readonly Dictionary<int, ModImage> _pieces = new();
     private static readonly Dictionary<(int, int), uint[]> s_shadows = new();
 
-    private BossArt(ushort[] tiles, ushort[] colors)
-    {
-        _tiles = tiles;
-        _colors = colors;
-    }
+    private BossArt(SpriteFrame from) => _from = from;
 
     /// Null: the game has no picture of him (then nothing is drawn, and the log says so).
     public static BossArt Of(SpriteId id)
     {
-        if (Game.Sprites[id].Pictures.Frame(0) is { } frame && Engine.TilesOf(frame) is { Tiles: not null, Colors.Length: >= 128 } got)
+        if (Game.Sprites[id].Pictures.Frame(0) is { } frame)
         {
-            return new BossArt(got.Tiles, got.Colors);
+            return new BossArt(frame);
         }
         Tower.Say($"no pictures of {id}");
         return null;
@@ -37,29 +33,22 @@ internal sealed class BossArt
         {
             return known;
         }
-        int size = big ? 16 : 8, palette = word >> 9 & 7;
-        var px = new uint[size * size];
-        for (int y = 0; y < size; y++)
+        int size = big ? 16 : 8;
+        var piece = _from.SpriteChars(word & 0x1ff, size, word >> 9 & 7, (word & 0x4000) != 0);
+        if ((word & 0x8000) != 0)
         {
-            for (int x = 0; x < size; x++)
+            var px = piece.GetPixels();
+            for (int y = 0; y < size / 2; y++)
             {
-                int sx = (word & 0x4000) != 0 ? size - 1 - x : x, sy = (word & 0x8000) != 0 ? size - 1 - y : y;
-                int tile = word & 0x100 | (word & 0xf0) + (sy >> 3 << 4) & 0xf0 | (word & 15) + (sx >> 3) & 15;
-                int at = tile * 16 - 0x400 + (sy & 7), bit = 7 - (sx & 7);
-                if (at < 0 || at + 8 >= _tiles.Length)
+                for (int x = 0; x < size; x++)
                 {
-                    continue;
-                }
-                int low = _tiles[at], high = _tiles[at + 8];
-                int index = low >> bit & 1 | (low >> bit + 8 & 1) << 1 | (high >> bit & 1) << 2 | (high >> bit + 8 & 1) << 3;
-                if (index > 0)
-                {
-                    int c = _colors[palette * 16 + index], r = c & 31, g = c >> 5 & 31, b = c >> 10 & 31;
-                    px[y * size + x] = 0xff000000 | (uint)(b << 3 | b >> 2) << 16 | (uint)(g << 3 | g >> 2) << 8 | (uint)(r << 3 | r >> 2);
+                    int top = y * size + x, foot = (size - 1 - y) * size + x;
+                    (px[top], px[foot]) = (px[foot], px[top]);
                 }
             }
+            piece = new ModImage(size, size, px);
         }
-        return _pieces[key] = new ModImage(size, size, px);
+        return _pieces[key] = piece;
     }
 
     /// Draws a piece at a place of the room. foot: the line it stands on: who stands lower is in front of it.

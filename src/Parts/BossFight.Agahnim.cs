@@ -99,7 +99,8 @@ internal sealed partial class AgahnimFight : BossFight
         public void Draw(Actor actor, int priority)
         {
             int sx = actor.X - Game.Camera.X, sy = actor.Y - Game.Camera.Y;
-            Engine.MovePieces((x, y, tile) => !shadow && tile == ShadowTile ? null : (x + 256 * (int)MathF.Round((sx - x) / 256f), y + 256 * (int)MathF.Round((sy - y) / 256f)));
+            _look.Piece = piece => !shadow && piece.Tile == ShadowTile ? null
+                : piece with { X = piece.X + 256 * (int)MathF.Round((sx - piece.X) / 256f), Y = piece.Y + 256 * (int)MathF.Round((sy - piece.Y) / 256f) };
             _look.Draw(actor, priority);
         }
     }

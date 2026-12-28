@@ -32,6 +32,6 @@ internal sealed class CheatsLock : Part
         }
     }
 
-    // it is here, whatever its version or its file's name, and did not say that it asks
-    private bool IsOld => _old ??= AppDomain.CurrentDomain.GetData("Cheats.KnowsTower") is not true && AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetType("Cheats.CheatsMod") != null);
+    // it runs, whatever its version, and did not say that it asks
+    private bool IsOld => _old ??= AppDomain.CurrentDomain.GetData("Cheats.KnowsTower") is not true && Game.Mods.IsRunning("Cheats");
 }

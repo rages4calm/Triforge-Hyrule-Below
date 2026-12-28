@@ -157,7 +157,6 @@ internal sealed partial class KholdstareFight : BossFight
 
     public override void Die(Floor floor, Sprite foe, Action<int, int> gone)
     {
-        Engine.FixExplosions();
         _ended = gone;
         _body.Untouchable = _body.IgnoresProjectiles = true;
         _falls.Clear();

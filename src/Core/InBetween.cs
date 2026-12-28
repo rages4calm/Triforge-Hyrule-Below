@@ -5,27 +5,20 @@ using Triforge.Api;
 namespace HyruleBelow;
 
 /// With an FPS limit above 60, Triforge's motion smoothing draws pictures between two of the game's frames: the room and
-/// everybody in it are moved part of the way, but not what lies behind the room (DrawBackdrop). The floors' own parts are
-/// drawn there: they came apart from the room (black cracks), and it all shook. Here every such picture's pieces are put
-/// where they belong: a part of the room goes with the room, the land below stays still until the next frame.
-/// Wanted from Triforge itself, so that this file can go. Where it cannot be done, everything is drawn as before.
+/// everybody in it are moved part of the way. The floors' own parts behind the room go with it (DrawBackdropWorld, Triforge
+/// 1.0.7). What is far below must not: it moves much less than the room. But a picture at a place on the screen (DrawBackdrop)
+/// still moves with the wide camera in them, there and back. Here it stays where it is until the next frame, and so does the
+/// land in the piece that covers the stairs' wall while its frame goes with the wall.
+/// Wanted from Triforge itself, so that this file can go: a backdrop that stays still on the screen, and a picture in front that
+/// is a window onto it. It is the only file that reaches past Triforge.Api for drawing. Where it cannot be done, the land
+/// trembles by a pixel or two as the wide camera moves; the rooms stay whole.
 internal static class InBetween
 {
-    /// How a piece moves in these pictures.
-    public enum Goes
-    {
-        /// with the room, like everything the game draws
-        WithRoom,
-        /// not at all: it stays where it is on the screen
-        Not,
-        /// its place goes with the room, what is seen in it stays still
-        Window,
-    }
-
     private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    private static readonly Dictionary<object, (Goes Goes, object Whole, int X, int Y)> s_pieces = new(ReferenceEqualityComparer.Instance);
-    private static readonly List<(IList List, int At, object Piece, int X, int Y, int SrcX, int SrcY, Goes Goes)> s_found = new();
+    // Whole: null, or the picture a window is cut from, and where
+    private static readonly Dictionary<object, (object Whole, int X, int Y)> s_pieces = new(ReferenceEqualityComparer.Instance);
+    private static readonly List<(IList List, int At, object Piece, int X, int Y, int SrcX, int SrcY, bool Window)> s_found = new();
     private static bool s_looked, s_ready, s_searched, s_failed;
     private static PropertyInfo s_services, s_enabled;
     private static object s_proxy, s_before;
@@ -48,7 +41,7 @@ internal static class InBetween
         }
     }
 
-    /// Such pictures are made, or may be, and their pieces cannot be moved (another Triforge): then a room can shake.
+    /// Such pictures are made, or may be, and their pieces cannot be moved (another Triforge): then the land below can tremble.
     public static bool Shakes
     {
         get
@@ -68,6 +61,9 @@ internal static class InBetween
         }
     }
 
+    /// Such pictures are made, or may be.
+    public static bool MayBe => Works || Shakes;
+
     /// For the tests: as if this Triforge were another one.
     internal static void Break() => Fail(new InvalidOperationException("a test"));
 
@@ -79,11 +75,11 @@ internal static class InBetween
         s_searched = false;
     }
 
-    /// Tells how this picture goes, as it is drawn for this frame.
-    public static void Tell(ModImage picture, Goes goes) => s_pieces[s_pixels.GetValue(picture)] = (goes, null, 0, 0);
+    /// This picture, drawn for this frame, stays where it is on the screen.
+    public static void Still(ModImage picture) => s_pieces[s_pixels.GetValue(picture)] = (null, 0, 0);
 
-    /// The same for a window: the picture it is cut from, and where.
-    public static void Tell(ModImage picture, ModImage whole, int x, int y) => s_pieces[s_pixels.GetValue(picture)] = (Goes.Window, s_pixels.GetValue(whole), x, y);
+    /// This one goes with the room, but what is seen in it stays still: the picture it is cut from, and where.
+    public static void Window(ModImage picture, ModImage whole, int x, int y) => s_pieces[s_pixels.GetValue(picture)] = (s_pixels.GetValue(whole), x, y);
 
     /// Asked before every picture: put between the engine and its own answer.
     public static void Begin()
@@ -154,15 +150,15 @@ internal static class InBetween
                 Search();
             }
             int camX = (int)s_camX.GetValue(null), camY = (int)s_camY.GetValue(null), shiftX = (int)s_shiftX.GetValue(null), shiftY = (int)s_shiftY.GetValue(null);
-            foreach (var (list, at, piece, x, y, srcX, srcY, goes) in s_found)
+            foreach (var (list, at, piece, x, y, srcX, srcY, window) in s_found)
             {
                 if (at >= list.Count || !ReferenceEquals(s_image.GetValue(list[at]), s_image.GetValue(piece)))
                 {
                     continue;
                 }
-                s_x.SetValue(piece, goes == Goes.Not ? x + shiftX : x - camX);
-                s_y.SetValue(piece, goes == Goes.Not ? y - shiftY : y - camY);
-                if (goes == Goes.Window)
+                s_x.SetValue(piece, window ? x - camX : x + shiftX);
+                s_y.SetValue(piece, window ? y - camY : y - shiftY);
+                if (window)
                 {
                     s_srcX.SetValue(piece, srcX - camX - shiftX);
                     s_srcY.SetValue(piece, srcY - camY + shiftY);
@@ -203,7 +199,7 @@ internal static class InBetween
                     s_image.SetValue(piece, told.Whole);
                     list[i] = piece;
                 }
-                s_found.Add((list, i, piece, x, y, told.X, told.Y, told.Goes));
+                s_found.Add((list, i, piece, x, y, told.X, told.Y, told.Whole != null));
             }
         }
     }

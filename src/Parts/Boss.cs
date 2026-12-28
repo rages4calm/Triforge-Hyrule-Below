@@ -494,7 +494,6 @@ internal sealed class Boss : Part
     {
         IsDying = true;
         var floor = _floor;
-        Engine.FixExplosions();
         // the winner is safe: the holes close
         if (floor.Platform is { } platform)
         {

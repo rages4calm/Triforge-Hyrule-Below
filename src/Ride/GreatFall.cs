@@ -156,17 +156,13 @@ internal sealed class GreatFall : Trip
             case Act.Ride:
                 _camY = _how is Start_.Chickens or Start_.Walked ? Math.Max(_camY, 288) : _camY;   // (where the roof's end left the eye)
                 Tower.Part<Voice>().Hush();
-                Engine.SongsForRooms();
-                sound.PlayMusic(_last && Engine.SongsOfTheEnd(true) ? MusicTrack.Credits : MusicTrack.HyruleCastle);   // (a shop's tune would be the one for a lift, but it is silent in a room: see Opening.Courtyard)
+                sound.PlayMusic(_last ? MusicTrack.Credits : MusicTrack.HyruleCastle);   // (a shop's tune would be the one for a lift, but it is silent in a room: see Opening.Courtyard)
                 LiftSign.Ring();
                 (_bell, _bright) = (90, 9);
                 break;
             case Act.Quiet:
                 sound.FadeOutMusic();
                 sound.PlayAmbient(AmbientSound.Stop);
-                break;
-            case Act.Landing when _last:
-                Engine.SongsOfTheEnd(false);
                 break;
         }
     }

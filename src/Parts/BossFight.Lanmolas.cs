@@ -152,7 +152,6 @@ internal sealed class LanmolasFight : BossFight
 
     private void Dies(Worm worm, Action<int, int> gone)
     {
-        Engine.FixExplosions();
         worm.Does = Does.Dies;
         worm.Age = 0;
         worm.Gone = gone;

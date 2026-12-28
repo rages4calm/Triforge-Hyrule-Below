@@ -286,7 +286,6 @@ internal sealed class Builder
         var room = Game.World.Rooms[floor.Room];
         room.Set(floor.Definition);
         room.ForgetState();
-        Engine.SetLamps(floor.Room, floor.Definition.Torches);
         for (int tile = 0; tile < 4096; tile++)
         {
             Game.World.Tiles.SetInRoom(floor.Room, tile & 63, tile >> 6, floor.KindFor(tile));

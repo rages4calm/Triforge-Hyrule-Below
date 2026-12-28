@@ -115,7 +115,6 @@ internal sealed class ArrghusFight : BossFight
 
     public override void Die(Floor floor, Sprite foe, Action<int, int> gone)
     {
-        Engine.FixExplosions();
         _ended = gone;
         _shots.Clear();
         _body.Untouchable = _body.IgnoresProjectiles = true;

@@ -19,11 +19,6 @@ public sealed class HyruleBelowMod : Mod
     public override void Load(ModContext context)
     {
         Tower.Now.Context = context;
-        Engine.Check();
-        if (Engine.Problem != null)
-        {
-            context.LogWarning(Engine.Problem);
-        }
 #if LAB
         Lab.Lab.Load();
 #endif
