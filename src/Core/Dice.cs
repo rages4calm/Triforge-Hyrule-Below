@@ -4,7 +4,10 @@ namespace HyruleBelow;
 /// rolls the same: see Snapshot.
 internal sealed class Dice
 {
-    private uint _state = (uint)Random.Shared.NextInt64(1, uint.MaxValue);
+    /// For the tests: every one of them begins with this number. 0: with chance.
+    public static uint First;
+
+    private uint _state = First != 0 ? First : (uint)Random.Shared.NextInt64(1, uint.MaxValue);
 
     private uint Roll()
     {

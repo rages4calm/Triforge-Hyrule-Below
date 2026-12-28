@@ -14,8 +14,8 @@ internal static class Lab
     {
         public bool PortAdditions => true; public void OpenOptions() { } public void ResetToTitle() => ZeldaRtl.Reset(true); public void Quit() => Stop = true;
         public void ImposeViewShape((int Sides, bool Taller, bool WideCamera)? shape) { } public void NoteViewShift(int x, int y) { } public (int X, int Y) ViewShiftOffset() => (0, 0);
-        public (int X, int Y) Bg1ShiftOffset(int quarters, ref int partX, ref int partY) => (0, 0); public bool HudMoved => false; public (int X, int Y) HudShift(HudPiece piece) => (0, 0);
-        public (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of) => (0, 0);
+        public (int X, int Y) Bg1ShiftOffset(int quarters, ref int partX, ref int partY) => (0, 0); public bool HudMoved => false; public float HudSize => 1;
+        public HudSpot HudPlace(HudPiece piece) => HudSpot.Usual; public HudSpot HudPicturePlace(int x, int y, int width, int height, string of) => HudSpot.Usual;
     }
     static bool Stop;
     // the robot of a mod's lab build: HyruleBelow.Lab.Robot.Keys are its buttons, .Finished ends the run

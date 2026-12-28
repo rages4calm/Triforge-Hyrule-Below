@@ -16,6 +16,7 @@ internal static class Lab
 
     public static void Load()
     {
+        Dice.First = (uint)Number("DICE", 0);   // (before the first part is made)
         SpeedTest.Early();
         Parts.All.Add(new Switches());
         Parts.All.Add(new GoalSwitches());
@@ -36,6 +37,7 @@ internal static class Lab
         Parts.All.Add(new ArtSheet());
         Parts.All.Add(new Grounds());
         Parts.All.Add(new SpeedTest());
+        Parts.All.Add(new Alike());
         if (Has("CHECK"))
         {
             Check.Run();

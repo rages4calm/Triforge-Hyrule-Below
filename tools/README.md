@@ -101,6 +101,8 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole, does nothing stand on an edge, no plan twice in a row? |
 | `HB_MAP=11:19` | the plans of these floors as text in the log |
 | `HB_SHEET=n` (or `21:30`) | the pictures of floors 1 to n (21 to 30) from above; then `python tools/sheet.py runs/NAME/shots OUT.png` |
+| `HB_DICE=n` | chance begins with this number every time: two builds then play the same fight, blow for blow |
+| `HB_ALIKE=1` (or 2) | one number for each kind of picture taken from the game, to compare two builds (2: as raw files too) |
 | `HB_TUNES=1` | every change of the music in the log |
 | `HB_CLOCK=1`, `HB_DAYSPEED=n` | every hour of the world and its weather in the log; the day goes n times faster |
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole? |
