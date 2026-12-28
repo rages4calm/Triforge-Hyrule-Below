@@ -50,7 +50,7 @@ internal sealed partial class AuditFight : OwnFight
 
     protected override bool IsOpen => _does == Does.Stands && Age >= Opens || _does is Does.Woe or Does.Pants && Age > 6;
     protected override int MostHits => 2;
-    protected override bool Bites => _does is (Does.Watches or Does.Whips or Does.Sends) && Age > 30;   // (not at once: somebody may just have struck him)
+    protected override bool Bites => false;   // (he does not touch the clients: what hurts here is paper, and it can be seen coming)
     protected override (int X, int Y, int Wide, int High) Flesh => Size switch { 0 => (-12, -36, 24, 38), 1 => (-20, -38, 40, 40), _ => (-32, -44, 64, 46) };
 
     // ---- the money: it is never in danger
@@ -395,7 +395,7 @@ internal sealed partial class AuditFight : OwnFight
         _missed++;
     }
 
-    private const int Beat = 60, Shown = 26;   // from form to form; so long he holds one up to be read
+    private const int Beat = 46, Shown = 26;   // from form to form; so long he holds one up to be read
 
     private void Sending(Floor floor, (int X, int Y) feet)
     {
@@ -444,7 +444,7 @@ internal sealed partial class AuditFight : OwnFight
                 if (form.Age == Shown)
                 {
                     float way = Math.Max(1, FightTools.Far(form.X, form.Y, feet.X, feet.Y - 6));
-                    (form.Dx, form.Dy) = ((feet.X - form.X) / way * 1.5f, (feet.Y - 6 - form.Y) / way * 1.5f);
+                    (form.Dx, form.Dy) = ((feet.X - form.X) / way * 1.75f, (feet.Y - 6 - form.Y) / way * 1.75f);
                     Game.Sound.PlayEffect(SoundEffect.Swish);
                 }
                 continue;
@@ -458,7 +458,7 @@ internal sealed partial class AuditFight : OwnFight
             }
             form.X += form.Dx;
             form.Y += form.Dy;
-            if (FightTools.IsCut(floor, form.X, form.Y, 38, 24))
+            if (FightTools.IsCut(floor, form.X, form.Y, 40, 29))
             {
                 form.Back = true;
                 Game.Sound.PlayEffect(SoundEffect.Bonk);
@@ -568,7 +568,7 @@ internal sealed partial class AuditFight : OwnFight
                 if (Age >= _lasts)
                 {
                     (X, Y) = Carried(floor, X, Y);
-                    Do(Does.Hangs, size == 2 ? 44 : 36);
+                    Do(Does.Hangs, size == 2 ? 32 : 26);
                     Game.Sound.PlayEffect(SoundEffect.EnemyAlert);
                 }
                 break;
@@ -632,7 +632,7 @@ internal sealed partial class AuditFight : OwnFight
     // thin again and quick again: as a swarm straight through the place where Link is, a line shows it first
     private void Aim((int X, int Y) feet)
     {
-        Do(Does.Aims, 38);
+        Do(Does.Aims, 27);
         (_fromX, _fromY) = (X, Y);
         float far = Math.Max(1, FightTools.Far(X, Y, feet.X, feet.Y));
         (_dx, _dy) = ((feet.X - X) / far, (feet.Y - Y) / far);
@@ -640,7 +640,7 @@ internal sealed partial class AuditFight : OwnFight
         Game.Sound.PlayEffect(SoundEffect.SwordShine);
     }
 
-    private const float Rush = 4.4f;
+    private const float Rush = 5f;
 
     private void Dart(Floor floor, (int X, int Y) feet)
     {
@@ -675,6 +675,10 @@ internal sealed partial class AuditFight : OwnFight
         }
         if (++_dropsDone < _drops)
         {
+            if (_dropsDone % 2 == 1)
+            {
+                AddBill(X, Y - 10, X, Math.Max(216, Y - 40), 48);   // (one that he leaves behind)
+            }
             Aim(feet);
         }
         else

@@ -338,7 +338,7 @@ internal sealed partial class AuditFight
 
     private void Papers(Floor floor, int clock)
     {
-        if (_voidAge is > 0 and < 62)
+        if (_voidAge is > 0 and < 56)
         {
             foreach (var (x, y) in _voids)
             {

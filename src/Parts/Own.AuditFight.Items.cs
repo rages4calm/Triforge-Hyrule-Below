@@ -7,10 +7,10 @@ namespace HyruleBelow;
 internal sealed partial class AuditFight
 {
     private const int Foes = 0, Falls = 1, Gifts = 2, Time = 3, Losses = 4;
-    private const int Marked = 50;                    // frames a gift's place is marked before it comes down
-    private const int HandWaits = 54, HandRuns = 300; // the clock's hand: it only shows, then it goes round
-    private const float HandTurns = .0145f;           // a frame
-    private const float LineGoes = 1.9f;
+    private const int Marked = 40;                    // frames a gift's place is marked before it comes down
+    private const int HandWaits = 54, HandRuns = 290; // the clock's hand: it only shows, then it goes round
+    private const float HandTurns = .019f;           // a frame
+    private const float LineGoes = 2.6f;
     private const int LineWaits = 50, Gap = 27;       // the red line: it blinks at the rim first; half of its gap
     private const int WhipLasts = 236, Unrolled = 66, Glows = 72, Burning = 104, Rolled = 196;
     private const int Stamps = 5;                     // on the receipt; the first is so far from him, each so far from the last
@@ -90,7 +90,7 @@ internal sealed partial class AuditFight
                 {
                     // a fan over his head first, then one after the other
                     float way = MathF.PI * (1 + (k + .5f) / bills);
-                    AddBill(X, Y - 20, Math.Clamp(X + 78 * MathF.Cos(way), 108, 404), Math.Max(216, Y - 6 + 44 * MathF.Sin(way)), 56 + 24 * k);
+                    AddBill(X, Y - 20, Math.Clamp(X + 78 * MathF.Cos(way), 108, 404), Math.Max(216, Y - 6 + 44 * MathF.Sin(way)), 50 + 19 * k);
                 }
                 Game.Sound.PlayEffect(SoundEffect.BeeBuzz);
                 break;
@@ -128,7 +128,7 @@ internal sealed partial class AuditFight
             if (Boss.MayOpen(x, y) && FightTools.Far(x + 16, y + 16, X, Y) > 44)
             {
                 _voids.Add((x, y));
-                Boss.Open(x, y, 62, 250);
+                Boss.Open(x, y, 56, 280);
             }
         }
     }
@@ -144,13 +144,13 @@ internal sealed partial class AuditFight
                 bool near = _more % 2 == 0;
                 var (x, y) = Carried(floor, feet.X + (near ? 0 : Dice.Next(-70, 71)), feet.Y + (near ? 0 : Dice.Next(-50, 51)), 12);
                 _gifts.Add(new Gift { X = x, Y = y });
-                _moreIn = 26;
+                _moreIn = 20;
             }
             else
             {
                 bool left = _more % 2 == 0;
                 _lines.Add(new Line { X = left ? 100 : 412, Dx = left ? LineGoes : -LineGoes, GapY = Math.Clamp(feet.Y + Dice.Next(-52, 53), 250, 432) });
-                _moreIn = 96;
+                _moreIn = 74;
                 Game.Sound.PlayEffect(SoundEffect.SwordCharged);
             }
         }
@@ -208,7 +208,7 @@ internal sealed partial class AuditFight
                 if (bill.Age == bill.Waits)
                 {
                     float far = Math.Max(1, FightTools.Far(bill.X, bill.Y, feet.X, feet.Y - 6));
-                    (bill.Dx, bill.Dy) = ((feet.X - bill.X) / far * 2.3f, (feet.Y - 6 - bill.Y) / far * 2.3f);
+                    (bill.Dx, bill.Dy) = ((feet.X - bill.X) / far * 2.8f, (feet.Y - 6 - bill.Y) / far * 2.8f);
                     Game.Sound.PlayEffect(SoundEffect.Swish);
                 }
                 continue;
@@ -272,6 +272,14 @@ internal sealed partial class AuditFight
             _swing = Dice.Next(2) * 2 - 1;
             Says(Dice.Next(3) switch { 0 => "Your receipt.", 1 => "Please keep this.", _ => "Sign at the flames." }, 84, 80);
             Game.Sound.PlayEffect(SoundEffect.Boomerang);
+        }
+        // towards the end of this part some bills come with it
+        if (Age == Unrolled && Left <= Third + 3)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                AddBill(X, Y - 20, X + 34 * (k - 1), Math.Max(216, Y - 50), 60 + 26 * k);
+            }
         }
         _flip = MathF.Cos(_whip) < 0;
         if (Age == Burning)

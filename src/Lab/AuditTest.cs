@@ -97,7 +97,7 @@ namespace HyruleBelow
 namespace HyruleBelow.Lab
 {
     /// HB_AUDIT=1: the robot plays Count Taxula as somebody does who has understood him: it looks a second ahead, thinks
-    /// anew only every few frames (HB_SLOW=n), and strikes what should be struck. HB_RUPEES, HB_FOES, HB_FALLS, HB_GIFTED,
+    /// anew only every few frames (HB_SLOW=n), and strikes what should be struck. HB_RUPEES, HB_FOES, HB_FALLS,
     /// HB_LOSSES, HB_HOURS: the numbers of the climb. HB_TELLS=n: a line every n frames.
     internal sealed class AuditTest : Part
     {
@@ -180,6 +180,13 @@ namespace HyruleBelow.Lab
                 Robot.Keys = (int)Buttons.Left;
                 return;
             }
+            // HB_IDLE=1: he walks onto the platform and then does nothing at all
+            if (Lab.Has("IDLE"))
+            {
+                var place = FightTools.Feet(floor);
+                Robot.Keys = Tower.Frame > 260 ? 0 : (place.Y < 330 ? (int)Buttons.Down : 0) | (place.X > 262 ? (int)Buttons.Left : 0);
+                return;
+            }
             if (Lab.Text("DUEL") == "" || fight == null || Tower.Part<Boss>().IsDying)
             {
                 return;
@@ -197,7 +204,7 @@ namespace HyruleBelow.Lab
                 float dx = at.X - lx, dy = at.Y - ly + 6;
                 bool side = Math.Abs(dx) > Math.Abs(dy);
                 bool form = fight.Target(floor) == null;
-                if (Math.Max(Math.Abs(dx), Math.Abs(dy)) < (form ? 40 : 30) && Math.Min(Math.Abs(dx), Math.Abs(dy)) < (form ? 20 : 14) && (at.Strike || form && fight.Hurts(floor, lx, ly, 14)))
+                if (Math.Max(Math.Abs(dx), Math.Abs(dy)) < (form ? 40 : 30) && Math.Min(Math.Abs(dx), Math.Abs(dy)) < (form ? 26 : 14) && (at.Strike || form && fight.Hurts(floor, lx, ly, 14)))
                 {
                     int face = (int)(side ? dx > 0 ? Buttons.Right : Buttons.Left : dy > 0 ? Buttons.Down : Buttons.Up);
                     var facing = side ? dx > 0 ? Facing.Right : Facing.Left : dy > 0 ? Facing.Down : Facing.Up;
