@@ -67,7 +67,10 @@ internal sealed class Captain : Part
     private const int Whirls = 2;   // the engine's state of the iron-ball soldier: the ball flies around him, then at Link
 
     private readonly List<Body> _bodies = new();
+    private const int Patience = 10, Again = 15 * 60;   // so many blows for nothing, and he is told how it goes; not more often than this
+
     private Rank _rank;
+    private int _vain, _told = -Again;
     private Floor _floor;
     private static readonly PropertyKey<bool> s_mark = new("HyruleBelow.Captain");
 
@@ -99,6 +102,7 @@ internal sealed class Captain : Part
     private void Forget()
     {
         _bodies.Clear();
+        _vain = 0;
         _rank = null;
         _floor = null;
     }
@@ -345,6 +349,7 @@ internal sealed class Captain : Part
     private void OverTheEdge(Floor floor, Body body)
     {
         var foe = body.Foe;
+        _vain = 0;   // (he has found out)
         int x = foe.X - floor.ToWorldX(0), y = foe.Y - floor.ToWorldY(0);
         body.Picture = foe.Picture(24);
         // away from the last place that carried him, straight out
@@ -492,6 +497,11 @@ internal sealed class Captain : Part
             bool edge = NearTheEdge(_floor, foe, 44);
             Game.Sound.PlayEffect(SoundEffect.Clank);
             Tower.Part<Numbers>().Show(edge ? "NO NO NO" : "HA!", edge ? Numbers.White : Numbers.Gold, foe.X + 8, foe.Y - 16);
+            if (++_vain >= Patience && Math.Abs(Tower.Frame - _told) >= Again)
+            {
+                (_vain, _told) = (0, Tower.Frame);
+                Tower.Announce("Push him over the edge. Then one blow for each hand.");
+            }
         }
         if (_rank.OnlyTheEdge || whole == 0)
         {
