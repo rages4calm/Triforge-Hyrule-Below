@@ -156,7 +156,7 @@ internal sealed class LegChest(Loot loot) : ModSpriteType
 
     public override void Draw(Sprite sprite)
     {
-        if (_chest == null || sprite.Data<Mind>() is not { } mind)
+        if (_chest == null || sprite == null || sprite.Data<Mind>() is not { } mind)   // (no sprite: a blow emptied it just before its turn to be drawn)
         {
             return;
         }

@@ -586,6 +586,10 @@ internal sealed class Tower
             Parts.Failed(Part<Files>(), "SaveNow", e);
         }
         WriteMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        if (WriteMs > 250)
+        {
+            Say($"the climb took {WriteMs:F0} ms to write: the disk was busy");   // (a player sees the game stand still for that long)
+        }
     }
 
     // ---- blows and foes
