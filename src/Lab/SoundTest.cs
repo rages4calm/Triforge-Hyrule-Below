@@ -8,7 +8,7 @@ namespace HyruleBelow.Lab;
 /// test-1 to test-6.wav (steady tones of 300, 400 ... Hz), nothing.wav (silence), broken.ogg, cut.ogg.
 /// HB_BEND=climbs:falls, each 0 or 1: the two switches. HB_MUTE=1: the bender takes all music away: what is left does not cancel out.
 /// HB_NOBUS=1: other mods have taken all buses. HB_BENDER=folder: the bender alone, with made-up music, as raw floats.
-/// HB_PAGES=folder: the soundtrack's page as pictures, 256 and 398 wide. HB_SAYMUSIC=1: which song the sound chip plays (0: none, a file does), at each change.
+/// HB_PAGES=folder: the soundtrack's page as pictures, 256 and 398 wide. HB_SHUFFLE=1: the mix. HB_SAYMUSIC=1: which song the sound chip plays (0: none, a file does), at each change.
 internal sealed class SoundTest : Part
 {
     private const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -55,6 +55,10 @@ internal sealed class SoundTest : Part
         if (Lab.Has("MUTE"))
         {
             MusicClimbs.Loud(0, .01f);
+        }
+        if (Tower.Frame == 30)
+        {
+            Tower.Say("JUKEBOX has room on " + string.Join(" ", Enumerable.Range(1, 19).Select(k => k * 5).Where(f => (f % 10 == 0 || f == 95) && Jukebox.Fits(Tower[f].Storey))));
         }
         if (Tower.Frame == 30 && Lab.Has("PAGES"))
         {

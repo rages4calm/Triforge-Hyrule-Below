@@ -10,10 +10,11 @@ internal sealed class Jukebox : Part
     private const int HisOwn = 12;                               // so many of the player's files in one garden
     public const string Dud = "song:dud";
 
+    // (two rows of 28 letters at most: the narrow picture has no room for more)
     private static readonly string[] s_lines =
     [
-        "It takes no coins. It has seen your purse.", "The bed is right there. It knows.", "Nobody carried it up here. Do not ask.", "The bottle seller hums along. Badly.",
-        "Dancing is allowed until the hedge.", "Best heard sitting. There are no chairs.",
+        "It takes no coins.|It has seen your purse.", "The bed is right there.|It knows.", "Nobody carried it up here.|Do not ask.", "The seller hums along.|Badly.",
+        "Dancing is allowed|as far as the hedge.", "Best heard sitting.|There are no chairs.",
     ];
 
     // (what is heard is no part of the climb: not in the part's own fields, so no bug report's snapshot holds it)
@@ -85,6 +86,13 @@ internal sealed class Jukebox : Part
         }
     }
 
+    /// He stands before it and looks at it: A is for the records, not for whoever stands beside it.
+    public static bool IsFaced(Floor floor)
+    {
+        var (lx, ly) = floor.LinkAt;
+        return Math.Abs(lx + 8 - X - Wide / 2) <= 16 && ly + 16 >= Y + High && ly <= Y + High + 6 && Game.Link.Facing == Facing.Up && Stands(floor);
+    }
+
     public override void Frame(Floor floor)
     {
         _near = false;
@@ -97,7 +105,7 @@ internal sealed class Jukebox : Part
         {
             Firm(floor);   // (this garden has only just grown around him)
         }
-        if (Math.Abs(lx + 8 - X - Wide / 2) > 16 || ly + 16 < Y + High || ly > Y + High + 14 || HyruleBelow.Quiet.IsBusy())
+        if (!IsFaced(floor) || HyruleBelow.Quiet.IsBusy())
         {
             return;
         }
@@ -125,11 +133,11 @@ internal sealed class Jukebox : Part
         }
         string record = s_records[s_at];
         Tunes.Record = record;
-        (s_title, s_line) = ($"{s_at + 1}. {Short(Soundtrack.TitleOf(record))}", record == Dud ? "This one has been sat on." : s_told % 3 == 0 ? s_lines[s_told / 3 % s_lines.Length] : null);
+        (s_title, s_line) = ($"{s_at + 1}. {Short(Soundtrack.TitleOf(record))}", record == Dud ? "Somebody has sat on this one." : s_told % 3 == 0 ? s_lines[s_told / 3 % s_lines.Length] : null);
         s_told++;
     }
 
-    private static string Short(string title) => title.Length <= 26 ? title : title[..25] + "...";
+    private static string Short(string title) => title.Length <= 24 ? title : title[..22] + "...";
 
     // what this garden has: always the same as long as the files are
     private static List<string> Stock(Floor floor)
@@ -162,7 +170,7 @@ internal sealed class Jukebox : Part
         }
         bool plays = s_at >= 0;
         int look = plays ? 1 + Tower.Frame / 10 % 4 : 0;
-        Game.Graphics.DrawWorldStanding(s_looks[look], 0, floor.ToWorldX(X), floor.ToWorldY(Y), floor.ToWorldY(Y + High) - 2);
+        Game.Graphics.DrawWorld(s_looks[look], 0, floor.ToWorldX(X), floor.ToWorldY(Y));   // (under everybody: nobody can get behind it)
         if (plays && s_records[s_at] != Dud)
         {
             for (int k = 0; k < 2; k++)
@@ -174,9 +182,10 @@ internal sealed class Jukebox : Part
         if (s_title != null)
         {
             Say(floor, s_title, Numbers.Gold, 14);
-            if (s_line != null)
+            var rows = s_line?.Split('|') ?? [];
+            for (int k = 0; k < rows.Length; k++)
             {
-                Say(floor, s_line, Numbers.White, -2);
+                Say(floor, rows[k], Numbers.White, -2 - 14 * k);
             }
             if (++s_age > 200)
             {
