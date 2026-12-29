@@ -199,10 +199,6 @@ internal sealed partial class VendFight
             BossArt.Shadow(floor, x, y, 30, 8);
         }
         art.Draw(floor, tag, tag == "hop" ? _e5.Age % HopLasts * 25 / HopLasts : _e5.Age, x, y, z, _e5.Flip);
-        if (_e5.Is == Crawls.Loves && _e5.Age % 26 == 1 && Tower.Now.Playing)
-        {
-            Motes.Add(x, y, 38, .3f * (Dice.NextSingle() - .5f), 0, .5f, 44, 5, 0xff5078ff, 0xff3830d0);
-        }
     }
 
     // round and wet, all of it moving

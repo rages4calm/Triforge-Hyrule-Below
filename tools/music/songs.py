@@ -347,9 +347,9 @@ def sucked():
     return whole
 
 
-import canteen
+import canteen, press
 
-SONGS = dict(vend=canteen.vend, vend_late=canteen.late, disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked)
+SONGS = dict(critic=press.critic, critic_late=press.late, vend=canteen.vend, vend_late=canteen.late, disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked)
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

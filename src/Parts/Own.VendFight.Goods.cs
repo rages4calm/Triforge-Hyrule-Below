@@ -271,6 +271,9 @@ internal sealed partial class VendFight
                 }
                 break;
             }
+            case Crawls.Loves when _e5.Age % 26 == 1:
+                Motes.Add(_e5.X, _e5.Y, 38, .3f * (Dice.NextSingle() - .5f), 0, .5f, 44, 5, 0xff5078ff, 0xff3830d0);
+                break;
             case Crawls.Follows when _does == Does.Flees:
             {
                 // after Link; when that takes too long it goes to see the family

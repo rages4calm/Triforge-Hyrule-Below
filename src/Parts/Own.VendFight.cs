@@ -33,6 +33,7 @@ internal sealed partial class VendFight : OwnFight, IWished
     private readonly bool[] _sold = new bool[3];
     private Does _does;
     private int _lasts, _turn, _order, _pressed, _said, _patience, _paid, _tips;
+    private int _wag;                                  // its finger says no for so long
     private bool _right;                               // the side it is stuck at, or it falls to
     private bool _hinted, _pushed, _late;            // (late: only E5 is left)
     private float _swing, _lean;                       // how far it swings, and how far it leans now (to the right: more than 0)
@@ -116,7 +117,8 @@ internal sealed partial class VendFight : OwnFight, IWished
             case Does.Faints when Age >= _lasts || Hits >= MostHits && Hurt < 6: StartGulp(); break;
             case Does.Gulps: Gulp(); break;
         }
-        KeepOut(floor);
+        _wag = Math.Max(0, _wag - 1);
+        OwnBulk.KeepOut(floor, X, Y, _does == Does.Lies ? 45 : 37);   // (nobody walks through it)
     }
 
     private void Next()
@@ -602,37 +604,6 @@ internal sealed partial class VendFight : OwnFight, IWished
             if (FightTools.Far(X, Y, HomeX, HomeY) > 8)
             {
                 Do(Does.Goes, 300);
-            }
-        }
-    }
-
-    // ---- nobody walks through it
-
-    private int _wag;
-
-    private void KeepOut(Floor floor)
-    {
-        _wag = Math.Max(0, _wag - 1);
-        if (Game.Link.State != LinkState.Ground || Game.Memory.link_incapacitated_timer > 0)
-        {
-            return;
-        }
-        int wide = _does == Does.Lies ? 45 : 37;
-        var (lx, ly) = FightTools.Feet(floor);
-        float left = lx - (X - wide), right = X + wide - lx, back = ly - (Y - 16), front = Y + 8 - ly;
-        float least = Math.Min(Math.Min(left, right), Math.Min(back, front));
-        if (least <= 0)
-        {
-            return;
-        }
-        // out at the nearest side that has floor
-        int step = (int)Math.Ceiling(Math.Min(3, least));
-        foreach (var (far, dx, dy) in new[] { (left, -1, 0), (right, 1, 0), (back, 0, -1), (front, 0, 1) }.OrderBy(s => s.Item1))
-        {
-            if (FightTools.IsFloor(floor, lx + dx * (far + 8), ly + dy * (far + 8)))
-            {
-                (Game.Link.X, Game.Link.Y) = (Game.Link.X + dx * step, Game.Link.Y + dy * step);
-                return;
             }
         }
     }
