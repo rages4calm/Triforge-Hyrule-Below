@@ -24,7 +24,7 @@ internal sealed partial class Tunes
 
     private static int BossOf(BossFight fight) => fight switch
     {
-        ReceptionFight => 47, LanmolasFight => 48, AgahnimFight => 49, ArrghusFight => 50, HelmasaurFight => 51, VitreousFight => 52,
+        ReceptionFight => 47, LanmolasFight or VendFight => 48, AgahnimFight => 49, ArrghusFight => 50, HelmasaurFight => 51, VitreousFight => 52,
         HenFight => 53, KholdstareFight => 54, MoldormFight => 55, BlindFight or DiscoFight => 56, VacuumFight => 57, AuditFight => 58, _ => 0,
     };
 
