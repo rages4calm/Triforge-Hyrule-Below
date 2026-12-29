@@ -22,8 +22,26 @@ internal sealed partial class Gifts : Part
     private uint[] _stage;
     private ModImage _veil;
     private int _age, _at, _chosen;
+    private IDisposable _holding;
 
     public bool IsOffering => _cards != null;
+
+    private bool _still;   // the button that took the card is still down: it does nothing else
+
+    // Left and right choose a card and do not move Link; A takes one and does not lift, open or pull anything.
+    private void Hold(InputArgs input)
+    {
+        if (_cards != null)
+        {
+            _still = true;
+            input.Held = Buttons.None;
+        }
+        else if (_still)
+        {
+            _still = (input.Held & (Buttons.A | Buttons.B)) != 0;
+            input.Held &= ~(Buttons.A | Buttons.B);
+        }
+    }
 
     /// Three cards over the picture; everybody stands still until one is taken (left, right, A).
     public void Offer(Card[] cards, Action<Card> taken)
@@ -40,6 +58,9 @@ internal sealed partial class Gifts : Part
     public override void Begin(bool resumed)
     {
         Close();
+        _still = false;
+        _holding?.Dispose();
+        _holding = Game.Events.Input.Read.Subscribe(Hold);   // (after the tower's own: Tower.Pressed has them)
         BeginEffects();
         _wait = 0;
     }
@@ -47,6 +68,8 @@ internal sealed partial class Gifts : Part
     public override void End()
     {
         Close();
+        _holding?.Dispose();
+        _holding = null;
         EndEffects();
         Moves.Clear();
     }
