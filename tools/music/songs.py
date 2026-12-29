@@ -347,9 +347,109 @@ def sucked():
     return whole
 
 
+def lift(ride=False):
+    """The Lift: a bossa nova in a hurry. Its tune begins as every lift does: ding, dong. While he rides it is what they play in there."""
+    if ride:
+        s = Song(92, 16)
+        s.plan = 'Bbmaj7 Gm7 Cm7 F7 Dm7 G7 Cm7 F7 Ebmaj7 Ebm6 Dm7 G7b9 Cm9 F13 Bb6 F7'.split()
+        for bar, c in enumerate(s.plan):
+            b, low = bar * 4, root(c, 36)
+            s.play('bass', low, b, 1.4, .42); s.play('bass', low + fifth(c), b + 1.5, .5, .32); s.play('bass', low + fifth(c), b + 2, 1.4, .40); s.play('bass', low, b + 3.5, .5, .32)
+            for m in chord(c, 55):
+                s.play('strings', m, b, 3.9, .075, -.2, .5)
+            for x in (0, 1.5, 3) if bar % 2 == 0 else (1, 2.5):
+                for m in chord(c, 58):
+                    s.play('vibes', m, b + x, .5, .11, .35)
+            s.beats_of(bar, 1, 'xoxoxoxo', 'shaker', .7, .2)
+            s.beats_of(bar, 1, 'x..x..x.' if bar % 2 == 0 else '..x.x...', 'block', .16, -.3)
+            if bar % 8 == 7:
+                s.drum('bell', b + 3, .5, .3)
+        s.tune('organ', 0, 'D5/1.5 Bb4/.5 D5/2 | D5/.5 C5/.5 Bb4/1 G4/2 | Eb5/1.5 C5/.5 Eb5/2 | Eb5/.5 D5/.5 C5/1 A4/2 | F5/1.5 D5/.5 F5/1 A5/1 | G5/1.5 F5/.5 D5/1 B4/1 | '
+               'C5/1 Eb5/1 G5/1 Bb5/1 | A5/2 F5/1 r/1 | G5/2 F5/1 D5/1 | Gb5/2 Eb5/1 C5/1 | F5/2 D5/1 A4/1 | Ab5/1 F5/1 D5/1 B4/1 | C5/1.5 D5/.5 Eb5/1 G5/1 | '
+               'A5/1 G5/1 F5/1 D5/1 | D5/1.5 Bb4/.5 D5/1 F5/1 | C5/2 r/2', .62, 0, .5)
+        return s.mix()
+    s = Song(148, 32)
+    A, B = 'Gm9 Gm9 Ebmaj7 D7b9 Gm9 C9 Am7b5 D7b9'.split(), 'Ebmaj7 Ab9 Dm7 G7b9 Cm9 Ab9 Am7b5 D7b9'.split()
+    s.plan = A + A[:7] + ['Gm9'] + B + A
+    for bar, c in enumerate(s.plan):
+        b, low, last = bar * 4, root(c, 33), bar == 31
+        up = low + fifth(c) if low + fifth(c) < 46 else low + fifth(c) - 12
+        for x, m, long in ((0, low, 1.3), (1.5, up, .45), (2, up, 1.3), (3.5, low, .45)):
+            s.play('bass', m, b + x, long, .60)
+        for x in ((0, 1.5, 3) if bar % 2 == 0 else (.5, 2, 3.5)):
+            for m in chord(c, 57):
+                s.play('guitar', m, b + x, .55, .26, -.4)
+        if 16 <= bar < 24 or bar >= 28:
+            for m in chord(c, 60):
+                s.play('strings', m, b, 3.9, .06, .2, .4)
+        s.beats_of(bar, 1, 'xoxoxoxoxoxoxoxo', 'shaker', .85, .3)
+        s.beats_of(bar, 1, 'x..x..x.' if bar % 2 == 0 else '..x.x...', 'blockh', .30, -.3)
+        s.beats_of(bar, 1, 'x..xx..x', 'kick', .42)
+        if bar % 8 == 7:
+            for i, k in enumerate(('tomh', 'tomh', 'tomm', 'toml')):
+                s.drum(k, b + 2 + i / 2, .45, .4 - i * .25)
+    one = ('D5/1.5 Bb4/.5 r/.5 D5/.5 C5/.5 Bb4/.5 | A4/1.5 G4/.5 r/2 | D5/1.5 Bb4/.5 r/.5 G5/.5 F5/.5 D5/.5 | Eb5/1.5 C5/.5 r/.5 A4/1.5 | '
+           'D5/1.5 Bb4/.5 r/.5 D5/.5 F5/.5 A5/.5 | G5/1.5 E5/.5 r/.5 D5/.5 E5/.5 G5/.5 | Eb5/1 C5/.5 A4/.5 r/.5 C5/.5 Eb5/.5 G5/.5 | ')
+    s.tune('vibes', 0, one + 'F#5/1.5 D5/.5 r/2', .62, .05, .3)
+    s.tune('vibes', 8, one + 'D5/1.5 Bb4/.5 G4/1 r/1', .62, .05, .3)
+    s.tune('flute', 9, 'r/2 D6/.5 Bb5/.5 A5/.5 F5/.5 | r/4 | r/2.5 F#5/.5 A5/.5 C6/.5 | r/4 | r/4 | r/4 | r/2 D6/.5 A5/.5 Bb5/1', .30, .35, .4)
+    # the trombones have seen the stairs, and they do not think much of them
+    s.tune('brass', 16, 'G5/3 F5/.5 G5/.5 | Gb5/2.5 r/.5 Eb5/.5 F5/.5 | F5/3 D5/.5 F5/.5 | Ab5/1 F5/1 D5/1 B4/1 | Eb5/1.5 D5/.5 C5/1 G4/1 | C5/1.5 Bb4/.5 Gb4/2 | '
+           'A4/.5 C5/.5 Eb5/.5 G5/.5 A5/2 | C6/.5 A5/.5 F#5/.5 Eb5/.5 D5/2', .44, -.1, .3, -12)
+    s.tune('vibes', 24, one + 'F#5/.5 r/.5 A5/.5 r/.5 D5/.5 r/1.5', .56, .05, .3)
+    s.tune('flute', 24, one + 'F#5/.5 r/.5 A5/.5 r/.5 D5/.5 r/1.5', .34, .2, .4)
+    s.drum('bell', 0, .55, .3); s.drum('bell', 64, .55, .3)
+    return s.mix()
+
+
+def kitchen(late=False):
+    """The Head Chef: a polka in a bad mood, with a knife on a board. When dessert comes, it runs for its life: a galop."""
+    s = Song(176 if late else 138, 32)
+    A, C = 'Dm Dm A7 A7 A7 A7 Dm Dm'.split(), 'Dm D7 Gm Gm Dm E7 A7 Dm'.split()
+    B = 'F C7 C7 F Bb Gm E7 A7'.split()
+    s.plan = A + C + B + C
+    for bar, c in enumerate(s.plan):
+        b, low = bar * 4, root(c, 36)
+        up = low + fifth(c) if low + fifth(c) < 48 else low + fifth(c) - 12
+        if late:
+            for k in range(4):
+                s.play('tuba', low if k % 2 == 0 else up, b + k, .5, .62)
+                for m in chord(c, 57):
+                    s.play('banjo' if bar < 16 else 'strings', m, b + k + .5, .3, .22, .3)
+            s.beats_of(bar, 1, 'x.x.x.x.', 'kick', .5)
+            s.beats_of(bar, 1, '.x.x.x.x', 'snare', .22)
+            s.beats_of(bar, 1, 'xxxxxxxx', 'shaker', .5, .3)
+        else:
+            # oom-pah, oom-pah
+            for k, m in ((0, low), (2, up)):
+                s.play('tuba', m, b + k, .8, .66)
+                for n in chord(c, 57):
+                    s.play('organ', n, b + k + 1, .4, .24, -.3)
+            s.beats_of(bar, 1, 'x...x...', 'kick', .45)
+            s.beats_of(bar, 1, '..x...x.', 'snare', .18)
+            s.beats_of(bar, 1, 'x..xx.xx' if bar % 2 else 'x.x.x.x.', 'block', .15, .35)     # (a knife on a board)
+        if bar % 8 == 7:
+            for i in range(4): s.drum('blockh', b + 2 + i / 2, .5, .4 - i * .25)
+    head = ('A4/.5 D5/.5 r/.5 F5/.5 E5/.5 D5/.5 C#5/.5 D5/.5 | A5/1.5 G#5/.5 A5/1 r/1 | G4/.5 C#5/.5 r/.5 E5/.5 D5/.5 C#5/.5 Bb4/.5 C#5/.5 | G5/1.5 F#5/.5 G5/1 r/1 | '
+            'E5/.5 G5/.5 r/.5 Bb5/.5 A5/.5 G5/.5 F5/.5 E5/.5 | C#5/1.5 E5/.5 G5/1 A5/1 | F5/.5 E5/.5 D5/.5 A4/.5 F4/1 A4/1 | D5/1 r/1 ')
+    tail = ('A4/.5 D5/.5 r/.5 F5/.5 E5/.5 D5/.5 C#5/.5 D5/.5 | C6/1.5 A5/.5 F#5/1 D5/1 | Bb5/.5 A5/.5 G5/.5 D5/.5 Bb4/1 D5/1 | G5/1 F#5/.5 G5/.5 Bb5/1 G5/1 | '
+            'A5/.5 F5/.5 D5/.5 F5/.5 A5/1 F5/1 | G#5/.5 E5/.5 B4/.5 E5/.5 G#5/1 B5/1 | A5/.5 G5/.5 E5/.5 C#5/.5 Bb4/.5 C#5/.5 E5/.5 G5/.5 | ')
+    lead = 'fiddle' if late else 'clarinet'
+    s.tune(lead, 0, head + 'A4/1 A4/1', .52, .1, .3)
+    s.tune(lead, 8, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .52, .1, .3)
+    if late: s.tune('whistle', 0, head + 'A4/1 A4/1', .16, .3, .3, 12)
+    else: s.tune('bassoon', 8, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .22, -.2, .4, -12)
+    # the menu, sung
+    s.tune('brass' if late else 'fiddle', 16, 'C5/1.5 A4/.5 C5/.5 F5/.5 A5/1 | G5/1.5 E5/.5 Bb4/2 | G4/.5 C5/.5 E5/.5 G5/.5 Bb5/1 G5/1 | A5/1.5 F5/.5 C5/2 | '
+           'D5/1.5 F5/.5 Bb5/1 F5/1 | G5/1.5 D5/.5 Bb4/2 | E5/.5 G#5/.5 B5/.5 G#5/.5 E5/.5 D5/.5 B4/.5 G#4/.5 | A4/.5 C#5/.5 E5/.5 G5/.5 A5/1 r/1', .5, -.05, .3, -12 if late else 0)
+    s.tune(lead, 24, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .54, .1, .3)
+    s.tune('brass', 24, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .20, -.3, .3, -12)
+    return s.mix()
+
+
 import canteen, press
 
-SONGS = dict(critic=press.critic, critic_late=press.late, vend=canteen.vend, vend_late=canteen.late, disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked)
+SONGS = dict(critic=press.critic, critic_late=press.late, vend=canteen.vend, vend_late=canteen.late, disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked, lift=lift, lift_ride=lambda: lift(True), kitchen=kitchen, kitchen_late=lambda: kitchen(True))
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
