@@ -142,7 +142,7 @@ internal sealed class TowerMapPage : ModScreen
         }
         if (Rival.FloorNow is { } theirs)
         {
-            Rival.Mark(canvas, x + Wide - 3, Row(theirs));   // (they climb on the outside)
+            Rival.Mark(canvas, x - 4, Row(theirs));   // (on the outside, and not where his own flag is)
         }
         if ((_time / 16 & 1) == 0)
         {

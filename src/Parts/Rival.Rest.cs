@@ -38,8 +38,8 @@ internal sealed partial class Rival
         if (Note(Top) == n || comforts)
         {
             (_meet, (_x, _y)) = (Meet.Rests, s_tea);
-            // (there already; on a boss's floor they come when it is a garden)
-            (_seat, _comes) = Garden.StandsOn(floor) ? (2, 0) : (0, 150);
+            // (there already; on a boss's floor they come when it is a garden, and Gerald's review was read)
+            (_seat, _comes) = Garden.StandsOn(floor) ? (2, 0) : (0, 330);
             _which = comforts ? 1 : 0;
             if (_seat == 2)
             {
@@ -147,6 +147,10 @@ internal sealed partial class Rival
         {
             _phase = 1;
             return string.Format(RivalLines.Offers[next], n + 10);
+        }
+        if (asked > 6)
+        {
+            return RivalLines.Enough;   // (what they have to tell has to last to the top)
         }
         return (asked % 3 == 0 ? null : State(n)) ?? Next("chats", RivalLines.Chats, n);
     }

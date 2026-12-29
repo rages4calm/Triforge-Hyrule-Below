@@ -105,6 +105,8 @@ internal static class RivalLines
         "My mother is very proud. She said so first.",
     ];
 
+    public const string Enough = "That is all for this floor. The good stories are further up.";
+
     // {0}: the floor. In the order of the races.
     public static readonly string[] Offers =
     [
@@ -171,5 +173,5 @@ internal static class RivalLines
     public const string LostRace = "Floor {0}. Hortensia was here first. She has left a small plaque.";
 
     public static IEnumerable<string> All() => new[] { Meets, Calls, KindCalls, Flags, KindFlags, Falls, Glides, Owes, Pays, Chats, Offers, Deals, Lost, LostNoBottle, Ate, Won, Comforts, Ouches, Stuck, Pulls, Freed, Podium, PodiumShared, Last, Lawn, Passes, Passed }
-        .SelectMany(l => l).Concat(States.Select(s => s.Text)).Append(There).Append(WonRace).Append(LostRace);
+        .SelectMany(l => l).Concat(States.Select(s => s.Text)).Append(Enough).Append(There).Append(WonRace).Append(LostRace);
 }

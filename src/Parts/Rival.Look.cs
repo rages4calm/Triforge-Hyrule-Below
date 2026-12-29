@@ -156,7 +156,8 @@ internal sealed partial class Rival
         var view = Tower.View;
         // (they stay over the same spot of open air while they get smaller, a little further out than the hole that was looked for: straight down they would vanish behind the tower at once)
         float z = Deep(_age), d = 1 + z / view.F, high = z < 0 ? z * z / 230 : 0;
-        float x = _x + (_x < 256 ? -10 : 10) + floor.OffX, y = _y + floor.OffY - high, eye = view.CamY + view.Vp;
+        int aside = Game.Graphics.View.Current.Sides > 0 ? 10 : -6;   // (in 4:3 there is only a strip of air: rather a little behind the tower)
+        float x = _x + (_x < 256 ? -aside : aside) + floor.OffX, y = _y + floor.OffY - high, eye = view.CamY + view.Vp;
         view.Things.Add(new(art.Pixels(glides ? "glide" : "fall", _age), art.Width, art.Height, view.CamX + (x - view.CamX) * d - art.Width / 2, eye + (y - eye) * d - art.Height / 2, z, 1, Math.Clamp((int)z / 5, 0, 150), 0xffd8c8b8));
         if (_text == null || z < -60 || !Tower.Playing)
         {

@@ -3,15 +3,16 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// HB_RIVAL=Stairs (Hello, Flag, Falls, Owes, Stuck, Podium, Last): this meeting on the floor the climb begins on; 0: nobody is
-/// there; old: a climb from before they came. HB_RIVALSET=wins:2,kind:1,...: notes of theirs at the start. HB_RIVALGO=frame:x:y,...
+/// there. HB_RIVALSET=wins:2,kind:1,...: notes of theirs at the start. HB_RIVALGO=frame:x:y,...
 /// Link stands so far from their feet; HB_RIVALA=from:every:times: A pressed again and again; HB_RIVALTELL=n: where they are, every
-/// n frames. HB_RIVALROBOT=1: with HB_ROBOT he presses A whenever they want something. HB_RIVALWIDE=1: is a line too high or wide?
-/// (HB_PROVE counts their places and whether they are in the way.)
+/// n frames. HB_RIVALROBOT=1: with HB_ROBOT he takes gifts, talks to them, and is helped up where the walker is stuck. HB_RIVALWIDE=1: is a line too high or wide?
+/// HB_RIVALMAP=frame: the page of the tower from then on. HB_RIVALOLD=frame: as in a climb from before they came (then HB_RELOAD). HB_RIVALWON=1: the tower is won. (HB_PROVE counts their places and whether they are in the way.)
 internal sealed class RivalTest : Part
 {
     public override bool OnStage => true;
 
     private int _begun;
+    private bool _old;
 
     public override void Begin(bool resumed)
     {
@@ -39,6 +40,10 @@ internal sealed class RivalTest : Part
             var w = one.Split(':');
             notes["rival." + w[0]] = int.Parse(w[1]);
         }
+        if (Lab.Has("RIVALWON"))
+        {
+            Tower.Climb.Of(100).Open = true;
+        }
         if (Lab.Has("RIVALWIDE"))
         {
             foreach (string line in RivalLines.All())
@@ -57,6 +62,12 @@ internal sealed class RivalTest : Part
     {
         var them = Tower.Part<Rival>();
         int n = Tower.Frame;
+        if (n == Lab.Number("RIVALOLD", -1) && _begun == 1 && !_old)
+        {
+            Tower.Climb.Notes.Keys.Where(k => k.StartsWith("rival.")).ToList().ForEach(k => Tower.Climb.Notes.Remove(k));
+            _old = true;
+            Tower.Say($"RIVAL notes gone, highest {Tower.Climb.Highest}");
+        }
         foreach (var go in Lab.List("RIVALGO"))
         {
             if (go[0] == n)
@@ -86,15 +97,62 @@ internal sealed class RivalTest : Part
         {
             Robot.Keys = (n - press[0]) % press[1] < 4 ? (int)Buttons.A : 0;
         }
-        if (Lab.Has("RIVALROBOT") && Tower.Playing && Tower.Part<Rival>().Wants && n % 20 < 4)
+        if (Lab.Has("RIVALROBOT") && Tower.Here != null && !ReplayTest.Again)
         {
-            Robot.Keys |= (int)Buttons.A;
+            Climb(n);
         }
         if (Tower.Part<Rival>().Says is { } says && says != _last && Tower.Here != null)
         {
             Tower.Say($"RIVAL SAYS on {Tower.Here.Number}: {says}");
         }
         _last = Tower.Part<Rival>().Says;
+        if (Lab.Number("RIVALMAP", 0) is > 0 and var shown && n >= shown && Tower.Here != null)
+        {
+            Game.Graphics.DrawScreenInFront(_map ??= Page(), 0, 0);
+        }
+    }
+
+    private int _on, _came;
+
+    // along with the walker: gifts are taken, in a garden they are talked to for a while, and where the walker finds no way he is put a floor higher
+    private void Climb(int n)
+    {
+        var them = Tower.Part<Rival>();
+        if (Tower.Here.Number != _on)
+        {
+            (_on, _came) = (Tower.Here.Number, n);
+        }
+        bool talks = them.Now.What == Rival.Meet.Rests && n - _came < 2200;
+        if (talks && Tower.Playing)
+        {
+            Robot.Keys = 0;
+            if (n - _came == 420)
+            {
+                (Game.Link.X, Game.Link.Y) = (Tower.Here.ToWorldX(them.Now.X + 18), Tower.Here.ToWorldY(them.Now.Y - 12));
+            }
+        }
+        if ((Tower.Part<Gifts>().IsOffering || Tower.Playing && them.Wants) && n % (talks ? 140 : 20) < 4)
+        {
+            Robot.Keys |= (int)Buttons.A;
+        }
+        if (n - _came == 2900 && Tower.Playing && _on < 100)
+        {
+            Tower.Say($"HELPED from floor {_on} at {Tower.Here.LinkAt}");
+            var to = Tower[_on + 1];
+            Tower.Go(to.Number, to.Entry.X, to.Entry.Y);
+        }
+    }
+
+    private ModImage _map;
+
+    // the page of the tower as a picture: the lab opens no page of its own
+    private ModImage Page()
+    {
+        const System.Reflection.BindingFlags inside = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var canvas = (Canvas)typeof(Canvas).GetConstructor(inside, [typeof(int), typeof(int)]).Invoke([256, 224]);
+        new TowerMapPage(Tower).Draw(canvas);
+        var dots = (Microsoft.Xna.Framework.Color[])typeof(Canvas).GetField("Pixels", inside).GetValue(canvas);
+        return new ModImage(256, 224, dots.Select(c => c.PackedValue | 0xff000000).ToArray());
     }
 
     /// Has the floor a place for them, and is a way narrower or shut for it?
