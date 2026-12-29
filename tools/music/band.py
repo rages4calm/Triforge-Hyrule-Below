@@ -132,6 +132,18 @@ def note(inst, m, dur):
         n = N(.03)
         t = np.arange(n) / SR
         return filt(tone(f, n, lambda k: 1 / k ** .7 * abs(np.sin(k * .55)), .05), 'bandpass', (500, 2600), 1) * np.exp(-t / .13) * env(n, .002, .03) * 1.1
+    if inst == 'twang':      # an electric guitar by the sea: bright, with a tremolo on it
+        n = N(.30)
+        t = np.arange(n) / SR
+        x = pluck(f, n, .86, .9972)
+        x = np.tanh(1.8 * (x + .5 * filt(x, 'bandpass', (900, 2600)))) / 1.8
+        return x * (1 - .22 * np.sin(2 * np.pi * 7 * t) ** 2) * env(n, .001, .22) * 1.1
+    if inst == 'theremin':   # nobody touches it; it slides into every note
+        n = N(.10)
+        t = np.arange(n) / SR
+        bend = -2.2 * np.exp(-t / .06) + .45 * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - .10) / .2, 0, 1)
+        p = 2 * np.pi * np.cumsum(f * 2 ** (bend / 12)) / SR
+        return (np.sin(p) + .22 * np.sin(2 * p) + .10 * np.sin(3 * p)) * env(n, .05, .10) * .62
     raise KeyError(inst)
 
 
