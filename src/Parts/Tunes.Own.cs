@@ -122,6 +122,14 @@ internal sealed partial class Tunes
     {
         const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
         int now = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Triforge.ZeldaGame.Audio")).First(a => a != null).GetField("s_packActual", all)?.GetValue(null) is int number ? number : -2;
+        if (_song != null && _sung == 150)
+        {
+            var audio = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("Triforge.ZeldaGame.Audio")).First(a => a != null);
+            dynamic read = audio.GetField("s_modPlaying", all)?.GetValue(null);
+            object track = read?.GetType().GetProperty("Result").GetValue(read);
+            var samples = (short[])track?.GetType().GetField("Samples").GetValue(track);
+            Tower.Say($"{Tower.Frame}: song {_song} is read, {samples?.Length / 2} frames, at {audio.GetField("s_modPos", all)?.GetValue(null)}");
+        }
         if (now != _heard)
         {
             Tower.Say($"{Tower.Frame}: song of the pack {_heard = now}, tune {_playing}, floor {Tower.Here?.Number}");

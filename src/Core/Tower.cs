@@ -403,6 +403,12 @@ internal sealed class Tower
             return;
         }
         Machine.NoRoundWindow();
+        if (Game.World.IsPlaying && Game.Memory.BG3VOFS_copy2 != 0)
+        {
+            // (a save state made in the item menu: he stands on his floor again, so the menu is over and its layer goes back up.
+            // Else the next menu misses its end and runs round and round for two minutes)
+            Game.Memory.BG3VOFS_copy2 = 0;
+        }
         bool inside = Game.World.Here != null && Game.World.IsIndoors;
         int at = inside ? Rooms.FloorOf((int)(Game.World.Room ?? 0)) : -1;
         if (_going != null)

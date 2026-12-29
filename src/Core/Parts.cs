@@ -10,7 +10,7 @@ internal static class Parts
         new CheatsLock(), new Files(), new Opening(), new FirstEnding(), new LastMorning(), new Crumble(), new Star(), new Ferry(), new Slips(), new Wind(), new Belts(), new Ice(), new Riddles(), new Blocks(), new Goals(), new Knock(), new OddOnes(), new Foes(), new Loot(), new Levels(),
         new Gifts(), new PerkCards(), new Captain(), new Boss(), new Prizes(), new Garden(), new Keepsakes(), new Captives(), new Gerald(), new Reviews(), new Complaints(), new FloorJokes(), new Losing(), new Shadow(), new LastFight(), new Outside(), new Numbers(),
         new Umbrella(), new LiftGuests(), new Occupied(), new IdleChicken(), new Dizzy(), new SecretCode(),
-        new Hud(), new HeroPage(), new Tunes(), new Voice(),
+        new Hud(), new HeroPage(), new TowerMap(), new Tunes(), new Voice(),
     ];
 
     private static readonly HashSet<string> s_told = new();

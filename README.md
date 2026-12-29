@@ -34,6 +34,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **Not every foe is ordinary.** Look out for Big Doug, Tiny Tim and the Manager, who has three interns.
 - **Five ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift. A small sign beside the floor's number shows which one you are in.
 - **Bosses with their own songs.** Five of them bring one, written for this mod: hold music, housework, banjo, disco and a waltz with a typewriter. With a big music pack made for the randomizers, every ten floors and every other boss get their own tune from it.
+- **A map of the tower.** The map button shows all hundred floors, how high you have been, and every floor you have seen, with the chests you left shut.
 - **Losing costs a fall and your purse,** not your level.
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
 - **Outside the day goes on.** With the Living World mod its day, night, weather and seasons are over the land, never in the rooms.

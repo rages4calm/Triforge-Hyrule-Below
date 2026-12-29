@@ -306,6 +306,36 @@ internal sealed class Builder
         }
     }
 
+    /// A look at a floor's picture for the map: a quarter as wide and high. Made for the look alone, it does not stay.
+    public uint[] Glance(Floor floor)
+    {
+        bool had = floor.HasPicture;
+        var px = floor.Level?.Px;
+        if (px == null)
+        {
+            return null;
+        }
+        var small = new uint[128 * 128];
+        for (int i = 0; i < small.Length; i++)
+        {
+            uint r = 0, g = 0, b = 0, n = 0;
+            for (int k = 0; k < 16; k++)
+            {
+                uint c = px[(i / 128 * 4 + k / 4) * 512 + i % 128 * 4 + k % 4];
+                if (c >> 24 != 0)
+                {
+                    (r, g, b, n) = (r + (c & 255), g + (c >> 8 & 255), b + (c >> 16 & 255), n + 1);
+                }
+            }
+            small[i] = n < 8 ? 0 : 0xFF000000 | b / n << 16 | g / n << 8 | r / n;
+        }
+        if (!had && !_rooms.Contains(floor.Number))
+        {
+            Forget(floor.Number);
+        }
+        return small;
+    }
+
     private void Forget(int number)
     {
         if (_tower.Known(number) is { HasPicture: true } floor && floor != _tower.Shown)
