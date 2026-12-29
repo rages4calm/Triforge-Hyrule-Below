@@ -35,6 +35,9 @@ internal sealed class Journey : Trip
     public float SlowStart { get; init; } = .34f;
     public float SlowEnd { get; init; } = .20f;
 
+    /// It goes down to this floor on the way (with Heights): so far one sees through. Else the lower one of both ends.
+    public int Lowest { get; init; } = 100;
+
     /// Out over the edge and along the tower's outer wall, instead of straight through its floors.
     public bool Beside { get; init; }
 
@@ -148,7 +151,7 @@ internal sealed class Journey : Trip
         scene.Camera(x, y);
         scene.View.CamX += _shift - scene.Shift;
 
-        int up = Math.Max(Math.Min(From.Number, To.Number), (int)MathF.Ceiling(Height - .001f));
+        int up = Math.Max(Math.Min(Lowest, Math.Min(From.Number, To.Number)), (int)MathF.Ceiling(Height - .001f));
         scene.Between(Height, up);
         scene.Floors(Height, up, AllFloors);
 

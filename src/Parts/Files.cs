@@ -87,7 +87,7 @@ internal sealed class Files : Part
             {
                 if (tower)
                 {
-                    Modes.Set(candidate, page.Mode);
+                    Modes.Set(candidate, page.Mode, page.Day);
                     Create(file, candidate);
                 }
             },
@@ -404,6 +404,24 @@ internal sealed class Files : Part
         m.subsubmodule_index = 0;
         m.nmi_load_bg_from_vram = 0;
         Enter(climb, (byte[])_block.Clone());
+    }
+
+    /// Another climb takes this one's place in the file, and begins as in a new one (a boss rush once more). False: no file is played.
+    public bool Renew(Climb fresh)
+    {
+        if (Current == null)
+        {
+            return false;
+        }
+        (fresh.Id, fresh.Born, fresh.Counter) = (Current.Id, Current.Born, Current.Counter);
+        Note();
+        var m = Game.Memory;
+        m.main_module_index = (byte)GameModule.LoadingFile;
+        m.submodule_index = 0;
+        m.subsubmodule_index = 0;
+        m.nmi_load_bg_from_vram = 0;
+        Enter(fresh, (byte[])_block.Clone());
+        return true;
     }
 
     private void Changed(GameModule before, GameModule now)

@@ -109,7 +109,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
     private const uint White = 0xFFF8F8F8, Gold = 0xFF58D0F8, Grey = 0xFFB8B0A8;
 
     private readonly Dictionary<string, ModImage> _texts = new();
-    private FileView _view;
+    private FileView _view, _ofName, _ofDay;   // the tower that is seen; his name's, and today's
     private ModImage _link;
     private bool _tower = true, _telling, _noView;
     private int _frame, _chosen, _mode;
@@ -117,6 +117,9 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
 
     /// How he wants to climb.
     public Mode Mode => _modes[_mode];
+
+    /// The day of the tower of the day, as it was when he was asked.
+    public int Day { get; } = DayTower.Today;
 
     /// The tower was chosen, and it is dark by now: the file may start under the page. Files closes it once it has.
     public bool Goes => _chosen > 0 && _frame - _chosen > 26;
@@ -135,7 +138,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         {
             try
             {
-                _view = new FileView(seed);
+                _view = _ofName = new FileView(seed);
             }
             catch (Exception e)
             {
@@ -170,6 +173,10 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         {
             _mode = (_mode + (input.IsPressed(Buttons.Right) ? 1 : _modes.Length - 1)) % _modes.Length;
             Game.Sound.PlayEffect((SoundEffect)0x220);
+            if (_view != null)
+            {
+                _view = Mode == Mode.Day ? _ofDay ??= new FileView(DayTower.SeedOf(Day)) : _ofName;
+            }
         }
         else if (input.IsPressed(Buttons.A | Buttons.Start))
         {
@@ -255,7 +262,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         Write(canvas, "The normal adventure", middle, lower.Y + 41, _tower ? Grey : White);
         if (reason == null && _modes.Length > 1)
         {
-            var (way, text) = Modes.Words(Mode);
+            var (way, text) = Mode switch { Mode.Day => ("Tower of " + DayTower.Long(Day), DayTower.Asked(Day)), Mode.Rush => (Modes.Words(Mode).Name, BossRush.Asked()), _ => Modes.Words(Mode) };
             Ways(canvas, middle, upper.Y + 36);
             var title = Letters.Picture(way, _tower ? White : Grey);
             int first = middle - (title.Width + ModeArt.Size + 4) / 2;

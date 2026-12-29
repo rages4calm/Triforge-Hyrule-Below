@@ -130,6 +130,11 @@ internal sealed partial class Gifts
             from.Remove(card);
             cards.Add(card);
         }
+        if (DayTower.Is)
+        {
+            // (the same three for everybody; what he has already is offered as the stronger one)
+            cards = DayTower.Cards(floor, bought, s_all, Count).ConvertAll(card => Count(card.Id) == 0 ? card : card with { Lines = Count(card.Id) == 1 ? s_more[card.Id].Two : s_more[card.Id].Three });
+        }
         if (cards.Count == 0)
         {
             Done();
@@ -152,6 +157,7 @@ internal sealed partial class Gifts
         {
             if (bought)
             {
+                DayTower.Took(bought);
                 Tower.Climb.Notes[Owed] = Math.Max(0, Tower.Climb.Notes.GetValueOrDefault(Owed) - 1);
             }
             else

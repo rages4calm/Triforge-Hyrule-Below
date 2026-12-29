@@ -45,7 +45,7 @@ internal sealed class Keepsakes : Part
     /// In minutes; 0: never on the roof.
     public static int BestTime => Kept.Get("keep.time", 0);
 
-    public static bool IsFreed(string who) => List("keep.people").Contains(who);
+    public static bool IsFreed(string who) => Modes.IsEven ? Captives.IsFreedHere(who) : List("keep.people").Contains(who);
 
     private static string[] List(string key) => (Kept.Get(key, "") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
 
@@ -64,11 +64,11 @@ internal sealed class Keepsakes : Part
     {
         var have = List("keep.blue");
         var left = s_blue.Where(b => !have.Contains(b.Id)).ToList();
-        if (left.Count == 0)
+        if (left.Count == 0 && !DayTower.Is)
         {
             return null;
         }
-        var blue = floor.Random("blue").Of(left);
+        var blue = DayTower.Is ? DayTower.Turn(floor, s_blue) : floor.Random("blue").Of(left);
         Put("keep.blue", blue.Id);
         blue.Give();   // (this climb has it at once)
         return (blue.Name, blue.Line);
@@ -80,7 +80,7 @@ internal sealed class Keepsakes : Part
     {
         var climb = Tower.Climb;
         // at the bottom, sword in hand: what he has kept is his again
-        if (climb.Rules >= 2 && floor.Number <= 1 && Game.Memory.link_sword_type > 0 && climb.Notes.TryAdd(Given, 1))
+        if (climb.Rules >= 2 && !Modes.IsEven && floor.Number <= 1 && Game.Memory.link_sword_type > 0 && climb.Notes.TryAdd(Given, 1))
         {
             var have = List("keep.blue");
             foreach (var blue in s_blue.Where(b => have.Contains(b.Id)))
@@ -98,6 +98,10 @@ internal sealed class Keepsakes : Part
     public override void Arrive(Floor floor, Way way)
     {
         var climb = Tower.Climb;
+        if (BossRush.Is)
+        {
+            return;   // (he did not climb up here)
+        }
         Modes.Reached(climb, floor.Number);
         if (floor.Number >= 10 && floor.IsGarden)
         {
@@ -119,6 +123,7 @@ internal sealed class Keepsakes : Part
     public static void Won(Climb climb)
     {
         int minutes = Math.Max(1, (int)(climb.Frames / 3600));
+        DayTower.Finished(climb);
         if (climb.Helped || Game.Replay.IsPlaying || !climb.Notes.TryAdd("keep.won", 1))
         {
             return;

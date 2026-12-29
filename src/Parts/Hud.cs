@@ -110,7 +110,7 @@ internal sealed class Hud : Part
     {
         Tower.Scene?.Over.Clear();
         Ding();
-        bool card = Tower.Part<Gifts>().IsOffering || Tower.Part<HeroPage>().IsOpen;
+        bool card = Tower.Part<Gifts>().IsOffering || Tower.Part<HeroPage>().IsOpen || Tower.Part<BossRush>().IsShowing;
         _part.Shown = IsShown && !card;
         if (!_part.Shown)
         {
@@ -123,12 +123,18 @@ internal sealed class Hud : Part
         }
         var climb = Tower.Climb;
         var row = GiftRow(GiftShelf.Of(climb));
-        Place(row);
+        var clock = Tower.Part<BossRush>().Plate();
+        int over = clock?.Height ?? 0;
+        Place(over + (row?.Height ?? 0));
         Draw(FloorPlate(), 0);
         Draw(LevelPlate(climb.Level, climb.Xp * (PlateWidth - 8) / Levels.Need(climb.Level), Tower.Part<Levels>().IsRising), Height);
+        if (clock != null)
+        {
+            Draw(clock, -over);
+        }
         if (row != null)
         {
-            Draw(row, -row.Height);
+            Draw(row, -over - row.Height);
         }
         if (!ride && Tower.Playing)
         {
@@ -137,10 +143,9 @@ internal sealed class Hud : Part
     }
 
     // the lower left corner of the picture as it is now; on a touch screen (its cross is there) under the magic
-    private void Place(ModImage row)
+    private void Place(int over)
     {
         var view = Game.Graphics.View.Current;
-        int over = row?.Height ?? 0;
         (_x, _y) = Game.Controls.ByTouch ? (22, 62 + over) : (Margin - view.Sides, (view.Taller ? 240 : 224) - Margin - 2 * Height);
         _part.Area = new Box(_x, _y - over, PlateWidth, 2 * Height + over);
     }

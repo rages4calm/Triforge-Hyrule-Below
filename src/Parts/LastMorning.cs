@@ -67,7 +67,7 @@ internal sealed class LastMorning : Part
             Opening.OpenAir(floor);
             Keepsakes.Won(Tower.Climb);
         }
-        else if (!Tower.Stage && floor.Number == 100 && (floor.Record.Open || floor.Record.Wounds >= LastFight.All))
+        else if (!Tower.Stage && !BossRush.Is && floor.Number == 100 && (floor.Record.Open || floor.Record.Wounds >= LastFight.All))
         {
             Tower.Ride(new LastLight());   // (won already: the same morning again)
         }

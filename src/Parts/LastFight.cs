@@ -560,6 +560,13 @@ internal sealed partial class LastFight : Part
         (_x, _y, _z) = (_fromX + (_toX - _fromX) * far, _fromY + (_toY - _fromY) * far, _t < 20 ? 10 * MathF.Sin(_t * MathF.PI / 20) : 0);
         if (_t > 40 && _squares.IsCalm && Game.Link.State == LinkState.Ground && Game.Memory.link_incapacitated_timer == 0 && Game.Memory.player_near_pit_state == 0)
         {
+            if (BossRush.Is)
+            {
+                var (x, y) = (_x, _y);
+                Forget();
+                Tower.Part<BossRush>().Finish((int)x, (int)y);
+                return;
+            }
             Tower.Ride(new LastLight(_x, _y, _look, _flip));   // (Leave is next: all of this is put away)
         }
     }

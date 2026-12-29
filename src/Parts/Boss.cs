@@ -42,7 +42,8 @@ internal sealed class Boss : Part
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
     public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - _floor.Record.Wounds / (float)_blows) : null;
 
-    private static BossFight Of(Floor floor) => floor.Kind != FloorKind.Boss ? null : Array.Find(s_fights, f => f.IsBuilt && f.Floors.Contains(floor.Number)) ?? s_fights.First(f => f is MoldormFight);
+    /// The boss of this floor, alive or not; null: it has none.
+    public static BossFight Of(Floor floor) => floor.Kind != FloorKind.Boss ? null : Array.Find(s_fights, f => f.IsBuilt && f.Floors.Contains(floor.Number)) ?? s_fights.First(f => f is MoldormFight);
 
     public override void Begin(bool resumed) => Forget();
 
