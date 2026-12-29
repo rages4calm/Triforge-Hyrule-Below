@@ -54,7 +54,7 @@ internal sealed class ModesTest : Part
         if (Lab.List("OFF").Any(l => l.Contains(Tower.Frame)))
         {
             // the first air tile below him
-            for (int y = 40; y < 63; y++)
+            for (int y = 52; y < 62; y++)
             {
                 if (floor.Storey.At(32, y) == Storey.Air && floor.Storey.At(32, y + 2) == Storey.Air)
                 {
@@ -132,6 +132,15 @@ internal sealed class ModesTest : Part
         var close = typeof(Gifts).GetMethod("Close", own | BindingFlags.Public);
         Tower.Say($"WHO {Tower.Climb.Name}: gifts {string.Join(",", Tower.Climb.Gifts)}, day {DayTower.Of(Tower.Climb)}, blue {Tower.Context.Settings.Get("keep.blue", "")}, people {Tower.Context.Settings.Get("keep.people", "")}");
         Tower.Say($"DAY seed {Tower.Climb.Seed}, haggles {Captives.Haggles}, freed {Captives.Freed}");
+        // the days in a row: 27, 28, 28 again, 30, 31 December, 1 January, an old one, one with help
+        var keep = typeof(DayTower).GetMethod("Keep", BindingFlags.Static | BindingFlags.NonPublic);
+        foreach (var (day, high, helped) in new[] { (20271227, 12, false), (20271228, 40, false), (20271228, 15, false), (20271230, 8, false), (20271231, 9, false), (20280101, 44, true), (20271220, 50, false), (20280102, 3, false) })
+        {
+            keep.Invoke(null, [new Climb { Highest = high, Helped = helped }, day, true]);
+            Tower.Say($"ROW {day} floor {high}{(helped ? " with help" : "")}: {DayTower.Asked(day)} | best of the day {DayTower.BestOn(day)}, next day: {DayTower.InARow(day + 1)}");
+        }
+        string longest = "Today floor 88, best 88, 128 days in a row";
+        Tower.Say($"WIDE {longest}: {Letters.Picture(longest).Width} of 244");
         var line = new List<string>();
         for (int f = 1; f < 100; f++)
         {

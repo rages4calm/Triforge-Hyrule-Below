@@ -38,6 +38,9 @@ internal sealed class Journey : Trip
     /// It goes down to this floor on the way (with Heights): so far one sees through. Else the lower one of both ends.
     public int Lowest { get; init; } = 100;
 
+    /// It begins in a pit: the game does not draw him there, has let him shrink and keeps his y in word 0x51.
+    public bool FromPit { get; init; }
+
     /// Out over the edge and along the tower's outer wall, instead of straight through its floors.
     public bool Beside { get; init; }
 
@@ -70,6 +73,10 @@ internal sealed class Journey : Trip
         (_landX, _landY) = To.NearestStand(place.X, place.Y + 8);
         _landY -= 8;
         (_linkX, _linkY) = (Game.Link.X - From.ToWorldX(0) + From.OffX, Game.Link.Y - From.ToWorldY(0) + From.OffY);
+        if (FromPit)
+        {
+            _linkY = Game.Memory.Word(0x51) - From.ToWorldY(0) + From.OffY;
+        }
         (_camX, _camY) = (Game.Camera.X - From.ToWorldX(0) + From.OffX, Game.Camera.Y - From.ToWorldY(0) + From.OffY);
         _shift = Machine.CameraShift();
         (_screenX, _screenY) = (_linkX - _camX - _shift, _linkY - _camY);
@@ -180,6 +187,10 @@ internal sealed class Journey : Trip
         if (!_entered || Tower.Shown == To)
         {
             LinkPicture.Tumble(Frame, Frame > Length - 10);
+            if (FromPit && !_entered)
+            {
+                LinkPicture.InPit(Frame, false);
+            }
         }
         if (Frame < 2 || _playing > 0)
         {
@@ -187,6 +198,10 @@ internal sealed class Journey : Trip
         }
         float t = Part;
         float size = t < .12f ? 1 - .1f * t / .12f : .9f + .1f * Scene.Smooth((t - .85f) / .15f);
+        if (FromPit)
+        {
+            size *= .35f + .65f * Scene.Smooth(Frame / 50f);
+        }
         LinkPicture.Paint(scene, LinkAt.X - (scene.View.CamX - 128), LinkAt.Y - (scene.View.CamY - 113), size);
     }
 

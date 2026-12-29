@@ -154,8 +154,8 @@ internal sealed partial class BossRush
         var climb = Tower.Climb;
         var px = Pixels.Plate(Width, Height, 0xff30140c);
         int all = Total(climb), best = Best;
-        Lay(ModeArt.Picture(Mode.Rush), 10, 7);
-        Text("BOSS RUSH", 25, 8, Numbers.Gold);
+        Lay(ModeArt.Picture(Mode.Rush), 27, 7);   // (the game's magic lies over the corner in 4:3)
+        Text("BOSS RUSH", 42, 8, Numbers.Gold);
         Right(Clock(all), Width - 10, 8, !climb.Helped && all <= best ? Numbers.Green : Numbers.White);
         Rule(20);
         for (int k = 0; k < 10; k++)

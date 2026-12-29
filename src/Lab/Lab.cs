@@ -77,10 +77,23 @@ internal static class Lab
         {
             ReplayTest.Load();
         }
+        if (Has("PAGES"))
+        {
+            PageHost.Load();
+        }
         int frames = 0;
         Game.Events.Frame.Starting.Subscribe(_ =>
         {
-            if (++frames == Number("TITLE", -1))
+            ++frames;
+            foreach (var key in List("KEYS"))   // HB_KEYS=frame:buttons,...: pressed for four frames, counted from the program's start (also in menus)
+            {
+                if (frames - key[0] is 0 or 4)
+                {
+                    int now = frames == key[0] ? key[1] : 0;
+                    (PageHost.Keys, Robot.Keys) = PageHost.IsOpen ? (now, 0) : (0, now);
+                }
+            }
+            if (List("TITLE").Any(t => t[0] == frames))
             {
                 Tower.Say($"{frames} frames after the start: to the title");
                 Game.Ui.Title.Show();

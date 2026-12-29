@@ -178,7 +178,7 @@ internal sealed class DayTower : Part
         var (best, bestDay) = BestEver;
         string days = row > 1 ? $", {row} days in a row" : "";
         return best == 0 ? "Everybody gets this one today"
-            : Kept.Get(Last, 0) == day ? today >= best ? $"Today floor {today}, your best{days}" : $"Today floor {today}, best {best}{days}"
+            : today > 0 ? today >= best ? $"Today floor {today}, your best{days}" : $"Today floor {today}, best {best}{days}"
             : $"Best: floor {best}, {Short(bestDay)}{days}";
     }
 
@@ -210,7 +210,8 @@ internal sealed class DayTower : Part
     private static void Keep(Climb climb, int day, bool first)
     {
         int last = Kept.Get(Last, 0);
-        if (first && day > last)
+        // (a last day that is still to come was a wrong clock: today counts again)
+        if (first && day != last && (day > last || day >= Today))
         {
             Kept.Set(Row, last != 0 && Follows(last, day) ? Kept.Get(Row, 0) + 1 : 1);
             Kept.Set(Last, day);

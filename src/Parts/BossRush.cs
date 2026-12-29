@@ -111,7 +111,7 @@ internal sealed partial class BossRush : Part
         {
             _over = Math.Max(_over, 1);
         }
-        else if (floor.Number >= First && !floor.Record.Open)
+        else if (floor.Number >= First && floor.Number % 10 == 0 && !floor.Record.Open)
         {
             Fit(floor.Number);
             _split = 0;
@@ -142,8 +142,14 @@ internal sealed partial class BossRush : Part
 
     public override void Frame(Floor floor)
     {
-        if (!Is || floor.Number < First)
+        if (!Is)
         {
+            return;
+        }
+        if (floor.Number % 10 != 0 || floor.Number < First)
+        {
+            // (he ran up the stairs faster than the lift could catch him: nobody waits on the floors between)
+            Tower.Part<Garden>().RushTo(floor, floor.Number / 10 * 10 + 10);
             return;
         }
         var climb = Tower.Climb;
@@ -252,6 +258,7 @@ internal sealed partial class BossRush : Part
     private static void Mend(Floor floor)
     {
         var record = floor.Record;
+        Game.Memory.link_health_current = Game.Memory.link_health_capacity;
         if (floor.Number == Roof)
         {
             record.Wounds = record.Wounds >= LastFight.Alone ? LastFight.Alone : record.Wounds >= LastFight.Mirrors ? LastFight.Mirrors : 0;
@@ -286,7 +293,7 @@ internal sealed partial class BossRush : Part
         float deep = n - 1.6f;
         return new Journey(n, way)
         {
-            Heights = [(0, n), (down, deep + .12f), ((down + up) / 2, deep), (up, deep + .12f), (there, n)], Lowest = n - 2,
+            Heights = [(0, n), (down, deep + .12f), ((down + up) / 2, deep), (up, deep + .12f), (there, n)], Lowest = n - 2, FromPit = way == Way.Hole,
             Each = j =>
             {
                 if (j.Frame == down)

@@ -65,6 +65,11 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_LOSE=frame` | out of hearts |
 | `HB_FAIL=frame` | from then on no floor's picture can be made, as with too little memory |
 | `HB_TITLE=n` | to the title, n frames after the program's start |
+| `HB_KEYS=frame:buttons,...` | pressed for four frames, counted from the program's start: also in the menus |
+| `HB_PAGES=frame,...`, `HB_WIDE=256` | the file select's questions work here too; how they look goes to `page_FRAME.raw` (426 or 256 x 240, RGB) |
+| `HB_MODE=5`, `HB_DAY=20261229`, `HB_NAME=X`, `HB_DAYPRINT=1` | the tower of that day; everything it offers in the log, to compare two climbs |
+| `HB_MODE=6`, `HB_RUSH=1` (2: in a hurry), `HB_FELL=after:every`, `HB_OFF=frame`, `HB_AGAIN=1` | the boss rush and its robot (`Lab/ModesTest.cs`) |
+| `ASPECT=4:3` before `tools/lab.sh` | the narrow picture |
 | `HB_RUPEES=n`, `HB_AT=frame:x:y,...` | rupees at the start; Link is put there on the same floor (room pixels); with `HB_FAIRY=1` a fairy in a bottle, with `HB_WEAK=1` half a heart again and again |
 | `HB_HOLD=from:to:buttons,...` | holds buttons (B 1, Y 2, Select 4, Start 8, Up 16, Down 32, Left 64, Right 128, A 256, X 512, L 1024, R 2048) |
 | `HB_SKY=frame:hour:weather:snow:season,...` | the world's clock and weather: 0 clear, 1 cloudy, 2 rain, 3 storm, 4 snow, 5 fog, 6 blizzard; snow 0-100; season 0 spring to 3 winter |

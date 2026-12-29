@@ -175,7 +175,7 @@ internal sealed class HeroPage : Part
         if (gifts.Count == 0)
         {
             Text("NONE YET", 10, 100, Numbers.White);
-            Text("THE CAPTAINS HAVE THEM", 10, 112, Numbers.White);
+            Text(BossRush.Is ? "THE BOSSES HAVE THEM" : "THE CAPTAINS HAVE THEM", 10, 112, Numbers.White);
         }
         if (gifts.Count > 6)
         {
