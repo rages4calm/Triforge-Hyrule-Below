@@ -34,7 +34,7 @@ internal abstract class FilePage : ModScreen
     /// Text in the game's own letters, in the middle of x.
     protected static void Write(Canvas canvas, string text, int middle, int y, uint color, int size = 1)
     {
-        var picture = Game.Graphics.Font.Picture(text, color);
+        var picture = Letters.Picture(text, color);
         canvas.DrawImage(picture, 0, middle - picture.Width * size / 2, y, size);
     }
 
@@ -46,7 +46,7 @@ internal abstract class FilePage : ModScreen
         foreach (string word in text.Split(' '))
         {
             string longer = line == "" ? word : line + " " + word;
-            if (line != "" && Game.Graphics.Font.Picture(longer, color).Width > width)
+            if (line != "" && Letters.Picture(longer, color).Width > width)
             {
                 Write(canvas, line, middle, y, color);
                 y += 16;
@@ -248,7 +248,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         {
             canvas.DrawImage(_link ??= Game.Graphics.Link.Standing(), 0, middle - 8, high / 2 - 2);   // down on the lawn
         }
-        Write(canvas, name + ", where to?", middle, 6, White);
+        Write(canvas, Letters.CanWrite(name) ? name + ", where to?" : "Where to?", middle, 6, White);
         Frame(canvas, _tower ? upper : lower);
         Write(canvas, "Hyrule Below", middle, upper.Y + 6, _tower ? Gold : Grey, 2);
         Write(canvas, "A Link to the Past", middle, lower.Y + 6, _tower ? Grey : Gold, 2);

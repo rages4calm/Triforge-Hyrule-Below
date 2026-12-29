@@ -101,7 +101,7 @@ internal sealed class Chickens
         }
         if (age is >= 2 and < 56)
         {
-            _zero ??= Game.Texts.Picture("0", 0xffffffff);
+            _zero ??= Letters.Picture("0", 0xffffffff);
             Game.Graphics.DrawWorldInFront(_zero, 0, _floor.ToWorldX(_x - 4), _floor.ToWorldY(_y - 32 - (int)Math.Min(9, age * .9f)), 3);
         }
     }

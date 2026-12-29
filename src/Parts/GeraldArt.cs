@@ -195,7 +195,7 @@ internal static class GeraldArt
 
     private static ModImage Ink(string text, uint color)
     {
-        var words = Game.Texts.Picture(text, 0xffffffff);
+        var words = Letters.Picture(text, 0xffffffff);
         return new ModImage(words.Width, words.Height, words.GetPixels().Select(c => c == 0xffffffff ? color : 0).ToArray());
     }
 
@@ -206,7 +206,7 @@ internal static class GeraldArt
         foreach (string word in text.Split(' '))
         {
             string longer = row == "" ? word : row + " " + word;
-            if (row != "" && Game.Texts.Picture(longer).Width > widest)
+            if (row != "" && Letters.Picture(longer).Width > widest)
             {
                 rows.Add(row);
                 longer = word;

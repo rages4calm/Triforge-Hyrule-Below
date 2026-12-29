@@ -62,7 +62,7 @@ internal sealed class Names
     /// The game's letters with a dark rim, readable on everything.
     public static ModImage Picture(string text, uint color, int size)
     {
-        var words = Game.Texts.Picture(text, color);
+        var words = Letters.Picture(text, color);
         words = size > 1 ? Pixels.Bigger(words, size) : words;
         int w = words.Width, h = words.Height, wide = w + 2;
         var from = words.GetPixels();

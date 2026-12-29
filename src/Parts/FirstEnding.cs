@@ -355,7 +355,7 @@ internal sealed class FirstEnding : Part
 
         void Add(string text, uint color, int size, Func<int, int> left)
         {
-            var picture = Game.Texts.Picture(text, color);
+            var picture = Letters.Picture(text, color);
             picture = size > 1 ? Pixels.Bigger(picture, size) : picture;
             _lines.Add(new Line { Px = picture.GetPixels(), W = picture.Width, H = picture.Height, X = left(picture.Width), Y = y });
         }

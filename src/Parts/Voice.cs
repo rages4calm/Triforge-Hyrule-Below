@@ -114,7 +114,7 @@ internal sealed class Voice : Part
         foreach (string word in text.Split(' '))
         {
             string longer = row == "" ? word : row + " " + word;
-            if (row != "" && Game.Texts.Picture(longer).Width > Widest)
+            if (row != "" && Letters.Picture(longer).Width > Widest)
             {
                 rows.Add(row);
                 longer = word;
@@ -128,7 +128,7 @@ internal sealed class Voice : Part
     // the frame and the first letters of the line
     private ModImage Box(int typed)
     {
-        int w = _line.Max(row => Game.Texts.Picture(row).Width) + 22, h = 16 * _line.Length + 14;
+        int w = _line.Max(row => Letters.Picture(row).Width) + 22, h = 16 * _line.Length + 14;
         var px = new uint[w * h];
         for (int y = 0; y < h; y++)
         {
@@ -139,7 +139,7 @@ internal sealed class Voice : Part
         }
         for (int i = 0; i < _line.Length && typed > 0; i++)
         {
-            var words = Game.Texts.Picture(_line[i][..Math.Min(typed, _line[i].Length)], White);
+            var words = Letters.Picture(_line[i][..Math.Min(typed, _line[i].Length)], White);
             typed -= _line[i].Length;
             var from = words.GetPixels();
             for (int y = 0; y < words.Height; y++)
