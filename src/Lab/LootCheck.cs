@@ -9,7 +9,7 @@ internal sealed class LootCheck : Part
     public override void Begin(bool resumed)
     {
         Treasures.Only = Lab.Number("FIND", -1);   // HB_FIND=k: the chests hold the k-th find; HB_USE=frame: he takes it in hand
-        // HB_FREED=1: all the captives are free; HB_BLUE=jar,lamp: blue treasures he has; HB_MODE=1 Walk, 2 One Breath
+        // HB_FREED=1: all the captives are free; HB_BLUE=jar,lamp: blue treasures he has
         if (Lab.Has("FREED"))
         {
             Tower.Context.Settings.Set("keep.people", "fletcher,banker,priest,trader");
@@ -17,10 +17,6 @@ internal sealed class LootCheck : Part
         if (Lab.Has("BLUE"))
         {
             Tower.Context.Settings.Set("keep.blue", Lab.Text("BLUE"));
-        }
-        if (Lab.Has("MODE"))
-        {
-            Modes.Set(Tower.Climb, (Mode)Lab.Number("MODE", 0));
         }
         int towers = Lab.Number("LOOT", 0);
         if (towers == 0)

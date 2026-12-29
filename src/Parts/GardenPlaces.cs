@@ -170,6 +170,11 @@ internal sealed partial class Garden
             {
                 _keeper = Game.Actors.Spawn(PersonId.BottleVendor, floor.ToWorldX(s_keeper.X), floor.ToWorldY(s_keeper.Y));
             }
+            if (BossRush.Is)
+            {
+                InTheRush(floor);
+                return;
+            }
             if (AtBed(floor) || AtShop(floor) || AtGap(floor))
             {
                 return;

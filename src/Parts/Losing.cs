@@ -48,6 +48,10 @@ internal sealed class Losing : Part
         {
             return;
         }
+        if (Tower.Part<BossRush>().Lost(floor))
+        {
+            return;
+        }
         var mode = Modes.Of(climb);
         int garden = mode switch { Mode.Walk => Math.Max(0, floor.Number - 1), Mode.OneBreath => 0, _ => LastGarden(floor.Number) };
         var (x, y) = floor.LinkAt;
@@ -102,6 +106,7 @@ internal sealed class Losing : Part
             Tower.Announce(s_lines[(Tower.Climb.Losses - 1) % s_lines.Length]);
         }
         Modes.Unlock(Mode.Walk);
+        Tower.Part<DayTower>().Lost();
     }
 
     public override void Arrive(Floor floor, Way way)

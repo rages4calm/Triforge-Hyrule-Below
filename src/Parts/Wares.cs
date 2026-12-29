@@ -82,7 +82,7 @@ internal static class Wares
                 break;
             case 1:
                 row.Add((Good.Bombs, dice.Range(4, 6) * 5 + block * 5));
-                bool bow = Game.Items[ItemId.Bow].Has;   // (nothing for a bow before he has one)
+                bool bow = DayTower.Is ? DayTower.SellsArrows(floor) : Game.Items[ItemId.Bow].Has;   // (nothing for a bow before he has one)
                 row.Add((bow ? Good.Arrows : Good.Bombs, dice.Range(3, 5) * 5 + block * 5));
                 if (dice.Chance(50))
                 {

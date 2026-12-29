@@ -14,6 +14,10 @@ internal enum Mode
     Hard,
     /// A riddle on every other floor, and fewer foes.
     Puzzles,
+    /// The same tower for everybody who begins it on the same day (DayTower).
+    Day,
+    /// Only the big bosses, one after the other, with a clock (BossRush).
+    Rush,
 }
 
 internal static class Modes
@@ -23,7 +27,23 @@ internal static class Modes
     private static ModSettings Kept => Tower.Now.Context.Settings;
 
     public static Mode Of(Climb climb) => (Mode)climb.Notes.GetValueOrDefault(Note);
-    public static void Set(Climb climb, Mode mode) => climb.Notes[Note] = (int)mode;
+
+    /// day: which one, for a tower of the day; 0: today's.
+    public static void Set(Climb climb, Mode mode, int day = 0)
+    {
+        climb.Notes[Note] = (int)mode;
+        if (mode == Mode.Day)
+        {
+            DayTower.Prepare(climb, day > 0 ? day : DayTower.Today);
+        }
+        else if (mode == Mode.Rush)
+        {
+            BossRush.Prepare(climb);
+        }
+    }
+
+    /// Everybody begins this one with the same: nothing from his other climbs comes along.
+    public static bool IsEven => Tower.Now.Climb is { } climb && Of(climb) is Mode.Day or Mode.Rush;
 
     public static Mode[] Open
     {
@@ -38,6 +58,8 @@ internal static class Modes
             {
                 open.Add(Mode.OneBreath);
             }
+            open.Add(Mode.Rush);
+            open.Add(Mode.Day);
             return open.ToArray();
         }
     }
@@ -48,10 +70,12 @@ internal static class Modes
         Mode.OneBreath => ("One Breath", "One life, no lift"),
         Mode.Puzzles => ("Puzzle climb", "Half riddles, half fights"),
         Mode.Hard => ("Hard climb", "More foes, fewer hearts"),
+        Mode.Day => ("Tower of the day", "Everybody gets this one today"),
+        Mode.Rush => ("Boss rush", "Every big boss, and a clock"),
         _ => ("Climb", "The tower as it was meant to be"),
     };
 
-    // {0}: "floor 23" or "the lawn"
+    // {0}: "floor 23" or "the lawn"; {1}: the day of a tower of the day
     private static string[] Greetings(Mode mode) => mode switch
     {
         Mode.Walk =>
@@ -78,6 +102,18 @@ internal static class Modes
             "Hard climb, {0}. The foes are well rested, too.",
             "Welcome back. Hard climb, {0}. You could have had a normal one.",
         ],
+        Mode.Day =>
+        [
+            "Welcome back. Tower of {1}, {0}. We did not change the date.",
+            "Tower of {1}, {0}. Somebody is ahead of you. Somebody always is.",
+            "Welcome back. Tower of {1}, {0}. Same stairs for everybody.",
+        ],
+        Mode.Rush =>
+        [
+            "Welcome back. Boss rush, {0}. They did not sit down.",
+            "Boss rush, {0}. The clock waited. It is the only one here who does.",
+            "Welcome back. Boss rush, {0}. He asked where you were.",
+        ],
         _ =>
         [
             "Welcome back. Climb, {0}. It did not get shorter.",
@@ -91,7 +127,7 @@ internal static class Modes
     public static string Greeting(Climb climb)
     {
         var lines = Greetings(Of(climb));
-        return string.Format(lines[climb.Counter % lines.Length], climb.Floor == 0 ? "the lawn" : "floor " + climb.Floor);
+        return string.Format(lines[climb.Counter % lines.Length], climb.Floor == 0 ? "the lawn" : "floor " + climb.Floor, DayTower.Of(climb) is > 0 and var day ? DayTower.Long(day) : "");
     }
 
     /// What is left of a blow against him.

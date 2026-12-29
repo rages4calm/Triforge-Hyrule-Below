@@ -57,7 +57,7 @@ internal sealed class HeroPage : Part
             }
             return;
         }
-        if (down && (_held > 0 || Tower.Playing && (Tower.Pressed & Buttons.Select) != 0) && Tower.Playing && !Tower.Part<Gifts>().IsOffering && !Tower.Part<FirstEnding>().IsShown && !Tower.Part<Complaints>().IsOpen && !Tower.Part<Knock>().IsOpen)
+        if (down && (_held > 0 || Tower.Playing && (Tower.Pressed & Buttons.Select) != 0) && Tower.Playing && !Tower.Part<Gifts>().IsOffering && !Tower.Part<FirstEnding>().IsShown && !Tower.Part<Complaints>().IsOpen && !Tower.Part<Knock>().IsOpen && !Tower.Part<BossRush>().IsShowing)
         {
             input.Held &= ~Buttons.Select;
             if (++_held > Hold)
@@ -133,7 +133,8 @@ internal sealed class HeroPage : Part
         Pixels.Lay(px, Width, head, 10, 8);
         // how he climbs, at the right (beside a very long name only its sign)
         var mode = Modes.Of(climb);
-        var way = Numbers.Words(Modes.Words(mode).Name.ToUpperInvariant(), ModeArt.Color(mode));
+        int day = DayTower.Of(climb);
+        var way = Numbers.Words((day > 0 ? DayTower.Short(day) + " " + day / 10000 : Modes.Words(mode).Name).ToUpperInvariant(), ModeArt.Color(mode));
         bool wide = 10 + head.Width + 8 + ModeArt.Size + 3 + way.Width <= Width - 10;
         Pixels.Lay(px, Width, ModeArt.Picture(mode), Width - 10 - ModeArt.Size - (wide ? way.Width + 3 : 0), 6);
         if (wide)
@@ -149,6 +150,10 @@ internal sealed class HeroPage : Part
         {
             Line(0, 2, "RIDDLES", $"{Riddles.SolvedIn(climb)}/40");
         }
+        else if (day > 0)
+        {
+            Line(0, 2, "IN A ROW", DayTower.InARow(day).ToString());
+        }
         else
         {
             Line(0, 2, "FOES", climb.Foes.ToString());
@@ -156,14 +161,21 @@ internal sealed class HeroPage : Part
         Line(1, 2, "FALLS", climb.Falls.ToString());
         long minutes = climb.Frames / 3600;
         Line(0, 3, "TIME", $"{minutes / 60}H{minutes % 60:D2}");
-        Line(1, 3, "TO NEXT", (Levels.Need(climb.Level) - climb.Xp).ToString());
+        if (day > 0)
+        {
+            Line(1, 3, "THAT DAY", DayTower.BestOn(day).ToString());
+        }
+        else
+        {
+            Line(1, 3, "TO NEXT", (Levels.Need(climb.Level) - climb.Xp).ToString());
+        }
         Rule(80);
         Text("GIFTS", 10, 85, Numbers.Gold);
         var gifts = GiftShelf.Of(climb);
         if (gifts.Count == 0)
         {
             Text("NONE YET", 10, 100, Numbers.White);
-            Text("THE CAPTAINS HAVE THEM", 10, 112, Numbers.White);
+            Text(BossRush.Is ? "THE BOSSES HAVE THEM" : "THE CAPTAINS HAVE THEM", 10, 112, Numbers.White);
         }
         if (gifts.Count > 6)
         {
@@ -196,6 +208,15 @@ internal sealed class HeroPage : Part
         if (Modes.BestBreath > 0)
         {
             best += $"  1B {Modes.BestBreath}";
+        }
+        if (day > 0)
+        {
+            var (top, on) = DayTower.BestEver;
+            best = top == 0 ? "" : $"BEST {top}, {DayTower.Short(on).ToUpperInvariant()}";
+        }
+        else if (mode == Mode.Rush)
+        {
+            best = BossRush.Best == 0 ? "" : "BEST " + BossRush.Clock(BossRush.Best);
         }
         Text(best, Width - 10 - best.Length * 8, 85, 0xffd0b8a8);
         if (foot)

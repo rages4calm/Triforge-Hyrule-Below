@@ -33,7 +33,7 @@ internal sealed class Umbrella : Part
     public override void Leave(Floor floor, Way way)
     {
         Forget();
-        if (way is not (Way.Hole or Way.Thrown) || Tower.Stage)
+        if (way is not (Way.Hole or Way.Thrown) || Tower.Stage || BossRush.Is)
         {
             return;
         }

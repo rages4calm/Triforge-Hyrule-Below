@@ -22,7 +22,7 @@ internal static class Belongings
         {
             all.Add(new(Wares.Name(Good.Quiver), Wares.Picture(Good.Quiver), 1, $"Up to {Wares.MostArrows} arrows", $"Up to {Wares.MostArrows} arrows", ""));
         }
-        if (Keepsakes.Count > 0)
+        if (Keepsakes.Count > 0 && !Modes.IsEven)
         {
             all.Add(new("Blue treasures", Picture("blue"), Keepsakes.Count, "Yours in every climb", "Yours in every climb", ""));
         }

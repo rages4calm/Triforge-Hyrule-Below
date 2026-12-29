@@ -85,6 +85,10 @@ internal sealed class FirstEnding : Part
     public override void Arrive(Floor floor, Way way)
     {
         _calm = 0;
+        if (BossRush.Is)
+        {
+            return;   // (it belongs to those who climb)
+        }
         if (floor.Number > Last && Has(Cast) && !Has(Light))
         {
             Tower.Climb.Notes[Light] = 1;
@@ -113,7 +117,7 @@ internal sealed class FirstEnding : Part
             Plays(floor);
             return;
         }
-        if (floor.Number != First || !floor.Record.Open || Has(Told) || Tower.Part<Gifts>().IsOffering || Tower.Part<Prizes>().IsBusy || Tower.Part<Garden>().IsBusy
+        if (BossRush.Is || floor.Number != First || !floor.Record.Open || Has(Told) || Tower.Part<Gifts>().IsOffering || Tower.Part<Prizes>().IsBusy || Tower.Part<Garden>().IsBusy
             || !floor.Record.Notes.ContainsKey(Gifts.Chosen) || floor.Platform is { Grown: false, Growing: < 200 } || Game.Link.State != LinkState.Ground)
         {
             _calm = 0;

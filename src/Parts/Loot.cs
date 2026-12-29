@@ -325,13 +325,14 @@ internal sealed class Loot : Part
             return;
         }
         int x = foe.X, y = foe.Y, link = Game.Link.Health, most = Game.Link.MaxHealth;
-        if (link <= most - 8 && !floor.Record.Notes.ContainsKey("loot.heart") && _dice.Next(100) < (link <= most / 2 ? 60 : 25) / (Modes.IsHard ? 2 : 1))
+        var day = DayTower.Is ? DayTower.Drop(floor) : ((int Heart, int Other)?)null;
+        if (link <= most - 8 && !floor.Record.Notes.ContainsKey("loot.heart") && (day?.Heart ?? _dice.Next(100)) < (link <= most / 2 ? 60 : 25) / (Modes.IsHard ? 2 : 1))
         {
             floor.Record.Notes["loot.heart"] = 1;   // one for each floor and tower
             Throw(PickupId.Heart, x, y);
             return;
         }
-        int n = _dice.Next(100);
+        int n = day?.Other ?? _dice.Next(100);
         if (n < 12 && Game.Link.Magic < 100)
         {
             Throw(PickupId.SmallMagic, x, y);

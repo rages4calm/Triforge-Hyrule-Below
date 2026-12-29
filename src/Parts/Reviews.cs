@@ -36,6 +36,10 @@ internal sealed class Reviews : Part
 
     public override void Leave(Floor floor, Way way)
     {
+        if (BossRush.Is)
+        {
+            _page = null;   // (the next one is waiting: nobody reads then)
+        }
         s_scoring.Running?.Stop();   // (a page he has not seen yet comes on the next floor)
     }
 

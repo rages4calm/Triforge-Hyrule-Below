@@ -491,7 +491,16 @@ internal sealed class Tower
             Leave(stairs ? Way.Stairs : Frame - _hurtAt < 40 ? Way.Thrown : Way.Hole);
             if (at >= 0 && at != Here.Number && (pit || m.subsubmodule_index == 2 && m.staircase_var1 < 9))
             {
-                Trip = new StairTrip(Here, this[at], pit, Frame - _hurtAt < 40);
+                // (in a boss rush nobody falls down a floor)
+                if (pit && Part<BossRush>().Net(Here) is { } net)
+                {
+                    Trip = net;
+                    net.Start(Here);
+                }
+                else
+                {
+                    Trip = new StairTrip(Here, this[at], pit, Frame - _hurtAt < 40);
+                }
                 Here = null;
             }
         }

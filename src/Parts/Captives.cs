@@ -27,6 +27,9 @@ internal sealed class Captives : Part
     /// The seller asks a fifth less.
     public static bool Haggles => Keepsakes.IsFreed("trader");
 
+    /// He was let out in this very climb (a tower in which nobody has friends from other climbs).
+    public static bool IsFreedHere(string who) => Array.Find(s_all, c => c.Id == who) is { } captive && Tower.Climb.Floors.TryGetValue(captive.Floor, out var record) && record.Notes.ContainsKey(Is + "opened");
+
     /// How many lights more there are below.
     public static int Freed => s_all.Count(c => Keepsakes.IsFreed(c.Id));
 

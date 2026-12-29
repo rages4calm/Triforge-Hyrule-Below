@@ -44,6 +44,7 @@ internal static class Lab
         Parts.All.Add(new BedTest());
         Parts.All.Add(new SizeTest());
         Parts.All.Add(new FloorTruth());
+        Parts.All.Add(new ModesTest());
         if (Has("CHECK"))
         {
             Check.Run();
@@ -76,10 +77,23 @@ internal static class Lab
         {
             ReplayTest.Load();
         }
+        if (Has("PAGES"))
+        {
+            PageHost.Load();
+        }
         int frames = 0;
         Game.Events.Frame.Starting.Subscribe(_ =>
         {
-            if (++frames == Number("TITLE", -1))
+            ++frames;
+            foreach (var key in List("KEYS"))   // HB_KEYS=frame:buttons,...: pressed for four frames, counted from the program's start (also in menus)
+            {
+                if (frames - key[0] is 0 or 4)
+                {
+                    int now = frames == key[0] ? key[1] : 0;
+                    (PageHost.Keys, Robot.Keys) = PageHost.IsOpen ? (now, 0) : (0, now);
+                }
+            }
+            if (List("TITLE").Any(t => t[0] == frames))
             {
                 Tower.Say($"{frames} frames after the start: to the title");
                 Game.Ui.Title.Show();
@@ -106,14 +120,15 @@ internal static class Lab
         Before.Take();
         var climb = new Climb
         {
-            Name = "LAB",
+            Name = Text("NAME", "LAB"),
             Seed = ulong.Parse(Text("SEED", "1")),
             Floor = Number("FLOOR", 1),
             Garden = Number("GARDEN", 0),
             Level = Number("LEVEL", 1),
             Rules = Number("RULES", Climb.NewestRules),
         };
-        Modes.Set(climb, (Mode)Number("MODE", 0));
+        Modes.Set(climb, (Mode)Number("MODE", 0), Number("DAY", 0));
+        climb.Floor = Number("FLOOR", climb.Floor);
         Puzzles.Only = Enum.TryParse(Text("PUZZLE"), out Puzzle only) ? only : Puzzle.None;
         Puzzles.OnlyHard = Number("PUZZLEHARD", -1);
         OddOnes.Only = Number("ODD", 0);

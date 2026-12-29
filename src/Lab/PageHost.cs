@@ -1,0 +1,61 @@
+using System.Reflection;
+using Microsoft.Xna.Framework;
+using Triforge.Api;
+
+namespace HyruleBelow.Lab;
+
+/// The lab has no screens of mods: HB_PAGES=frame,frame,... opens the pages of the file select here, with the buttons of HB_KEYS,
+/// and writes how they look in these frames (counted from the program's start) to page_FRAME.raw, 426 x 240 (HB_WIDE=256: 4:3).
+internal static class PageHost
+{
+    private const BindingFlags Own = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+
+    private static FilePage s_page;
+    private static ScreenInput s_input;
+    private static int s_frames, s_before;
+
+    /// The buttons are the page's: the game reads none.
+    public static bool IsOpen => s_page is { IsClosed: false };
+
+    public static int Keys;
+
+    public static void Load()
+    {
+        var pages = typeof(Files).GetField("_page", Own);
+        Game.Events.Frame.Starting.Subscribe(_ =>
+        {
+            s_frames++;
+            var page = (FilePage)pages.GetValue(Tower.Now.Part<Files>());
+            if (page == null || page.IsClosed)
+            {
+                if (s_page != null)
+                {
+                    Tower.Say($"PAGE closed at {s_frames}, module {Game.World.Module}, keys {Keys}, choice {(s_page as NewFilePage)?.Mode}, is closed {s_page.IsClosed}");
+                }
+                s_page = null;
+                return;
+            }
+            if (page != s_page)
+            {
+                (s_page, s_before) = (page, 0);
+                s_input = (ScreenInput)Activator.CreateInstance(typeof(ScreenInput), true);
+                Tower.Say($"PAGE {page.GetType().Name} at {s_frames}");
+            }
+            Set("Frame", s_input.Frame + 1);
+            Set("Held", (Buttons)Keys);
+            Set("Pressed", (Buttons)(Keys & ~s_before));
+            s_before = Keys;
+            page.Update(s_input);
+            if (Lab.Text("PAGES").Split(',').Contains(s_frames.ToString()))
+            {
+                int wide = Lab.Number("WIDE", 426);
+                var canvas = (Canvas)Activator.CreateInstance(typeof(Canvas), Own, null, [wide, 240], null);
+                page.Draw(canvas);
+                var px = (Color[])typeof(Canvas).GetField("Pixels", Own).GetValue(canvas);
+                File.WriteAllBytes(Path.Combine(Game.Launch.Get("OUT"), $"page_{s_frames}.raw"), px.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray());
+            }
+        });
+    }
+
+    private static void Set(string what, object value) => typeof(ScreenInput).GetProperty(what, Own).SetValue(s_input, value);
+}

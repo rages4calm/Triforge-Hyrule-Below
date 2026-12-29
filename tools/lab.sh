@@ -16,7 +16,7 @@ rm -rf "$P"; mkdir -p "$P/Mods/HyruleBelow" "$P/saves" "$P/shots"
 cp "${DLL:-$D/.triforge/LabMods/HyruleBelow}"/HyruleBelow.* "$P/Mods/HyruleBelow/" || exit 1
 [ -d "$D/Content" ] && cp -r "$D/Content" "$P/Mods/HyruleBelow/"   # (the lift's bell)
 for m in $MODS; do cp -r "$m" "$P/Mods/"; done
-echo '{"display":{"aspectRatio":"16:9","tallerScreen":true},"audio":{"volume":0},"newGameDefaults":{"openWorld":false}}' > "$P/settings.json"
+echo '{"display":{"aspectRatio":"'"${ASPECT:-16:9}"'","tallerScreen":true},"audio":{"volume":0},"newGameDefaults":{"openWorld":false}}' > "$P/settings.json"
 $WAIT timeout "${T:-100}" "$B/.triforge/Lab/TriforgeEditor.exe" "$P" "$B/.triforge/Game/Assets/zelda3_assets.dat" "$F" "--OUT=$P/shots" "--TF_TESTHERE=${PLACE:-r:115:7:13:1}" "$@" 2>&1 | tail -"${TAIL:-20}" | cut -c1-500
 grep "HyruleBelow\]" "$P/Mods/mods.log" | sed 's/^.*\[HyruleBelow\] //' | cut -c1-700 | tail -"${LOG:-30}"
 grep -iE "error|exception|refused|not loaded" "$P/Mods/mods.log" | grep -v "HyruleBelow\] " | head -5 | cut -c1-400

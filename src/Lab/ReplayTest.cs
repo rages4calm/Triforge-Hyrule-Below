@@ -119,7 +119,7 @@ internal sealed class ReplayTest
                 s_first.Add(Now());
             }
             int way = (int)((uint)(s_t / 37 * 2654435761L) >> 13) & 3;
-            if (Lab.Text("ROBOT") != "1")
+            if (Lab.Text("ROBOT") != "1" && !Lab.Has("HOLD"))
             {
                 Robot.Keys = (16 << way) | (s_t % 23 < 3 ? (int)Buttons.B : 0);
             }

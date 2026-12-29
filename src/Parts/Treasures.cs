@@ -42,6 +42,7 @@ internal static class Treasures
     /// For the tests: only this one.
     internal static int Only { get; set; } = -1;
     internal static Find At(int k) => s_all[k];
+    public static IReadOnlyList<Find> All => s_all;
 
     /// What this floor's chest gives; null: he has everything there is so far.
     public static Find Of(Floor floor)
@@ -49,6 +50,10 @@ internal static class Treasures
         if (Only >= 0)
         {
             return s_all[Only];
+        }
+        if (DayTower.Is)
+        {
+            return DayTower.FindOn(floor);
         }
         // no lesser one after the better one, no silver arrows without a bow
         var left = s_all.Where(find => find.From <= floor.Block && !find.Has()).ToList();
