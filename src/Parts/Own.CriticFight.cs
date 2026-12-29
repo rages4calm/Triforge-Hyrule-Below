@@ -249,7 +249,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
         }
         if (Age >= _lasts || Hits >= MostHits && Hurt < 6)
         {
-            EndRound(Hits > 0 ? "I take it all back." : "Where was I?");
+            EndRound(Hits == 0 ? "Where was I?" : Again ? "Fine. ONE star stays." : "I take it all back.");
         }
     }
 
@@ -272,7 +272,8 @@ internal sealed partial class CriticFight : OwnFight, IWished
     private void EndRound(string words)
     {
         Says(words, High, 90);
-        (_stars, _round) = (0, Phase == 1 || Again ? 1 : 0);
+        // (one star stays for the second round of a phase: it need not take as long as the first)
+        (_stars, _round) = (Again && Phase < 3 ? 1 : 0, Phase == 1 || Again ? 1 : 0);
         _own.Clear();
         Hits = 0;
         Do(_does == Does.Weeps ? Does.Sniffs : Does.Bows, 50);
