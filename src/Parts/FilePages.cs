@@ -202,7 +202,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
     public override void Draw(Canvas canvas)
     {
         int middle = canvas.Width / 2, high = canvas.Height;
-        var upper = (X: middle - 124, Y: 26, W: 248, H: _modes.Length > 1 ? 74 : 62);
+        var upper = (X: middle - 124, Y: 26, W: 248, H: _modes.Length > 1 ? 84 : 62);
         var lower = (X: middle - 124, Y: high - 76, W: 248, H: 62);
         var words = (X: middle - 134, Y: 16, W: 268, H: high - 32);
         var pixels = _view?.Render();
@@ -250,14 +250,18 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         }
         Write(canvas, Letters.CanWrite(name) ? name + ", where to?" : "Where to?", middle, 6, White);
         Frame(canvas, _tower ? upper : lower);
-        Write(canvas, "Hyrule Below", middle, upper.Y + 6, _tower ? Gold : Grey, 2);
+        Write(canvas, "Hyrule Below", middle, upper.Y + (reason == null && _modes.Length > 1 ? 2 : 6), _tower ? Gold : Grey, 2);
         Write(canvas, "A Link to the Past", middle, lower.Y + 6, _tower ? Grey : Gold, 2);
         Write(canvas, "The normal adventure", middle, lower.Y + 41, _tower ? Grey : White);
         if (reason == null && _modes.Length > 1)
         {
             var (way, text) = Modes.Words(Mode);
-            Write(canvas, _tower ? $"< {way} >" : way, middle, upper.Y + 37, _tower ? White : Grey);
-            Write(canvas, text, middle, upper.Y + 52, Grey);
+            Ways(canvas, middle, upper.Y + 36);
+            var title = Letters.Picture(way, _tower ? White : Grey);
+            int first = middle - (title.Width + ModeArt.Size + 4) / 2;
+            canvas.DrawImage(ModeArt.Picture(Mode, _tower ? 100 : 60), 0, first, upper.Y + 53);
+            canvas.DrawImage(title, 0, first + ModeArt.Size + 4, upper.Y + 51);
+            Write(canvas, text, middle, upper.Y + 66, Grey);
         }
         else if (reason == null)
         {
@@ -266,6 +270,22 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         else
         {
             WriteLines(canvas, reason, middle, upper.Y + upper.H + 4, 250, White);
+        }
+    }
+
+    // all the ways to climb, his own one bright: left and right go along them
+    private void Ways(Canvas canvas, int middle, int y)
+    {
+        const int Step = ModeArt.Size + 6;
+        int x = middle - (_modes.Length * Step - 6) / 2;
+        for (int i = 0; i < _modes.Length; i++)
+        {
+            canvas.DrawImage(ModeArt.Picture(_modes[i], i != _mode ? 45 : _tower ? 100 : 60), 0, x + i * Step, y);
+        }
+        if (_tower)
+        {
+            Write(canvas, "<", x - 10, y - 2, White);
+            Write(canvas, ">", x + _modes.Length * Step + 4, y - 2, White);
         }
     }
 

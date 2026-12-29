@@ -2,16 +2,16 @@ using Triforge.Api;
 
 namespace HyruleBelow;
 
-/// The HUD of a climb: the lift's display with the floor, level and experience in the picture's lower left corner, where
+/// The HUD of a climb: the lift's display with the way he climbs, the floor, level and experience in the picture's lower left corner, where
 /// nothing of the game's is; the gifts over it; a captain's or boss's life at the bottom. The player can move the display.
 internal sealed class Hud : Part
 {
-    private const int PlateWidth = 51, Height = 13, BarWidth = 132, Margin = 6;
+    private const int PlateWidth = 61, Height = 13, BarWidth = 132, Margin = 6;
 
     /// Off: for pictures and films.
     public bool IsShown = true;
 
-    private readonly Dictionary<(int, int), ModImage> _floors = new();
+    private readonly Dictionary<(Mode, int, int), ModImage> _floors = new();
     private readonly Dictionary<(int, int, bool), ModImage> _levels = new();
     private readonly Dictionary<(int, int), ModImage> _bars = new();
     private ModImage _row;
@@ -203,20 +203,22 @@ internal sealed class Hud : Part
         int below = Math.Clamp((int)MathF.Floor(Tower.Height), 0, 100), part = (int)((Tower.Height - below) * 9);
         part = Math.Clamp(part, 0, 8);
         bool twelve = below == 13 && part == 0 && Tower.Part<FloorJokes>().IsTwelveB;
-        if (_floors.TryGetValue((twelve ? -13 : below, part), out var known))
+        var key = (Modes.Of(Tower.Climb), twelve ? -13 : below, part);
+        if (_floors.TryGetValue(key, out var known))
         {
             return known;
         }
         var px = Pixels.Plate(PlateWidth, Height, Pixels.AmberDim);
-        Pixels.Small(px, PlateWidth, "FLOOR", 5, 4, Pixels.Amber);
+        Pixels.Lay(px, PlateWidth, ModeArt.Bare(key.Item1), 3, 2);
+        Pixels.Small(px, PlateWidth, "FLOOR", 15, 4, Pixels.Amber);
         Number(twelve ? "12B" : Name(below), 3 + part);
         if (part > 0)
         {
             Number(Name(below + 1), 3 + part - 9);
         }
-        return _floors[(twelve ? -13 : below, part)] = new ModImage(PlateWidth, Height, px);
+        return _floors[key] = new ModImage(PlateWidth, Height, px);
 
-        void Number(string text, int y) => Pixels.Digits(px, PlateWidth, text, 37 - text.Length * 3, y, Pixels.Amber, 2, Height - 2);
+        void Number(string text, int y) => Pixels.Digits(px, PlateWidth, text, 47 - text.Length * 3, y, Pixels.Amber, 2, Height - 2);
     }
 
     private ModImage LevelPlate(int level, int full, bool shine)
@@ -229,8 +231,8 @@ internal sealed class Hud : Part
         var px = Pixels.Plate(PlateWidth, Height, 0xff281810);
         uint color = shine ? Numbers.White : Numbers.Gold;
         string text = level.ToString();
-        Pixels.Small(px, PlateWidth, "LV", 16 - text.Length * 2, 3, color);
-        Pixels.Small(px, PlateWidth, text, 26 - text.Length * 2, 3, color);
+        Pixels.Small(px, PlateWidth, "LV", 21 - text.Length * 2, 3, color);
+        Pixels.Small(px, PlateWidth, text, 31 - text.Length * 2, 3, color);
         for (int k = 0; k < PlateWidth - 8; k++)
         {
             bool on = k < full;

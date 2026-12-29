@@ -51,6 +51,49 @@ internal static class Modes
         _ => ("Climb", "The tower as it was meant to be"),
     };
 
+    // {0}: "floor 23" or "the lawn"
+    private static string[] Greetings(Mode mode) => mode switch
+    {
+        Mode.Walk =>
+        [
+            "Welcome back. Walk, {0}. No hurry. There never was.",
+            "Walk, {0}. We asked the foes to be gentle. Again.",
+            "Welcome back. Walk, {0}. The view costs the same.",
+        ],
+        Mode.OneBreath =>
+        [
+            "Welcome back. One Breath, {0}. Please do not sigh.",
+            "One Breath, {0}. Still one life. We counted.",
+            "Welcome back. One Breath, {0}. The lift does not miss you.",
+        ],
+        Mode.Puzzles =>
+        [
+            "Welcome back. Puzzle climb, {0}. The answers have not changed.",
+            "Puzzle climb, {0}. You had all this time to think. Good.",
+            "Welcome back. Puzzle climb, {0}. Nobody solved anything for you.",
+        ],
+        Mode.Hard =>
+        [
+            "Welcome back. Hard climb, {0}. This was your idea.",
+            "Hard climb, {0}. The foes are well rested, too.",
+            "Welcome back. Hard climb, {0}. You could have had a normal one.",
+        ],
+        _ =>
+        [
+            "Welcome back. Climb, {0}. It did not get shorter.",
+            "Climb, {0}. We kept the stairs for you.",
+            "Welcome back. Climb, {0}. Nobody asked where you were.",
+        ],
+    };
+
+    /// What the tower says when a saved climb goes on: how it is played, and where he is. (By the climb's own count, not by
+    /// chance: a replay says the same.)
+    public static string Greeting(Climb climb)
+    {
+        var lines = Greetings(Of(climb));
+        return string.Format(lines[climb.Counter % lines.Length], climb.Floor == 0 ? "the lawn" : "floor " + climb.Floor);
+    }
+
     /// What is left of a blow against him.
     public static float Soft => Of(Tower.Now.Climb) switch { Mode.Walk => .5f, Mode.Hard => 1.5f, _ => 1 };
 

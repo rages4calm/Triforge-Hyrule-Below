@@ -130,13 +130,22 @@ internal sealed class HeroPage : Part
         string name = string.IsNullOrWhiteSpace(climb.Name) ? "YOUR TOWER" : climb.Name.ToUpperInvariant();
         name = name.Length > 23 ? name[..23] : name;
         var head = Numbers.Words(name, Numbers.Gold);
-        Pixels.Lay(px, Width, head, Width / 2 - head.Width / 2, 8);
+        Pixels.Lay(px, Width, head, 10, 8);
+        // how he climbs, at the right (beside a very long name only its sign)
+        var mode = Modes.Of(climb);
+        var way = Numbers.Words(Modes.Words(mode).Name.ToUpperInvariant(), ModeArt.Color(mode));
+        bool wide = 10 + head.Width + 8 + ModeArt.Size + 3 + way.Width <= Width - 10;
+        Pixels.Lay(px, Width, ModeArt.Picture(mode), Width - 10 - ModeArt.Size - (wide ? way.Width + 3 : 0), 6);
+        if (wide)
+        {
+            Pixels.Lay(px, Width, way, Width - 10 - way.Width, 8);
+        }
         Rule(21);
         Line(0, 0, "LEVEL", climb.Level.ToString());
         Line(1, 0, "ATTACK", Tower.Part<Levels>().Attack.ToString());
         Line(0, 1, "FLOOR", climb.Floor == 0 ? "G" : climb.Floor.ToString());
         Line(1, 1, "HIGHEST", climb.Highest.ToString());
-        if (Modes.Of(climb) == Mode.Puzzles)
+        if (mode == Mode.Puzzles)
         {
             Line(0, 2, "RIDDLES", $"{Riddles.SolvedIn(climb)}/40");
         }

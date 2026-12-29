@@ -166,6 +166,7 @@ internal sealed class Files : Part
                     if (tower)
                     {
                         Enter(climb, kept);
+                        Greet(climb);
                     }
                     else
                     {
@@ -177,6 +178,16 @@ internal sealed class Files : Part
         else
         {
             Enter(climb, kept ?? block);
+            Greet(climb);
+        }
+    }
+
+    // A file with a climb already begun was chosen: which one was it? (Never after a loss, a save state or in a new climb.)
+    private void Greet(Climb climb)
+    {
+        if (Current == climb && climb.Counter > 0)
+        {
+            Tower.Announce(Modes.Greeting(climb));
         }
     }
 
