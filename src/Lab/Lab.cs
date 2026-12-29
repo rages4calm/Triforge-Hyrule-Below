@@ -41,6 +41,7 @@ internal static class Lab
         Parts.All.Add(new Alike());
         Parts.All.Add(new GeraldTest());
         Parts.All.Add(new AuditTest());
+        Parts.All.Add(new BedTest());
         Parts.All.Add(new FloorTruth());
         if (Has("CHECK"))
         {

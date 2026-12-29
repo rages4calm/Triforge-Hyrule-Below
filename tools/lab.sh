@@ -9,6 +9,8 @@ D="$(pwd)"; N=$1; F=$2; shift 2
 UP="$D"; while [ "$UP" != "/" ] && [ ! -f "$UP/tower/gate.sh" ]; do UP="$(dirname "$UP")"; done
 [ -f "$UP/tower/gate.sh" ] && WAIT="bash $UP/tower/gate.sh"   # (at most three runs at a time on Crono's PC)
 B="${HOME_LAB:-$D}"; [ -d "$B/.triforge/Lab" ] || B="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+# (the real GD Editor has the same file name and opens a window: never that one)
+[ "$(stat -c %s "$B/.triforge/Lab/TriforgeEditor.dll" 2>/dev/null || echo 9999999)" -lt 200000 ] || { echo "no windowless lab in $B/.triforge/Lab: build tools/lab"; exit 1; }
 P="${WORK:-$D/runs}/$N"; case "$N" in ""|*..*|/*) echo "a plain name, please"; exit 1;; esac
 rm -rf "$P"; mkdir -p "$P/Mods/HyruleBelow" "$P/saves" "$P/shots"
 cp "${DLL:-$D/.triforge/LabMods/HyruleBelow}"/HyruleBelow.* "$P/Mods/HyruleBelow/" || exit 1

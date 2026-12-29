@@ -29,6 +29,11 @@ internal abstract class Riddle
     {
     }
 
+    /// The first frame of a visit, solved or not: what stands in the way.
+    protected virtual void Ready()
+    {
+    }
+
     /// Every frame, until it is solved.
     protected abstract void Work();
 
@@ -51,6 +56,10 @@ internal abstract class Riddle
         Age++;
         var (lx, ly) = Floor.LinkAt;
         (Cx, Cy) = (lx + 8, ly + 16);
+        if (Age == 1)
+        {
+            Ready();
+        }
         Toss();
         if (Won > 0)
         {

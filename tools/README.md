@@ -37,6 +37,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_FIGHT=1` | the robot fights |
 | `HB_HEARTS=n` | keeps so many hearts |
 | `HB_TRUTH=1`, `HB_STAR=1`, `HB_STANDAT=k` | says when a square looks like floor but is a hole, or the other way round; Link is put onto a star and then its panel, or onto the k-th square of the floor's trick |
+| `HB_BED=1` (2: solved), `HB_LATE=1` | with `HB_MODE=4 HB_PUZZLE=Bed HB_FLOOR=3`: he lands in the crates of the bed riddle and comes back, what is solid is checked; with `HB_FLOOR=90 HB_AT=100:248:300`: sixty lines for the receipt of Count Taxula |
 | `HB_BREAK=frame:x:y,...`, `HB_RISE=...`, `HB_BLOOM=frame:x:y` | squares of a platform fall, come back; the garden grows |
 # Test tools
 

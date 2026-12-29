@@ -10,9 +10,9 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 ## Install
 
-**Version 1.0.1 needs a Triforge with modding API 14.31.** That is Triforge with the pull requests [114](https://github.com/Lejiww/Triforge/pull/114) (perks, by Beardmo) and [104](https://github.com/Lejiww/Triforge/pull/104). Triforge 1.0.8 does not have them yet. Until one with both is out, play [0.11.1](https://github.com/rages4calm/Triforge-Hyrule-Below/releases/tag/v0.11.1): the launcher picks the right one for you.
+**It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.0.1.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.0.2.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
@@ -75,7 +75,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 ## Build it yourself
 
-You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.31 or newer (newer than 1.0.8) installed with your own copy of the game added.
+You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.31 or newer (1.0.9) installed with your own copy of the game added.
 
 ```
 dotnet publish -p:PublishProfile=Triforge

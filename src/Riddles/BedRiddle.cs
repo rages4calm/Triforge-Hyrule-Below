@@ -123,22 +123,34 @@ internal sealed class BedRiddle : Riddle
     }
 
     private void Block(int x, int y, bool on) => Solid(Puzzles.Left / 8 + x * 4, Puzzles.Top / 8 + y * 4, 4, 4, on);
-    private bool _set;
+
+    protected override void Ready()
+    {
+        if (Won > 0)
+        {
+            _at = _mat;
+            (_bx, _by) = (Puzzles.Left + _at.X * Cell, Puzzles.Top + _at.Y * Cell);
+        }
+        for (int c = 0; c < N * N; c++)
+        {
+            Block(c % N, c / N, Full((c % N, c / N)));   // (the free ones too: the bed of the last visit stood somewhere else)
+        }
+        // he fell into one of them from the floor above: he bounces off, to the nearest place he can walk away from
+        if (!Enumerable.Range(0, N * N).Any(c => Full((c % N, c / N)) && Math.Abs(Cx - Middle(c % N, true)) < 24 && Math.Abs(Cy - Middle(c / N, false)) < 24))
+        {
+            return;
+        }
+        var free = Walks(_at);
+        int to = Enumerable.Range(0, R * R).Where(c => free[c])
+            .MinBy(c => MathF.Pow(Middle(c % R - 1, true) - Cx, 2) + MathF.Pow(Middle(c / R - 1, false) - Cy, 2));
+        Throw(Middle(to % R - 1, true), Middle(to / R - 1, false));
+    }
+
+    private bool Full((int X, int Y) cell) => cell == _at || _stone[cell.Y * N + cell.X];
+    private static int Middle(int cell, bool across) => (across ? Puzzles.Left : Puzzles.Top) + cell * Cell + Cell / 2;
 
     protected override void Work()
     {
-        if (!_set)
-        {
-            _set = true;
-            for (int c = 0; c < N * N; c++)
-            {
-                if (_stone[c])
-                {
-                    Block(c % N, c / N, true);
-                }
-            }
-            Block(_at.X, _at.Y, true);
-        }
         float tx = Puzzles.Left + _at.X * Cell, ty = Puzzles.Top + _at.Y * Cell;
         if (_way >= 0)
         {

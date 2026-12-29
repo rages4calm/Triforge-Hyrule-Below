@@ -455,7 +455,7 @@ internal sealed partial class AuditFight
     private static ModImage Written(IReadOnlyList<string> lines, int most)
     {
         const int w = 58, tall = 84;   // (empty below: so it is in front of him)
-        int h = Math.Min(most, 10 + 8 * lines.Count);
+        int h = Math.Min(Math.Min(most, 10 + 8 * lines.Count), tall);
         string key = h + string.Join("|", lines);
         if (s_papers.TryGetValue(key, out var known))
         {

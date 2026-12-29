@@ -70,8 +70,11 @@ internal sealed partial class AuditFight
             Time => ($"Time: {time}. Overtime.", $"TIME {time}"),
             _ => (climb.Losses == 0 ? "Losses: 0. Here is an advance." : $"Losses: {climb.Losses}. Carried forward.", $"LOSSES {climb.Losses}"),
         };
+        // (one line for each thing he counts, with its newest number: the paper would grow past its picture in a long fight)
+        string kind = line[..(line.IndexOf(' ') + 1)];
         if (!_printed.Contains(line))
         {
+            _printed.RemoveAll(old => old.StartsWith(kind, StringComparison.Ordinal));
             _printed.Add(line);
         }
         Do(Does.Reads, 74);
