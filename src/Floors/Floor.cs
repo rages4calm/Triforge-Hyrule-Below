@@ -327,6 +327,7 @@ internal sealed class Floor
 
     internal void ForgetPicture()
     {
+        Platform?.Whole();
         _level = null;
         Platform = null;
     }

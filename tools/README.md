@@ -20,6 +20,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_RIDE=frame:floor:frames:how,...` | a journey: how 0 straight through the floors, 1 along the outer wall, 2 unseen like the lift |
 | `HB_WANTALL=frame` | makes all hundred pictures (before a great fall) |
 | `HB_LOSE=frame` | out of hearts |
+| `HB_TRUTH=1`, `HB_STALE=floor` | does each square that can fall look like what it is; what a floor remembers of its fallen squares. `HB_STAR=2` steps on a star, `HB_FALLALL=frame` drops all of them; then `HB_RIDE` far away and `HB_JUMP` back |
 | `HB_FAIL=frame` | from then on no floor's picture can be made, as with too little memory |
 | `HB_TITLE=n` | to the title, n frames after the program's start |
 | `HB_RUPEES=n`, `HB_AT=frame:x:y,...` | rupees at the start; Link is put there on the same floor (room pixels); with `HB_FAIRY=1` a fairy in a bottle, with `HB_WEAK=1` half a heart again and again |

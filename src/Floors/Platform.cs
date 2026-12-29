@@ -92,6 +92,17 @@ internal sealed class Platform
     /// All squares as they are when he comes here, at once and unseen.
     public void Restore()
     {
+        Whole();
+        if (_changed.Count > 0 || !_room)
+        {
+            Redraw();
+        }
+    }
+
+    /// The same without the picture. Needed before the picture is thrown away, too: the plan and what each tile does stay for
+    /// the whole climb, and the next picture would show floor where there still is a hole.
+    public void Whole()
+    {
         _loose.Clear();
         _rising.Clear();
         var gaps = _floor.Storey.Gaps;
@@ -104,10 +115,6 @@ internal sealed class Platform
         {
             Missing.Add((x, y));
             Square(x, y, Storey.Pit);
-        }
-        if (_changed.Count > 0 || !_room)
-        {
-            Redraw();
         }
     }
 
