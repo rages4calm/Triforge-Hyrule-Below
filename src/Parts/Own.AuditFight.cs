@@ -35,6 +35,7 @@ internal sealed partial class AuditFight : OwnFight
     private Floor _home;
 
     public override int[] Floors => [90];
+    public override (string File, double Again) Song => (_part == 3 ? "audit_fat" : "audit", 0);
     public override string Name => "Count Taxula";
     public override string Greeting(Floor floor) => "Floor 90. The audit is now open.";
 

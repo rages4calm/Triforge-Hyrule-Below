@@ -4,7 +4,7 @@ namespace HyruleBelow;
 
 /// The tune of each place in the tower, asked for by the game's own number, so a music pack plays its recording. A tune
 /// that plays already goes on; another one comes after the old one has faded out.
-internal sealed class Tunes : Part
+internal sealed partial class Tunes : Part
 {
     private const int Fade = 40;   // frames from the fade's command to the next tune
     private const int Once = 300;
@@ -32,6 +32,9 @@ internal sealed class Tunes : Part
 
     public override void Begin(bool resumed)
     {
+        StopSong();
+        AskNoMore();
+        AskForRecordings();
         _before = Song(Game.Sound.LastMusic) ? Game.Sound.LastMusic : MusicTrack.None;
         _queued = Game.Memory.queued_music_control;
         _playing = _next = MusicTrack.None;
@@ -46,6 +49,10 @@ internal sealed class Tunes : Part
     {
         // every room is entered like one of the game's own: without this its entrance would start its tune each time
         Game.Memory.queued_music_control = 0;
+        Sing();
+#if LAB
+        TellRecording();
+#endif
         if (Silence)
         {
             if (_playing != MusicTrack.None || Tower.Frame % 30 == 0 && Song(Game.Sound.LastMusic))
@@ -99,6 +106,8 @@ internal sealed class Tunes : Part
 
     public override void End()
     {
+        StopSong();
+        AskNoMore();
         if (Game.Memory.queued_music_control == 0)
         {
             Game.Memory.queued_music_control = _queued;
@@ -124,6 +133,8 @@ internal sealed class Tunes : Part
         _wait = 0;
         if (_playing != MusicTrack.None)
         {
+            ChooseRecordings();
+            Sing(true);
             Game.Sound.PlayMusic(_playing);
         }
     }
@@ -154,6 +165,10 @@ internal sealed class Tunes : Part
         if (floor.IsGarden)
         {
             return MusicTrack.FairyFountain;
+        }
+        if (WaitsToSing(floor))
+        {
+            return MusicTrack.None;
         }
         if (floor.Kind is FloorKind.Captain or FloorKind.Boss or FloorKind.Roof && !floor.Record.Open)
         {

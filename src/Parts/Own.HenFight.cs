@@ -44,6 +44,7 @@ internal sealed partial class HenFight : OwnFight
     private static OwnArt Plucked => OwnArt.Of("henbare", 3);
 
     public override int[] Floors => [50];
+    public override (string File, double Again) Song => (Left <= Bare && _does is not (Does.Swells or Does.Frozen) ? "hen_bare" : "hen", 0);
     public override string Name => "Mother Cluck";
     public override int BlowsOn(int floor) => Sitting + Standing + Bare;
     public override string Greeting(Floor floor) => floor.Record.Wounds == 0 ? "Floor 50. Half way. She has heard about you and the chickens." : "Floor 50. She kept your place warm.";

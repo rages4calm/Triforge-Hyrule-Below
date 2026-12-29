@@ -43,6 +43,7 @@ internal sealed partial class ReceptionFight : OwnFight
     private static readonly string[] s_early = ["Is that your number? No.", "There is a queue.", "I can see you. Please wait.", "Please do not scratch the wood."];
 
     public override int[] Floors => [10];
+    public override (string File, double Again) Song => (Phase == 3 ? "hold_late" : "hold", 0);
     public override string Name => "The Front Desk";
     public override int BlowsOn(int floor) => 12;
     public override string Greeting(Floor floor) => floor.Record.Wounds == 0 ? "Floor 10. Please take a number." : "Floor 10. Your number has expired.";

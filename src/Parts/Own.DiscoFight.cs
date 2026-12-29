@@ -47,6 +47,11 @@ internal sealed partial class DiscoFight : OwnFight
     private int _startI, _startJ, _step, _cellI, _cellJ, _limit, _wrongAt;
 
     public override int[] Floors => [70];
+    public override (string File, double Again) Song => ("disco", 0);
+    public override bool IsOnTheOne => _tick % (4 * Beat) == 0;
+    public override int? Clock => _tick;
+    public override int Beats => Beat;
+    public override int SongLasts => 128 * Beat;
     public override string Name => "Saturday Knight";
     public override int BlowsOn(int floor) => 15;
     public override string Greeting(Floor floor) => floor.Record.Wounds == 0 ? "Floor 70. The dance floor. Shoes at your own risk." : null;

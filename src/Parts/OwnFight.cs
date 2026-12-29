@@ -64,6 +64,19 @@ internal abstract class OwnFight : BossFight
     /// Everything is put back (also when Link falls off).
     protected virtual void Leave() { }
 
+    /// The song he fights to, a file of Content/Music without its ending, and where it begins again in seconds. It may change
+    /// while he fights: the new one comes in at once.
+    public abstract (string File, double Again) Song { get; }
+
+    /// A song whose beat he keeps comes in only when this is true.
+    public virtual bool IsOnTheOne => true;
+
+    /// Null: the song goes on as it likes. Else he moves to its beat: the frames he has counted, how many a beat has, and the
+    /// whole song.
+    public virtual int? Clock => null;
+    public virtual int Beats => 1;
+    public virtual int SongLasts => int.MaxValue;
+
     // ---- small tools
 
     /// Is Link in the hall in front of the stairs? Leave him alone there.

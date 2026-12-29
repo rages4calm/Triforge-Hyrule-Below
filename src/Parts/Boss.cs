@@ -36,6 +36,9 @@ internal sealed class Boss : Part
     /// The boss of the floor he is on, while he lives.
     public BossFight Fight => IsFighting ? _fight : null;
 
+    /// The boss who waits on this floor, or fights there; null: none, or he is beaten.
+    public static BossFight Waiting(Floor floor) => floor.Record.Open ? null : Of(floor);
+
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
     public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - _floor.Record.Wounds / (float)_blows) : null;
 

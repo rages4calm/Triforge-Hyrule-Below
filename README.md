@@ -12,7 +12,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 **It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.0.3.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.1.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
@@ -32,7 +32,8 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **Gifts for thinkers.** Good Ears bring hints sooner, a Backstage Pass skips a riddle and keeps the prize, Show-Off makes you stronger with every riddle until somebody hurts you. And one gift is a chicken.
 - **The tower has staff.** Gerald sweeps up after you and keeps count of the pots. Thirty complaints about you hang on the walls. After every captain and boss he reviews your fight, in writing.
 - **Not every foe is ordinary.** Look out for Big Doug, Tiny Tim and the Manager, who has three interns.
-- **Five ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift.
+- **Five ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift. A small sign beside the floor's number shows which one you are in.
+- **Bosses with their own songs.** Five of them bring one, written for this mod: hold music, housework, banjo, disco and a waltz with a typewriter. With a big music pack made for the randomizers, every ten floors and every other boss get their own tune from it.
 - **Losing costs a fall and your purse,** not your level.
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
 - **Outside the day goes on.** With the Living World mod its day, night, weather and seasons are over the land, never in the rooms.

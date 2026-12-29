@@ -40,6 +40,8 @@ internal sealed partial class VacuumFight : OwnFight
     private ModImage[] _stones;
 
     public override int[] Floors => [30];
+    // (when he pulls, he pulls at that too; and once the plug is out)
+    public override (string File, double Again) Song => Pulls || Dying ? ("tidy_bag", 1.5) : ("tidy", 0);
     public override string Name => "The Cleaning Staff";
     public override int BlowsOn(int floor) => 12;
     public override string Greeting(Floor floor) => floor.Record.Wounds == 0 ? "Floor 30. Please wipe your feet." : null;

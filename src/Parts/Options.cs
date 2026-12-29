@@ -11,6 +11,9 @@ internal static class Options
     /// The lift's friendly voice.
     public static bool Announcements { get; private set; } = true;
 
+    /// The songs of the tower's own bosses; without them they get the boss's tune of the game, or of a music pack.
+    public static bool Songs { get; private set; } = true;
+
     /// The view past the floor's edge with less work, for a slow PC.
     public static bool Simple { get; internal set; }
 
@@ -18,6 +21,7 @@ internal static class Options
     {
         Numbers = context.Settings.Get("numbers", true);
         Announcements = context.Settings.Get("announcements", true);
+        Songs = context.Settings.Get("songs", true);
         Simple = context.Settings.Get("simple", false);
         context.AddMenu("Hyrule Below", () => Menu(context));
     }
@@ -28,6 +32,7 @@ internal static class Options
         return new ModMenu("Hyrule Below", "The tower's small comforts")
             .Toggle("Numbers", () => Numbers, on => context.Settings.Set("numbers", Numbers = on), "How much every blow does, and the foes' life bars.")
             .Toggle("Announcements", () => Announcements, on => context.Settings.Set("announcements", Announcements = on), "The tower's polite voice. It means well.")
+            .Toggle("Boss songs", () => Songs, on => context.Settings.Set("songs", Songs = on), "Some bosses bring their own music. Off: the game's, or your music pack's.")
             .Toggle("Simple view", () => Simple, on => context.Settings.Set("simple", Simple = on), "For a slow PC: softer floors below, fewer clouds.")
             .Text("If rooms ever shake: turn off Motion smoothing in Options > Video.")
             .Text("Hold Select in the tower to see your hero's page.");
