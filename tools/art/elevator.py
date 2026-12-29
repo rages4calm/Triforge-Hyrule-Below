@@ -40,8 +40,7 @@ def eye(x, y, side, state, look=0, down=0):
     lid = {"sad": (3, 6), "bored": (6, 6), "angry": (7, 2), "wide": None, "open": (2, 2), "wet": (0, 5)}[state]
     if lid:                           # (its edge at the seam's side, and at the outer side)
         a, b = y - 6 + lid[0], y - 6 + lid[1]
-        ops += [group([poly([(x - side * 7, y - 7), (x + side * 7, y - 7), (x + side * 7, b), (x - side * 7, a)], "lack.3", mode="inside"), line(x - side * 7, a, x + side * 7, b, "void", mode="inside")]) if False else
-                poly([(x - side * 5, y - 5.6), (x + side * 5, y - 5.6), (x + side * 5.6, b), (x - side * 5.6, a)], "lack.3"), line(x - side * 5, a, x + side * 5, b, "void", size=1)]
+        ops += [poly([(x - side * 5, y - 5.6), (x + side * 5, y - 5.6), (x + side * 5.6, b), (x - side * 5.6, a)], "lack.3"), line(x - side * 5, a, x + side * 5, b, "void", size=1)]
         ops += [curve([pol(x, y, 6.6, a_) for a_ in (180, 215, 250, 290, 325, 360)], "brass.1", 1)]
     if state == "wet": ops += [rect(round(x) - 3, round(y) + 4, 7, 1, "tear")]
     return ops

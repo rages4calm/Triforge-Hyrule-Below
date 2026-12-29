@@ -402,7 +402,52 @@ def lift(ride=False):
     return s.mix()
 
 
-SONGS = dict(disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked, lift=lift, lift_ride=lambda: lift(True))
+def kitchen(late=False):
+    """The Head Chef: a polka in a bad mood, with a knife on a board. When dessert comes, it runs for its life: a galop."""
+    s = Song(176 if late else 138, 32)
+    A, C = 'Dm Dm A7 A7 A7 A7 Dm Dm'.split(), 'Dm D7 Gm Gm Dm E7 A7 Dm'.split()
+    B = 'F C7 C7 F Bb Gm E7 A7'.split()
+    s.plan = A + C + B + C
+    for bar, c in enumerate(s.plan):
+        b, low = bar * 4, root(c, 36)
+        up = low + fifth(c) if low + fifth(c) < 48 else low + fifth(c) - 12
+        if late:
+            for k in range(4):
+                s.play('tuba', low if k % 2 == 0 else up, b + k, .5, .62)
+                for m in chord(c, 57):
+                    s.play('banjo' if bar < 16 else 'strings', m, b + k + .5, .3, .22, .3)
+            s.beats_of(bar, 1, 'x.x.x.x.', 'kick', .5)
+            s.beats_of(bar, 1, '.x.x.x.x', 'snare', .22)
+            s.beats_of(bar, 1, 'xxxxxxxx', 'shaker', .5, .3)
+        else:
+            # oom-pah, oom-pah
+            for k, m in ((0, low), (2, up)):
+                s.play('tuba', m, b + k, .8, .66)
+                for n in chord(c, 57):
+                    s.play('organ', n, b + k + 1, .4, .24, -.3)
+            s.beats_of(bar, 1, 'x...x...', 'kick', .45)
+            s.beats_of(bar, 1, '..x...x.', 'snare', .18)
+            s.beats_of(bar, 1, 'x..xx.xx' if bar % 2 else 'x.x.x.x.', 'block', .15, .35)     # (a knife on a board)
+        if bar % 8 == 7:
+            for i in range(4): s.drum('blockh', b + 2 + i / 2, .5, .4 - i * .25)
+    head = ('A4/.5 D5/.5 r/.5 F5/.5 E5/.5 D5/.5 C#5/.5 D5/.5 | A5/1.5 G#5/.5 A5/1 r/1 | G4/.5 C#5/.5 r/.5 E5/.5 D5/.5 C#5/.5 Bb4/.5 C#5/.5 | G5/1.5 F#5/.5 G5/1 r/1 | '
+            'E5/.5 G5/.5 r/.5 Bb5/.5 A5/.5 G5/.5 F5/.5 E5/.5 | C#5/1.5 E5/.5 G5/1 A5/1 | F5/.5 E5/.5 D5/.5 A4/.5 F4/1 A4/1 | D5/1 r/1 ')
+    tail = ('A4/.5 D5/.5 r/.5 F5/.5 E5/.5 D5/.5 C#5/.5 D5/.5 | C6/1.5 A5/.5 F#5/1 D5/1 | Bb5/.5 A5/.5 G5/.5 D5/.5 Bb4/1 D5/1 | G5/1 F#5/.5 G5/.5 Bb5/1 G5/1 | '
+            'A5/.5 F5/.5 D5/.5 F5/.5 A5/1 F5/1 | G#5/.5 E5/.5 B4/.5 E5/.5 G#5/1 B5/1 | A5/.5 G5/.5 E5/.5 C#5/.5 Bb4/.5 C#5/.5 E5/.5 G5/.5 | ')
+    lead = 'fiddle' if late else 'clarinet'
+    s.tune(lead, 0, head + 'A4/1 A4/1', .52, .1, .3)
+    s.tune(lead, 8, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .52, .1, .3)
+    if late: s.tune('whistle', 0, head + 'A4/1 A4/1', .16, .3, .3, 12)
+    else: s.tune('bassoon', 8, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .22, -.2, .4, -12)
+    # the menu, sung
+    s.tune('brass' if late else 'fiddle', 16, 'C5/1.5 A4/.5 C5/.5 F5/.5 A5/1 | G5/1.5 E5/.5 Bb4/2 | G4/.5 C5/.5 E5/.5 G5/.5 Bb5/1 G5/1 | A5/1.5 F5/.5 C5/2 | '
+           'D5/1.5 F5/.5 Bb5/1 F5/1 | G5/1.5 D5/.5 Bb4/2 | E5/.5 G#5/.5 B5/.5 G#5/.5 E5/.5 D5/.5 B4/.5 G#4/.5 | A4/.5 C#5/.5 E5/.5 G5/.5 A5/1 r/1', .5, -.05, .3, -12 if late else 0)
+    s.tune(lead, 24, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .54, .1, .3)
+    s.tune('brass', 24, tail + 'D5/1 A4/.5 A4/.5 D5/1 r/1', .20, -.3, .3, -12)
+    return s.mix()
+
+
+SONGS = dict(disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked, lift=lift, lift_ride=lambda: lift(True), kitchen=kitchen, kitchen_late=lambda: kitchen(True))
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
