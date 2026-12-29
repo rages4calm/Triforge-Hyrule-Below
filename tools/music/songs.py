@@ -347,7 +347,62 @@ def sucked():
     return whole
 
 
-SONGS = dict(disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked)
+def lift(ride=False):
+    """The Lift: a bossa nova in a hurry. Its tune begins as every lift does: ding, dong. While he rides it is what they play in there."""
+    if ride:
+        s = Song(92, 16)
+        s.plan = 'Bbmaj7 Gm7 Cm7 F7 Dm7 G7 Cm7 F7 Ebmaj7 Ebm6 Dm7 G7b9 Cm9 F13 Bb6 F7'.split()
+        for bar, c in enumerate(s.plan):
+            b, low = bar * 4, root(c, 36)
+            s.play('bass', low, b, 1.4, .42); s.play('bass', low + fifth(c), b + 1.5, .5, .32); s.play('bass', low + fifth(c), b + 2, 1.4, .40); s.play('bass', low, b + 3.5, .5, .32)
+            for m in chord(c, 55):
+                s.play('strings', m, b, 3.9, .075, -.2, .5)
+            for x in (0, 1.5, 3) if bar % 2 == 0 else (1, 2.5):
+                for m in chord(c, 58):
+                    s.play('vibes', m, b + x, .5, .11, .35)
+            s.beats_of(bar, 1, 'xoxoxoxo', 'shaker', .7, .2)
+            s.beats_of(bar, 1, 'x..x..x.' if bar % 2 == 0 else '..x.x...', 'block', .16, -.3)
+            if bar % 8 == 7:
+                s.drum('bell', b + 3, .5, .3)
+        s.tune('organ', 0, 'D5/1.5 Bb4/.5 D5/2 | D5/.5 C5/.5 Bb4/1 G4/2 | Eb5/1.5 C5/.5 Eb5/2 | Eb5/.5 D5/.5 C5/1 A4/2 | F5/1.5 D5/.5 F5/1 A5/1 | G5/1.5 F5/.5 D5/1 B4/1 | '
+               'C5/1 Eb5/1 G5/1 Bb5/1 | A5/2 F5/1 r/1 | G5/2 F5/1 D5/1 | Gb5/2 Eb5/1 C5/1 | F5/2 D5/1 A4/1 | Ab5/1 F5/1 D5/1 B4/1 | C5/1.5 D5/.5 Eb5/1 G5/1 | '
+               'A5/1 G5/1 F5/1 D5/1 | D5/1.5 Bb4/.5 D5/1 F5/1 | C5/2 r/2', .62, 0, .5)
+        return s.mix()
+    s = Song(148, 32)
+    A, B = 'Gm9 Gm9 Ebmaj7 D7b9 Gm9 C9 Am7b5 D7b9'.split(), 'Ebmaj7 Ab9 Dm7 G7b9 Cm9 Ab9 Am7b5 D7b9'.split()
+    s.plan = A + A[:7] + ['Gm9'] + B + A
+    for bar, c in enumerate(s.plan):
+        b, low, last = bar * 4, root(c, 33), bar == 31
+        up = low + fifth(c) if low + fifth(c) < 46 else low + fifth(c) - 12
+        for x, m, long in ((0, low, 1.3), (1.5, up, .45), (2, up, 1.3), (3.5, low, .45)):
+            s.play('bass', m, b + x, long, .60)
+        for x in ((0, 1.5, 3) if bar % 2 == 0 else (.5, 2, 3.5)):
+            for m in chord(c, 57):
+                s.play('guitar', m, b + x, .55, .26, -.4)
+        if 16 <= bar < 24 or bar >= 28:
+            for m in chord(c, 60):
+                s.play('strings', m, b, 3.9, .06, .2, .4)
+        s.beats_of(bar, 1, 'xoxoxoxoxoxoxoxo', 'shaker', .85, .3)
+        s.beats_of(bar, 1, 'x..x..x.' if bar % 2 == 0 else '..x.x...', 'blockh', .30, -.3)
+        s.beats_of(bar, 1, 'x..xx..x', 'kick', .42)
+        if bar % 8 == 7:
+            for i, k in enumerate(('tomh', 'tomh', 'tomm', 'toml')):
+                s.drum(k, b + 2 + i / 2, .45, .4 - i * .25)
+    one = ('D5/1.5 Bb4/.5 r/.5 D5/.5 C5/.5 Bb4/.5 | A4/1.5 G4/.5 r/2 | D5/1.5 Bb4/.5 r/.5 G5/.5 F5/.5 D5/.5 | Eb5/1.5 C5/.5 r/.5 A4/1.5 | '
+           'D5/1.5 Bb4/.5 r/.5 D5/.5 F5/.5 A5/.5 | G5/1.5 E5/.5 r/.5 D5/.5 E5/.5 G5/.5 | Eb5/1 C5/.5 A4/.5 r/.5 C5/.5 Eb5/.5 G5/.5 | ')
+    s.tune('vibes', 0, one + 'F#5/1.5 D5/.5 r/2', .62, .05, .3)
+    s.tune('vibes', 8, one + 'D5/1.5 Bb4/.5 G4/1 r/1', .62, .05, .3)
+    s.tune('flute', 9, 'r/2 D6/.5 Bb5/.5 A5/.5 F5/.5 | r/4 | r/2.5 F#5/.5 A5/.5 C6/.5 | r/4 | r/4 | r/4 | r/2 D6/.5 A5/.5 Bb5/1', .30, .35, .4)
+    # the trombones have seen the stairs, and they do not think much of them
+    s.tune('brass', 16, 'G5/3 F5/.5 G5/.5 | Gb5/2.5 r/.5 Eb5/.5 F5/.5 | F5/3 D5/.5 F5/.5 | Ab5/1 F5/1 D5/1 B4/1 | Eb5/1.5 D5/.5 C5/1 G4/1 | C5/1.5 Bb4/.5 Gb4/2 | '
+           'A4/.5 C5/.5 Eb5/.5 G5/.5 A5/2 | C6/.5 A5/.5 F#5/.5 Eb5/.5 D5/2', .44, -.1, .3, -12)
+    s.tune('vibes', 24, one + 'F#5/.5 r/.5 A5/.5 r/.5 D5/.5 r/1.5', .56, .05, .3)
+    s.tune('flute', 24, one + 'F#5/.5 r/.5 A5/.5 r/.5 D5/.5 r/1.5', .34, .2, .4)
+    s.drum('bell', 0, .55, .3); s.drum('bell', 64, .55, .3)
+    return s.mix()
+
+
+SONGS = dict(disco=disco, hold=hold, hold_late=lambda: hold(True), audit=audit, audit_fat=lambda: audit(True), hen=hen, hen_bare=lambda: hen(True), tidy=tidy, tidy_bag=sucked, lift=lift, lift_ride=lambda: lift(True))
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
