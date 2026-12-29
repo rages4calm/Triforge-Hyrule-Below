@@ -12,7 +12,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 **It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.1.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.2.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
@@ -23,7 +23,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 **Up is stairs, and the land sinks. Down is a fall, and the land comes back.**
 
 - **Ten blocks of ten floors.** Each has its own look. Floors crumble, stars swap floor and sky, bells call a cloud that carries you, and wind pushes you towards an open edge. Higher up belts carry you, lamps want a flame you bring them, ice lets go of your feet and orbs raise and sink walls of coloured blocks. In the last ten floors the tower mixes everything.
-- **A captain on every 5th floor, a big boss on every 10th.** Each big boss fights in a new way, and most of them break the platform while you stand on it. Five of them exist only here: a front desk that makes you take a number, a vacuum cleaner that eats the floor, a very large hen, a disco knight and a vampire who audits your climb.
+- **A captain on every 5th floor, a big boss on every 10th.** Each big boss fights in a new way, and most of them break the platform while you stand on it. All nine below the roof exist only here: a front desk that makes you take a number, a vending machine with a sandwich nobody should order, a vacuum cleaner that eats the floor, a critic who gives your fight stars, a very large hen, a lift with hurt feelings, a disco knight, a chef who tastes everything and a vampire who audits your climb.
 - **A garden grows where the boss died.** That is the rest area: a bed, a shop, upgrades.
 - **An RPG.** Damage numbers, life bars, levels, treasure, 21 things to find in the big chests, and one gift of three after every boss. A gift taken again gets stronger.
 - **Some of it stays for ever.** Free the four people in their cages and they help in every garden from then on. Blue treasures are yours again at the start of every later climb. The hero's page keeps your best height and time.
@@ -32,8 +32,11 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **Gifts for thinkers.** Good Ears bring hints sooner, a Backstage Pass skips a riddle and keeps the prize, Show-Off makes you stronger with every riddle until somebody hurts you. And one gift is a chicken.
 - **The tower has staff.** Gerald sweeps up after you and keeps count of the pots. Thirty complaints about you hang on the walls. After every captain and boss he reviews your fight, in writing.
 - **Not every foe is ordinary.** Look out for Big Doug, Tiny Tim and the Manager, who has three interns.
-- **Five ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift. A small sign beside the floor's number shows which one you are in.
-- **Bosses with their own songs.** Five of them bring one, written for this mod: hold music, housework, banjo, disco and a waltz with a typewriter. With a big music pack made for the randomizers, every ten floors and every other boss get their own tune from it.
+- **Seven ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift. The Tower of the day is the same tower for everybody who starts it on that day, with your best floor and your days in a row. Boss rush is every big boss, one after the other, against the clock. A small sign beside the floor's number shows which one you are in.
+- **Somebody else wants to be first.** Hortensia Furst, a climber with a flag for every floor, races you to the next garden four times. Win and she pays. Alone is fine too: Options > Mods > Hyrule Below > Rival, before a new climb.
+- **Bosses with their own songs.** All nine bring one, written for this mod, from hold music and surf rock to a tango and a waltz with a typewriter.
+- **Your own soundtrack.** Options > Mods > Hyrule Below > Tower soundtrack: choose the music for every ten floors, the gardens, the captains, the roof and each boss, and listen before you choose. It can be a tune of the game, one of our songs, a track of your music pack or a file of your own (.pcm, .ogg, .mp3, .wav), so packs made for other games work here too: put the pack's folder into the Music folder whose place the page shows. A jukebox stands in every garden.
+- **The music climbs with you.** It gets thinner the higher you are, and runs backwards while you fall. Both can be switched off.
 - **A map of the tower.** The map button shows all hundred floors, how high you have been, and every floor you have seen, with the chests you left shut.
 - **Losing costs a fall and your purse,** not your level.
 - **Somebody climbs below you.** From floor 52 a dark figure walks the floor you just left, step for step as you walked it.
@@ -50,11 +53,12 @@ The whole design is in [DESIGN.md](DESIGN.md).
 | ![A garden high above the castle](docs/1-garden.png) A garden grown where the boss of floor 10 fell | ![Night on floor 29](docs/2-night.png) Night: the windows of the floors below are lit |
 | ![Winter on floor 26](docs/3-winter.png) Another tower, in winter | ![Floor 97](docs/4-above-the-clouds.png) Floor 97, above the clouds |
 | ![A star floor](docs/5-star-floor.png) One step on the star, and floor and sky change places | ![A cloud as a bridge](docs/6-cloud-bridge.png) Ring the bell, and a cloud carries you across |
-| ![Blind in the dark](docs/14-blind.png) Floor 70: light a lamp, or Blind will not feel your sword | ![Wind on floor 43](docs/13-wind.png) Floor 43: no walls, and the wind pushes |
-| ![A fight with numbers and levels](docs/7-fight.png) Push a soldier over the edge and he lands one floor down | ![Arrghus lands](docs/8-boss.png) Floor 60: Arrghus lands, and the floor under him goes |
+| ![A vending machine afraid of a sandwich](docs/14-exact-change.png) Floor 20: Exact Change has seen what you ordered | ![Wind on floor 43](docs/13-wind.png) Floor 43: no walls, and the wind pushes |
+| ![A fight with numbers and levels](docs/7-fight.png) Push a soldier over the edge and he lands one floor down | ![The Head Chef sneezes](docs/8-boss.png) Floor 80: pepper for the Head Chef |
 | ![The roof at night](docs/12-roof.png) Floor 100: the roof, in the last dark minute before sunrise | ![Falling at sunrise](docs/11-fall.png) The way down: all hundred floors are really there |
 | ![A dark figure one floor below](docs/9-somebody-below.png) Somebody walks where you walked a minute ago | ![The Dark World below](docs/10-dark-world.png) Floor 51: a wave runs over the land, and light turns to dark |
 | ![Parking the night guard](docs/15-bed.png) Puzzle climb: park the night guard, and do not wake him | ![Gerald on strike](docs/16-gerald.png) Gerald is on strike. You know why |
+| ![Tea with the rival](docs/17-rival.png) Hortensia Furst was here first, she says | ![The Reviewer](docs/18-reviewer.png) Floor 40: the Reviewer loses his stars |
 
 ## What is in it
 
@@ -62,7 +66,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 - 100 random floors, with foes that fit them, chests, pots and treasure floors.
 - Eight tricks of the floor (crumbling stone, stars, clouds, wind, belts, carried fire, ice, colour blocks), riddles of their own for the first four, and three riddles between two floors.
 - Twelve kinds of riddles in the Puzzle climb, on 40 floors, besides the ones above.
-- Captains on every 5th floor. Bosses of our own: The Front Desk (10), The Cleaning Staff (30), Mother Cluck (50), Saturday Knight (70), Count Taxula (90). In between, old ones with new tricks, and somebody on the roof.
+- Captains on every 5th floor. Nine bosses of our own: The Front Desk (10), Exact Change (20), The Cleaning Staff (30), The Reviewer (40), Mother Cluck (50), The Lift (60), Saturday Knight (70), The Head Chef (80), Count Taxula (90). And somebody on the roof.
 - Levels, 18 gifts, gardens with a bed, a lift and a shop whose goods change, and the hero's page (hold Select).
 - Two endings, one halfway and one at the top.
 - The climb is saved at every floor. Save states work too.
@@ -71,9 +75,9 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 **By players:** one has climbed all 100 floors and won (version 0.9.3), and others have played up to 0.12.
 
-**By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow (the five new ones with the level of their floor and no gifts), and all twelve kinds of riddles in every difficulty.
+**By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow (our nine with the level of their floor and no gifts), a whole boss rush, and all twelve kinds of riddles in every difficulty.
 
-**Not yet:** the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
+**Not yet:** the four bosses new in 1.2.0, the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
 
 ## Build it yourself
 

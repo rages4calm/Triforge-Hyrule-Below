@@ -172,7 +172,10 @@ The steps of a block: 1 meet the trick, 2 use it, 3 trick and foes, 4 treasure (
 | 60, 80 | Arrghus (puffs, leaps that break squares, a slide), Kholdstare (one, two, then three eyes; falling ice turns tiles to the game's own ice, `Thaw` puts them back) | `BossFight.Arrghus.cs`, `BossFight.Kholdstare.cs`, `BossFight.KholdstareIce.cs`, `BossBig.cs` |
 | 70 | Blind: a night of its own (`Outside.Instead` and a darkness on the floor), lamps that flare and blind him, heads that come off | `BossFight.Blind.cs`, `BossFight.BlindArt.cs`, `BossFight.Tools.cs` |
 | 90 | Vitreous: an eye drawn as a turning ball, slime, small eyes as the player's shots, marked lightning, hops that take the outer row of squares | `BossFight.Vitreous.cs`, `BossFight.VitreousArt.cs`, `BossFight.Tools.cs` |
+| 10 to 90 | since 1.2.0 our own nine come first in `Boss.s_fights`; the ones above only stand in should one be missing | `Own.*Fight*.cs`, `OwnFight.cs`, `OwnArt.cs`, `OwnWish.cs`, `OwnBulk.cs` |
 | 100 | Link's own shadow, not a `BossFight` but a part | `LastFight*.cs`, `LastSquares.cs` |
+
+The day tower (`DayTower.cs`: its seed text must never change), the boss rush (`BossRush*.cs`, `GardenRush.cs`), the rival (`Rival*.cs`) and the music (`Soundtrack*.cs`, `Jukebox.cs`, `MusicClimbs.cs`, `src/Sound/MusicBender.cs`) are parts of their own. What the player chose for the rival is read once, when the climb is made.
 
 `FirstEnding` is the scene after floor 50 and the state of the world outside: `World` (how much Dark World, 0 to 1) and `Evening` are read by `Outside`. Its notes in the climb: `ending.credits`, `ending.spell`, `ending.light`.
 

@@ -59,6 +59,8 @@ Weather, fog and darkness are never used in the rooms.
 
 **What opens the stairs.** A grille closes the stairs up. A small sign shows what opens it: beat all foes, light the lamps, reach the switch, find the key, beat the captain. Treasure floors and gardens are always open. The stairs you came up close behind you: down is only a fall. After four minutes the stairs open by themselves. The menu has "Restart floor".
 
+(The bosses in this table were the first plan. Since 1.2.0 all nine below the roof are our own: The Front Desk, Exact Change, The Cleaning Staff, The Reviewer, Mother Cluck, The Lift, Saturday Knight, The Head Chef, Count Taxula.)
+
 **Random.** Each floor is checked before it is built: stairs and chests must be reachable (LAB: 40,000 floors, 300 of them drawn and looked at; two robot climbs of 100 floors on foot). Still to go into that check: grilles, goals, foes, and both states of the colour blocks. If a floor fails three times, a plain guard hall is built. Never the same shape twice in a row, at least eight plans per shape (today: about 22 pairs of shape and plan, five wall looks).
 
 **The name is the tower.** On the signpost at the door the first tower carries your name, then LINK 2, LINK 3 and so on, or you type a friend's tower name. Same name and same version of the mod: same tower.
