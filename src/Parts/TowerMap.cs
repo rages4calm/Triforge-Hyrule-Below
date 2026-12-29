@@ -140,6 +140,10 @@ internal sealed class TowerMapPage : ModScreen
         {
             canvas.FillRect(x + Wide / 2 - 1, Row(purse.Floor) - 1, 3, 3, Of(Gold));
         }
+        if (Rival.FloorNow is { } theirs)
+        {
+            Rival.Mark(canvas, x + Wide - 3, Row(theirs));   // (they climb on the outside)
+        }
         if ((_time / 16 & 1) == 0)
         {
             canvas.FillRect(x + Wide / 2 - 6, Row(_here) - 1, 4, 4, Of(White));
@@ -220,12 +224,12 @@ internal sealed class TowerMapPage : ModScreen
         }
         if (!seen)
         {
-            return ("", "");
+            return (Rival.FloorNow == _at ? Rival.OnMap : "", "");
         }
         var floor = _tower[_at];
         string stairs = _at == 100 || floor.IsGarden ? "" : floor.Record.Open || _at < climb.Highest ? "The stairs are open" : "The stairs are shut";
         string left = Left(true);
-        return left == "" ? (stairs, "") : (left, stairs);
+        return left == "" ? (stairs, Rival.FloorNow == _at ? Rival.OnMap : "") : (left, stairs);
     }
 
     private string Left(bool seen)

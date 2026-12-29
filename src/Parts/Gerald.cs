@@ -227,7 +227,8 @@ internal sealed class Gerald : Part
         }
     }
 
-    private bool Faces(int dx, int dy) => Game.Link.Facing switch
+    /// Link looks (or spins) towards somebody who is so far the other way.
+    public static bool Faces(int dx, int dy) => Game.Link.Facing switch
     {
         Facing.Up => dy > 4,
         Facing.Down => dy < -4,

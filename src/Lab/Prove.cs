@@ -55,6 +55,7 @@ internal static class Prove
                 {
                     One(floor, seed);
                     GeraldTest.Look(floor, seed, Count, Bad);
+                    RivalTest.Look(floor, seed, Count, Bad);
                 }
             }
             tower.Plans.Stop();
