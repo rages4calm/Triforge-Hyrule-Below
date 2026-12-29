@@ -14,6 +14,9 @@ internal static class Options
     /// The songs of the tower's own bosses; without them they get the boss's tune of the game, or of a music pack.
     public static bool Songs { get; private set; } = true;
 
+    /// Somebody else climbs the tower, too. Read only when a climb is made (Rival.Begin): for one that runs it changes nothing.
+    public static bool Rival { get; private set; } = true;
+
     /// The view past the floor's edge with less work, for a slow PC.
     public static bool Simple { get; internal set; }
 
@@ -22,6 +25,7 @@ internal static class Options
         Numbers = context.Settings.Get("numbers", true);
         Announcements = context.Settings.Get("announcements", true);
         Songs = context.Settings.Get("songs", true);
+        Rival = context.Settings.Get("rival", true);
         Simple = context.Settings.Get("simple", false);
         context.AddMenu("Hyrule Below", () => Menu(context));
     }
@@ -33,6 +37,7 @@ internal static class Options
             .Toggle("Numbers", () => Numbers, on => context.Settings.Set("numbers", Numbers = on), "How much every blow does, and the foes' life bars.")
             .Toggle("Announcements", () => Announcements, on => context.Settings.Set("announcements", Announcements = on), "The tower's polite voice. It means well.")
             .Toggle("Boss songs", () => Songs, on => context.Settings.Set("songs", Songs = on), "Some bosses bring their own music. Off: the game's, or your music pack's.")
+            .Toggle("Rival", () => Rival, on => context.Settings.Set("rival", Rival = on), "Somebody races you to the top. Counts for climbs you begin from now on.")
             .Toggle("Simple view", () => Simple, on => context.Settings.Set("simple", Simple = on), "For a slow PC: softer floors below, fewer clouds.")
             .Text("If rooms ever shake: turn off Motion smoothing in Options > Video.")
             .Text("Hold Select in the tower to see your hero's page.");
