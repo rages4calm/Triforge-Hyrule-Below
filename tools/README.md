@@ -117,6 +117,9 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_DICE=n` | chance begins with this number every time: two builds then play the same fight, blow for blow |
 | `HB_ALIKE=1` (or 2) | one number for each kind of picture taken from the game, to compare two builds (2: as raw files too) |
 | `HB_TUNES=1` | every change of the music in the log |
+| `HB_CHOOSE=place=choice,...`, `HB_SHUFFLE=1`, `HB_MUSICFILES=1` | the Tower soundtrack: these choices, a fixed mix; test files in the mod's `Music` folder (`Lab/SoundTest.cs` names them) |
+| `HB_BEND=0:0`, `HB_NOBUS=1`, `HB_MUTE=1`, `HB_SAYMUSIC=1` | "Music follows the climb" and "Music falls with you" off; no sound bus free; all music taken away; what the chip plays, in the log |
+| `HB_BENDER=folder`, `HB_PAGES=folder` | the bender alone with made-up music, as raw floats; the soundtrack's page as pictures |
 | `HB_CLOCK=1`, `HB_DAYSPEED=n` | every hour of the world and its weather in the log; the day goes n times faster |
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole? |
 | `HB_GOAL=Foes` (Switch, Lamps, Key), `HB_RIDDLE=1` (2, 3) | this goal, this riddle (order below, block through the hole, echo) on every floor with rooms |

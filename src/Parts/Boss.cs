@@ -39,6 +39,9 @@ internal sealed class Boss : Part
     /// The boss who waits on this floor, or fights there; null: none, or he is beaten.
     public static BossFight Waiting(Floor floor) => floor.Record.Open ? null : Of(floor);
 
+    /// The bosses of our own that are there, from the lowest floor up.
+    public static IEnumerable<OwnFight> OurOwn => s_fights.OfType<OwnFight>().Where(f => f.IsBuilt).OrderBy(f => f.Floors[0]);
+
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
     public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - _floor.Record.Wounds / (float)_blows) : null;
 

@@ -771,7 +771,8 @@ internal sealed class Files : Part
 
     // ---- the files on the disk
 
-    private string Folder => Path.Combine(Path.GetDirectoryName(GameReplay.Folder), "mods", Context.Mod.Id);
+    /// The one place on the disk this mod writes to, among the player's saves.
+    public static string Folder => Path.Combine(Path.GetDirectoryName(GameReplay.Folder), "mods", Tower.Context.Mod.Id);
 
     private string SecondCopy(int file) => Path.Combine(Folder, $"climb{file}.json");
 

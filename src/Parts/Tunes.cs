@@ -43,13 +43,15 @@ internal sealed partial class Tunes : Part
         Silence = false;
     }
 
-    public override void Leave(Floor floor, Way way) => (Instead, Silence) = (null, false);
+    public override void Leave(Floor floor, Way way) => (Instead, Silence, Record) = (null, false, null);
 
     public override void Always()
     {
         // every room is entered like one of the game's own: without this its entrance would start its tune each time
         Game.Memory.queued_music_control = 0;
         Sing();
+        SeePack();
+        Choose();
 #if LAB
         TellRecording();
 #endif
@@ -106,6 +108,7 @@ internal sealed partial class Tunes : Part
 
     public override void End()
     {
+        ChooseNoMore();
         StopSong();
         AskNoMore();
         if (Game.Memory.queued_music_control == 0)
@@ -135,6 +138,7 @@ internal sealed partial class Tunes : Part
         {
             ChooseRecordings();
             Sing(true);
+            Prepare();
             Game.Sound.PlayMusic(_playing);
         }
     }

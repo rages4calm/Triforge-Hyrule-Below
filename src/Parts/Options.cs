@@ -20,6 +20,10 @@ internal static class Options
     /// The view past the floor's edge with less work, for a slow PC.
     public static bool Simple { get; internal set; }
 
+    /// The music gets thinner on the way up; it plays backwards while he falls.
+    public static bool MusicClimbs { get; private set; } = true;
+    public static bool MusicFalls { get; private set; } = true;
+
     public static void Load(ModContext context)
     {
         Numbers = context.Settings.Get("numbers", true);
@@ -27,6 +31,9 @@ internal static class Options
         Songs = context.Settings.Get("songs", true);
         Rival = context.Settings.Get("rival", true);
         Simple = context.Settings.Get("simple", false);
+        MusicClimbs = context.Settings.Get("musicClimbs", true);
+        MusicFalls = context.Settings.Get("musicFalls", true);
+        Soundtrack.Load(context);
         context.AddMenu("Hyrule Below", () => Menu(context));
     }
 
@@ -38,6 +45,9 @@ internal static class Options
             .Toggle("Announcements", () => Announcements, on => context.Settings.Set("announcements", Announcements = on), "The tower's polite voice. It means well.")
             .Toggle("Boss songs", () => Songs, on => context.Settings.Set("songs", Songs = on), "Some bosses bring their own music. Off: the game's, or your music pack's.")
             .Toggle("Rival", () => Rival, on => context.Settings.Set("rival", Rival = on), "Somebody races you to the top. Counts for climbs you begin from now on.")
+            .Submenu("Tower soundtrack", SoundtrackPage.Menu, "Which music plays where. The game's, the tower's, or files of your own.")
+            .Toggle("Music follows the climb", () => MusicClimbs, on => context.Settings.Set("musicClimbs", MusicClimbs = on), "The higher you are, the thinner the air. The music notices.")
+            .Toggle("Music falls with you", () => MusicFalls, on => context.Settings.Set("musicFalls", MusicFalls = on), "While you fall it plays backwards. It gets over it.")
             .Toggle("Simple view", () => Simple, on => context.Settings.Set("simple", Simple = on), "For a slow PC: softer floors below, fewer clouds.")
             .Text("If rooms ever shake: turn off Motion smoothing in Options > Video.")
             .Text("Hold Select in the tower to see your hero's page.");

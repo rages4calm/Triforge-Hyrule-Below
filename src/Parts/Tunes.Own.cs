@@ -68,9 +68,9 @@ internal sealed partial class Tunes
     // ---- the songs
 
     // He has a song, and it is not his turn yet: he sings when Link stands before him.
-    private static bool WaitsToSing(Floor floor) => Options.Songs && Tower.Here != floor && Boss.Waiting(floor) is OwnFight;
+    private static bool WaitsToSing(Floor floor) => Options.Songs && Tower.Here != floor && Boss.Waiting(floor) is OwnFight own && !IsChosen(own);
 
-    private OwnFight Singer => Options.Songs && _playing == MusicTrack.Boss && _wait == 0 ? Tower.Part<Boss>().Fight as OwnFight : null;
+    private OwnFight Singer => Options.Songs && _playing == MusicTrack.Boss && _wait == 0 && !IsChosen(Tower.Part<Boss>().Fight) ? Tower.Part<Boss>().Fight as OwnFight : null;
 
     // each frame, and right before the boss's tune is asked for (which then waits behind the song)
     private void Sing(bool begins = false)
@@ -144,6 +144,7 @@ internal sealed partial class Tunes
             return;
         }
         (_song, _singer, _again) = (null, null, false);
+        Rise();
         Game.Sound.StopMusic();   // (what the game asked for last is heard now)
 #if LAB
         Tower.Say($"{Tower.Frame}: song over, {Game.Sound.LastMusic}");

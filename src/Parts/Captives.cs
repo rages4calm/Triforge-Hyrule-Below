@@ -184,11 +184,11 @@ internal sealed class Captives : Part
         {
             var who = s_all[k];
             var (x, y) = s_places[k];
-            if (!Keepsakes.IsFreed(who.Id) || !Close(floor, x, y, 24))
+            if (!Keepsakes.IsFreed(who.Id) || !Close(floor, x, y, 24) || Jukebox.IsFaced(floor))
             {
                 continue;
             }
-            if (Asks(floor, "Talk", x, y))
+            if (Asks(floor, "Talk", k == 0 ? x - 16 : x, y))   // (the jukebox stands to his right)
             {
                 bool first = floor.Record.Notes.TryAdd(Is + who.Id, 1);
                 if (first && !Gives(who.Id))
