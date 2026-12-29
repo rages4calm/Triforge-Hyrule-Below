@@ -12,7 +12,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 **It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.0.2.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.0.3.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
