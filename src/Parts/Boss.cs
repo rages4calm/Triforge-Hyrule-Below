@@ -98,6 +98,11 @@ internal sealed class Boss : Part
     {
         _ring.Clear();
         _missing = 0;
+        if (Of(floor) != null && !floor.Record.Open)
+        {
+            // (whoever has taken the game's own heart container here has marked the room as won: then no boss comes any more, and the door stays shut)
+            Game.Memory.dung_savegame_state_bits &= 0x7fff;
+        }
         if (Of(floor) == null || floor.Platform == null)
         {
             return;
@@ -396,6 +401,11 @@ internal sealed class Boss : Part
         {
             return;
         }
+        if (!IsDying && !floor.Record.Open && _fight.HasFallen)
+        {
+            EndHim(floor);
+            return;
+        }
         _fight.Frame(floor, IsDying);
         for (int k = _cracks.Count - 1; k >= 0; k--)
         {
@@ -513,6 +523,20 @@ internal sealed class Boss : Part
         }
         Tower.Say($"floor {floor.Number}: the last blow on {foe.Name}");
         _fight.Die(floor, foe, (x, y) => Gone(floor, x, y));
+    }
+
+    // The game has beaten him, and nobody has told us: then that was the last blow. Else his bar and the shut door stay for good.
+    private void EndHim(Floor floor)
+    {
+        Tower.Say($"floor {floor.Number}: {_fight.Name} fell without his last blow, at {floor.Record.Wounds} of {_blows}");
+        if (_fight.Rescue() && Game.Actors.Sprites.FirstOrDefault(s => s.Exists && _fight.IsHis(s)) is { } foe)
+        {
+            Wound(foe, _blows, "the game");
+            return;
+        }
+        floor.Record.Wounds = _blows;
+        _fight.End();
+        Gone(floor, 256, 344);
     }
 
     // x, y: the middle of the place where he fell

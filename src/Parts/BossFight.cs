@@ -46,6 +46,12 @@ internal abstract class BossFight
     /// The fight is over or left: put back what was changed, forget the rest.
     public virtual void End() { }
 
+    /// The game has beaten him by itself, by a way that asks nobody (another mod, a blow past our count): Rescue has to end it.
+    public virtual bool HasFallen => false;
+
+    /// True: he stands again, and his own end can be played. False: there is nobody left to play it.
+    public virtual bool Rescue() => false;
+
     /// Is this one of his bodies?
     public virtual bool IsHis(Sprite foe) => foe.Kind == ActorKind.Boss;
 

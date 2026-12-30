@@ -298,6 +298,20 @@ internal abstract class OwnFight : BossFight
         Struck(floor);
     }
 
+    public sealed override bool HasFallen => Body is { } body && !Dying && !body.IsAlive && !(body.Exists && body.State == SpriteState.Initializing);
+
+    public sealed override bool Rescue()
+    {
+        if (!Body.Exists)
+        {
+            return false;
+        }
+        // (before he has burst: so the game's heart container never comes)
+        Game.Memory.Set_sprite_state(Body.Slot, (byte)SpriteState.Active);
+        Body.Health = 100;
+        return true;
+    }
+
     public sealed override void Die(Floor floor, Sprite foe, Action<int, int> gone)
     {
         (_gone, Dying, Age, Hurt) = (gone, true, 0, 0);
