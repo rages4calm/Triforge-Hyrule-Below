@@ -188,7 +188,7 @@ internal abstract class OwnFight : BossFight
             Game.Camera.FollowWith(Look, 3);
             _looks = true;
         }
-        Body.Behavior = Behavior.From(_ => Turn(floor));
+        Body.Behavior = FightTools.Turns(() => Turn(floor));
         Move(floor);
     }
 

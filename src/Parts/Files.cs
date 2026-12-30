@@ -51,7 +51,7 @@ internal sealed class Files : Part
         _start = Game.Story.AddStartingPoint(way);
 
         var on = Game.Events;
-        on.FileSelect.FileCreated.Subscribe(e => Ask(e.File));
+        on.FileSelect.FileCreated.Subscribe(e => Created(e.File));
         on.FileSelect.FileCopied.Subscribe(e => Copied(e.From, e.To));
         on.FileSelect.FileErased.Subscribe(e => Erased(e.File));
         on.Game.FileStarted.Subscribe(_ => Started());
@@ -72,6 +72,20 @@ internal sealed class Files : Part
 
     // ---- a new file: which game shall it be?
 
+    // Named on the file select: he is asked. Made while another one is played (Triforge's option "New game with what you won"):
+    // from an adventure it is one more adventure, and from a climb, at the same point, the climb a second time.
+    private void Created(int file)
+    {
+        if (Game.World.Module < GameModule.Dungeon)
+        {
+            Ask(file);
+        }
+        else if (Block.MarkOf(Block.OfSlot(Game.Memory.sram, file)) != 0)
+        {
+            Copied(_file, file);
+        }
+    }
+
     private void Ask(int file)
     {
         _asked = file;
@@ -80,19 +94,52 @@ internal sealed class Files : Part
         string reason = Refusal(candidate);
         bool tell = !Context.Settings.Get<bool>(ToldKey) && Enumerable.Range(1, Slots).Any(n => n != file && IsAdventure(n));
         NewFilePage page = null;
-        Show(page = new NewFilePage(name, candidate.Seed, reason, tell)
+        int next = NextTower(file, name);
+        Show(page = new NewFilePage(name, next, reason, tell)
         {
             Told = () => Context.Settings.Set(ToldKey, true),
             Done = tower =>
             {
                 if (tower)
                 {
+                    if (page.HasNumber)
+                    {
+                        (candidate.Name, candidate.Seed) = (Rng.NameOf(name, page.Number), Rng.SeedOf(name, page.Number));
+                        Context.Settings.Set(TowersKey(name), Math.Max(page.Number, next - 1));
+                    }
                     Modes.Set(candidate, page.Mode, page.Day);
                     Create(file, candidate);
                 }
             },
         });
     }
+
+    // Which of his name's towers he has not climbed yet: a new file with the same name shall not be the same tower again.
+    // (Towers of the time before they were counted are known by the files that are still there.)
+    private int NextTower(int file, string name)
+    {
+        int last = Math.Max(0, Context.Settings.Get(TowersKey(name), 0));
+        for (int other = 1; other <= Slots; other++)
+        {
+            foreach (var climb in new[] { First(other), Second(other) })
+            {
+                if (other == file || climb == null || climb.Notes == null || Modes.Of(climb) is Mode.Day or Mode.Rush)
+                {
+                    continue;
+                }
+                for (int n = last + 1; n <= last + 9; n++)
+                {
+                    if (climb.Seed == Rng.SeedOf(name, n))
+                    {
+                        last = n;
+                    }
+                }
+            }
+        }
+        return Math.Min(last + 1, NewFilePage.MostTowers);
+    }
+
+    private static string TowersKey(string name) => "keep.towers." + Rng.SeedOf(name).ToString("x16");
 
     // The file is the tower's from now on. (An answer "the normal adventure" changes nothing at all.)
     private void Create(int file, Climb climb)

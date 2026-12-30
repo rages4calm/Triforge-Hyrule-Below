@@ -557,12 +557,14 @@ internal sealed partial class ChefFight : OwnFight, ITaught
         {
             // (from now on it is what it is)
             _foul = true;
-            Says("The soup is FINISHED!", Tall, 100);
+            Says("FINISHED! Have a taste.", Tall, 120);
+            Sample();
         }
         else if (Left == Third)
         {
             _clouds.Clear();
-            Says("Enough! You are the DESSERT!", Tall, 110);
+            Says("Eat THIS! Then you are the DESSERT!", Tall, 120);
+            Sample();
         }
         else
         {
@@ -572,6 +574,17 @@ internal sealed partial class ChefFight : OwnFight, ITaught
         _step = 0;
         Do(Does.Reels, 54);
         Game.Sound.PlayEffect(SoundEffect.Shatter);
+    }
+
+    // Nobody leaves his kitchen hungry: three hearts between two parts. (Four of his blows are ten hearts.)
+    private static void Sample()
+    {
+        var m = Game.Memory;
+        if (m.link_health_current < m.link_health_capacity)
+        {
+            m.link_health_current = (byte)Math.Min((int)m.link_health_capacity, m.link_health_current + 24);
+            Tower.Now.Part<Numbers>().Show("YUM", Numbers.White, Game.Link.X + 8, Game.Link.Y - 10);
+        }
     }
 
     protected override void Clinked(Floor floor)

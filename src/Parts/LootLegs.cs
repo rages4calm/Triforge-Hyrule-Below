@@ -69,7 +69,7 @@ internal sealed class LegChest(Loot loot) : ModSpriteType
     public override void Update(Sprite sprite)
     {
         var mind = sprite.Data<Mind>();
-        if (Tower.Now.Here is not { } floor)
+        if (Tower.Now.Here is not { } floor || FightTools.StandsStill)
         {
             return;
         }

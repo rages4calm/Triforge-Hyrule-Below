@@ -76,7 +76,7 @@ internal sealed class HelmasaurFight : BossFight
         Game.Sprites[Id].HurtLike = Bestiary.PlainNumbers;   // (the first sword does nothing to him in the game)
         _body.SwordClinks = false;
         _body.VarC = 3;   // (what the engine asks before a sword hurts him: no mask any more)
-        _body.Behavior = Behavior.From(_ => Act(floor));
+        _body.Behavior = FightTools.Turns(() => Act(floor));
         Move(floor);
     }
 

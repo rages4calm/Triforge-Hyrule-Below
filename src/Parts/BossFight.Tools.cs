@@ -7,6 +7,19 @@ internal static class FightTools
 {
     private static readonly Dictionary<(int, uint), ModImage> s_dots = new();
 
+    /// The game stands still: the item menu, the map, a text, a potion that fills him up, a medallion.
+    public static bool StandsStill => !Game.World.IsPlaying || Game.Memory.flag_unk1 != 0;
+
+    /// What a boss does in each of his turns. The engine goes on calling them while the game stands still, only to draw him:
+    /// a blow of those frames waits, and falls on Link the moment he closes the menu.
+    public static Behavior Turns(Action act) => Behavior.From(_ =>
+    {
+        if (!StandsStill)
+        {
+            act();
+        }
+    });
+
     public static (int X, int Y) Feet(Floor floor) => (floor.LinkAt.X + 8, floor.LinkAt.Y + 18);
 
     public static float Far(float x, float y, float toX, float toY) => MathF.Sqrt((x - toX) * (x - toX) + (y - toY) * (y - toY));

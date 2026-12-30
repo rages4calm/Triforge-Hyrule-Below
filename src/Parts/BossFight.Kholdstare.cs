@@ -66,7 +66,7 @@ internal sealed partial class KholdstareFight : BossFight
         _body.Health = 100;
         _body.SwordClinks = _body.Invincible = false;
         _body.HasShadow = false;
-        _body.Behavior = Behavior.From(_ => Act(floor));
+        _body.Behavior = FightTools.Turns(() => Act(floor));
         Divide();
         foreach (var eye in _eyes)
         {

@@ -35,6 +35,8 @@ internal static class Lab
         Parts.All.Add(new LastTest());
         Parts.All.Add(new Mage());
         Parts.All.Add(new BossTests());
+        Parts.All.Add(new MenuTest());
+        Parts.All.Add(new WonTest());
         Parts.All.Add(new ArtSheet());
         Parts.All.Add(new Grounds());
         Parts.All.Add(new SpeedTest());

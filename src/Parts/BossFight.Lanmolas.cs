@@ -87,7 +87,7 @@ internal sealed class LanmolasFight : BossFight
             }
             Hide(worm);
             body.Health = 100;
-            body.Behavior = Behavior.From(_ => Act(floor, worm));
+            body.Behavior = FightTools.Turns(() => Act(floor, worm));
             _worms.Add(worm);
         }
     }
@@ -167,7 +167,7 @@ internal sealed class LanmolasFight : BossFight
         worm.Body.Z = 255;
     }
 
-    // ---- what they do (inside the engine's own turn of each: it stands still when the game does)
+    // ---- what they do (inside the engine's own turn of each)
 
     private void Act(Floor floor, Worm worm)
     {

@@ -89,7 +89,7 @@ internal sealed partial class BlindFight : BossFight
         Game.Sprites[Id].HurtLike = Bestiary.PlainNumbers;
         _body.SwordClinks = false;
         _body.Invincible = false;
-        _body.Behavior = Behavior.From(_ => Act(floor));
+        _body.Behavior = FightTools.Turns(() => Act(floor));
         Move(floor);
     }
 

@@ -104,7 +104,7 @@ internal sealed class TextPage(string title, string text, params string[] answer
 }
 
 /// A new file: the tower, or the normal adventure? Up is the tower, down is the ground, and the picture goes there.
-internal sealed class NewFilePage(string name, ulong seed, string reason, bool tell) : FilePage
+internal sealed class NewFilePage(string name, int next, string reason, bool tell) : FilePage
 {
     private const uint White = 0xFFF8F8F8, Gold = 0xFF58D0F8, Grey = 0xFFB8B0A8;
 
@@ -114,6 +114,14 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
     private bool _tower = true, _telling, _noView;
     private int _frame, _chosen, _mode;
     private readonly Mode[] _modes = Modes.Open;
+
+    public const int MostTowers = 99;
+
+    /// Which of the towers of his name: the first he has not climbed yet, until he chooses another.
+    public int Number { get; private set; } = next;
+
+    /// The tower of the day and the boss rush are the same whatever he is called.
+    public bool HasNumber => Mode is not (Mode.Day or Mode.Rush);
 
     /// How he wants to climb.
     public Mode Mode => _modes[_mode];
@@ -138,7 +146,7 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
         {
             try
             {
-                _view = _ofName = new FileView(seed);
+                _view = _ofName = new FileView(Rng.SeedOf(name, Number));
             }
             catch (Exception e)
             {
@@ -176,6 +184,15 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
             if (_view != null)
             {
                 _view = Mode == Mode.Day ? _ofDay ??= new FileView(DayTower.SeedOf(Day)) : _ofName;
+            }
+        }
+        else if (!_telling && _tower && reason == null && HasNumber && input.IsPressed(Buttons.X | Buttons.Y))
+        {
+            Number = (Number - 1 + (input.IsPressed(Buttons.X) ? 1 : MostTowers - 1)) % MostTowers + 1;
+            Game.Sound.PlayEffect((SoundEffect)0x220);
+            if (_view != null)
+            {
+                _view = _ofName = new FileView(Rng.SeedOf(name, Number));
             }
         }
         else if (input.IsPressed(Buttons.A | Buttons.Start))
@@ -269,6 +286,11 @@ internal sealed class NewFilePage(string name, ulong seed, string reason, bool t
             canvas.DrawImage(ModeArt.Picture(Mode, _tower ? 100 : 60), 0, first, upper.Y + 53);
             canvas.DrawImage(title, 0, first + ModeArt.Size + 4, upper.Y + 51);
             Write(canvas, text, middle, upper.Y + 66, Grey);
+            if (_tower && HasNumber)
+            {
+                Write(canvas, Letters.CanWrite(name) ? "Tower: " + Rng.NameOf(name, Number) : "Your tower no. " + Number, middle, upper.Y + upper.H + 5, White);
+                Write(canvas, "X, Y: another one", middle, upper.Y + upper.H + 20, Grey);
+            }
         }
         else if (reason == null)
         {

@@ -37,6 +37,11 @@ internal sealed class Rng
     /// A tower's seed from its name: the same letters, the same tower, whatever their case and the blanks around them.
     public static ulong SeedOf(string name) => Mix(Hash((name ?? "").Trim().ToUpperInvariant()));
 
+    /// One name has as many towers as one likes: NAME, NAME 2, NAME 3... The first is the one it always had.
+    public static ulong SeedOf(string name, int number) => SeedOf(NameOf(name, number));
+
+    public static string NameOf(string name, int number) => number > 1 ? (name ?? "").Trim() + " " + number : name;
+
     private static ulong Hash(string text)
     {
         ulong h = 14695981039346656037UL;

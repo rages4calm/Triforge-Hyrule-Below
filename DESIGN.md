@@ -63,7 +63,7 @@ Weather, fog and darkness are never used in the rooms.
 
 **Random.** Each floor is checked before it is built: stairs and chests must be reachable (LAB: 40,000 floors, 300 of them drawn and looked at; two robot climbs of 100 floors on foot). Still to go into that check: grilles, goals, foes, and both states of the colour blocks. If a floor fails three times, a plain guard hall is built. Never the same shape twice in a row, at least eight plans per shape (today: about 22 pairs of shape and plan, five wall looks).
 
-**The name is the tower.** On the signpost at the door the first tower carries your name, then LINK 2, LINK 3 and so on, or you type a friend's tower name. Same name and same version of the mod: same tower.
+**The name is the tower.** The first tower carries your name, the next new file with that name gets LINK 2, then LINK 3 and so on (since 1.2.0). At the question of a new file X and Y choose another number, for instance a friend's. Same name and same version of the mod: same tower.
 
 **Three ways to play.** At first only **Climb** is open. After your first loss also **Walk** (half the damage; out of hearts costs one floor). After the garden of floor 10 also **One Breath** (one life, no lift).
 

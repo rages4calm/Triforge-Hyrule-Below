@@ -72,7 +72,7 @@ internal sealed class ArrghusFight : BossFight
         Game.Sprites[Id].HurtLike = Bestiary.PlainNumbers;
         _body.Health = 100;
         _body.SwordClinks = _body.Invincible = false;
-        _body.Behavior = Behavior.From(_ => Act(floor));
+        _body.Behavior = FightTools.Turns(() => Act(floor));
         MovePuffs();
         Move(floor);
     }
