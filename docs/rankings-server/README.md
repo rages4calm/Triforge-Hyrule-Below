@@ -12,3 +12,5 @@
 **Order:** this server goes online before a version of the mod that has "Show my mods". The older server does not know `mods` and would put such a climb on the ordinary board.
 
 What it cannot do: prove that a run is real. The mod runs on the player's PC and its source is open. The server sees when a run began and how long it really took, checks the order and the times, and keeps the rest for Crono's eye.
+
+**SQLite:** the web host has 3.7.17 (2013). No `pragma_...()` tables, `WITH`, `ON CONFLICT ... DO UPDATE`, window functions, `RETURNING` or `DROP COLUMN`. A test on a newer one does not notice.

@@ -37,7 +37,7 @@ final class Rankings
         $this->db->exec('CREATE INDEX IF NOT EXISTS runs_board ON runs(mode, day, floor)');
         $this->db->exec('CREATE INDEX IF NOT EXISTS runs_player ON runs(player)');
         // (since "Show my mods": 'LivingWorld 2.2.2,Other 1.0.0'; empty: he does not tell)
-        if (!in_array('mods', $this->ask('SELECT name FROM pragma_table_info(\'runs\')')->fetchAll(PDO::FETCH_COLUMN), true)) {
+        if (!in_array('mods', $this->ask('PRAGMA table_info(runs)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) {
             try {
                 $this->db->exec('ALTER TABLE runs ADD COLUMN mods TEXT NOT NULL DEFAULT \'\'');
             } catch (PDOException $e) {
