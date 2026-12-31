@@ -12,7 +12,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 **It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.3.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.4.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Stuck?** The [wiki](https://carl-prewitt.com/mods/) explains every boss, riddle and gift.
 
@@ -74,13 +74,24 @@ The whole design is in [DESIGN.md](DESIGN.md).
 - Two endings, one halfway and one at the top.
 - The climb is saved at every floor. Save states work too.
 
+## Online rankings, and what they send
+
+**Off until you turn them on** (Options > Mods > Hyrule Below > Online rankings). They are for the Tower of the day and the Boss rush only; the boards are on [carl-prewitt.com/mods](https://carl-prewitt.com/mods/hyrule-below/rankings.html), Crono's own website.
+
+- **Sent, over HTTPS:** the name of the game file, a random key the mod makes up when you turn it on and begin a climb, which way to play and which day, floor, time, falls, losses, level, beaten foes, gifts, boss times, and the version of the mod. All of it stands in `Start`, `Tell` and `Message` of [`src/Parts/Ranks.cs`](src/Parts/Ranks.cs), the only file that goes on the Internet.
+- **Not read and not sent:** anything about you or your PC, other files, other climbs.
+- **Taken from the answer:** a ticket and two numbers (place, players). Nothing is loaded or run, no text of the server is shown.
+- **Kept by the server:** the result, the name, and a hash of the key. The network address is used only against floods, hashed with a secret of the day, and deleted after about a day; the web host may keep its usual access log.
+- **Delete my results** in the same menu takes everything of you off the server.
+- The server's own code is in [`docs/rankings-server`](docs/rankings-server).
+
 ## Tested, and not yet
 
 **By players:** one has climbed all 100 floors and won (version 0.9.3), and others have played up to 0.12.
 
 **By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow (our nine with the level of their floor and no gifts), a whole boss rush, and all twelve kinds of riddles in every difficulty.
 
-**Not yet:** the easier boss fights and the tips of 1.3.0 by a person, and the roof as a whole since then (the robot falls off it), the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
+**Not yet:** the online rankings over the real Internet by players, the easier boss fights and the tips of 1.3.0 by a person, and the roof as a whole since then (the robot falls off it), the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
 
 ## Build it yourself
 

@@ -48,6 +48,7 @@ internal static class Lab
         Parts.All.Add(new SizeTest());
         Parts.All.Add(new FloorTruth());
         Parts.All.Add(new ModesTest());
+        Parts.All.Add(new RanksTest());
         Parts.All.Add(new SoundTest());
         if (Has("CHECK"))
         {

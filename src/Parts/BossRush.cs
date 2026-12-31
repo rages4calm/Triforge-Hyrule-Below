@@ -61,6 +61,10 @@ internal sealed partial class BossRush : Part
     public static int TimeOn(Climb climb, int floor) => climb.Notes.GetValueOrDefault(s_time[Place(floor)]);
     public static int Total(Climb climb) => s_time.Sum(climb.Notes.GetValueOrDefault);
 
+    /// The ten times, 0 for a boss who still stands: for the online rankings.
+    public static int[] Beaten(Climb climb) =>
+        [.. Enumerable.Range(1, 10).Select(k => climb.Floors.TryGetValue(k * 10, out var record) && record.Notes.ContainsKey(Won) ? TimeOn(climb, k * 10) : 0)];
+
     /// In frames; 0: never.
     public static int Best => Kept.Get(BestAll, 0);
     public static int BestOn(int floor) => Kept.Get(BestAll + "." + floor, 0);

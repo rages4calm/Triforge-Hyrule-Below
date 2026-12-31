@@ -51,6 +51,7 @@ internal static class Options
             .Toggle("Rival", () => Rival, on => context.Settings.Set("rival", Rival = on), "Somebody races you to the top. Counts for climbs you begin from now on.")
             .Choice("Boss tips", [(Tips.AfterLoss, "After a loss"), (Tips.Always, "Always"), (Tips.Never, "Never")], () => Tips, how => context.Settings.Set("bossTips", (int)(Tips = how)), "How a boss is beaten. In the fight it counts at once, the pages count for climbs you begin from now on.")
             .Submenu("Tower soundtrack", SoundtrackPage.Menu, "Which music plays where. The game's, the tower's, or files of your own.")
+            .Submenu("Online rankings", Ranks.Menu, "The Tower of the day and Boss rush against the whole world. Off until you turn it on.")
             .Toggle("Music follows the climb", () => MusicClimbs, on => context.Settings.Set("musicClimbs", MusicClimbs = on), "The higher you are, the thinner the air. The music notices.")
             .Toggle("Music falls with you", () => MusicFalls, on => context.Settings.Set("musicFalls", MusicFalls = on), "While you fall it plays backwards. It gets over it.")
             .Toggle("Simple view", () => Simple, on => context.Settings.Set("simple", Simple = on), "For a slow PC: softer floors below, fewer clouds.")

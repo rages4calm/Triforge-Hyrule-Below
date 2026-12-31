@@ -263,6 +263,7 @@ internal sealed class DayTower : Part
         if (Of(climb) > 0)
         {
             climb.Notes.TryAdd(Won, Math.Max(1, (int)(climb.Frames / 3600)));
+            climb.Notes.TryAdd(Ranks.WonAt, (int)climb.Frames);
         }
     }
 

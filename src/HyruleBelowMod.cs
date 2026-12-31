@@ -8,9 +8,9 @@ public sealed class HyruleBelowMod : Mod
 {
     public override string Id => "HyruleBelow";
     public override string Name => "Hyrule Below";
-    public override Version Version => new(1, 3, 0);
+    public override Version Version => new(1, 4, 0);
     public override string Author => "Crono";
-    public override string Description => "Climb a tower of 100 floors that is new every time, with the real Hyrule far below you. Bosses, levels, riddles and gardens. Start a new game file to choose it; your adventure stays as it is.";
+    public override string Description => "Climb a tower of 100 floors that is new every time, with the real Hyrule far below you. Bosses, levels, riddles and gardens. Start a new game file to choose it; your adventure stays as it is. Online rankings if you turn them on: only then it goes on the Internet.";
     public override string Website => "https://github.com/rages4calm/Triforge-Hyrule-Below";
 
     /// For one player.

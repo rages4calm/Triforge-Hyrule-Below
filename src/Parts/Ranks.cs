@@ -1,0 +1,395 @@
+using System.Collections.Concurrent;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Triforge.Api;
+
+namespace HyruleBelow;
+
+/// The online rankings: how far he came in a Tower of the day, how fast he was in a Boss rush, sent to the boards on
+/// carl-prewitt.com/mods. The only place in this mod that goes on the Internet, and it is OFF until the player turns it on
+/// (Options > Mods > Hyrule Below > Online rankings). What is sent stands in Message(), all of it: the name of the game file,
+/// a random key made up for this alone, and the result. Nothing is read of the player or his computer, nothing is loaded and
+/// run: of the answer only a ticket and two numbers are used.
+///
+/// A run gets a ticket when it begins, so that the server has seen how long it really took. Every message tells everything
+/// again: one that is lost does no harm. The climb itself never waits for any of this and never changes by it.
+internal sealed class Ranks : Part
+{
+#if LAB
+    // (the tests have a server of their own, or none)
+    private static string Address => Lab.Lab.Text("RANKS");
+#else
+    private const string Address = "https://carl-prewitt.com/mods/hyrule-below/rankings-api.php";
+#endif
+    private const string Setting = "onlineRankings", Hinted = "onlineRankings.hinted";
+
+    /// The climb's notes: the frame he won in; the frame he came to his highest floor in, and which one that was. Kept whether
+    /// the rankings are on or not, so that a climb is the same either way.
+    public const string WonAt = "rank.won";
+    private const string At = "rank.at", High = "rank.high";
+
+#if LAB
+    private static readonly int Again = Lab.Lab.Number("RANKPAUSE", 60_000);
+#else
+    private const int Again = 60_000;   // milliseconds until the next message, or the next try
+#endif
+
+    /// What is kept on this PC, in the mod's folder beside the saves. (Not in the settings: those are part of a bug report.)
+    private sealed class Book
+    {
+        public string Key { get; set; }
+        public Dictionary<string, Entry> Runs { get; set; } = new();
+    }
+
+    private sealed class Entry
+    {
+        public string Ticket { get; set; }
+        public DateTime Made { get; set; }
+        public bool Done { get; set; }   // it is finished, or the server does not want it
+    }
+
+    private sealed record Answer(string Run, string Did, bool Tell, bool Arrived, string Ticket, string Why, int Rank, int Of);
+
+    private static readonly ConcurrentQueue<Answer> s_answers = new();
+    private static HttpClient s_client;
+    private static Book s_book;
+    private static bool s_on;
+    private static string s_status = "Nothing sent yet.";
+    private static bool s_busy;
+    private static long s_next;
+
+    private (int Highest, int Losses, bool Won) _sent;   // of this climb, since the game was started
+    private bool _new;                                   // it has just been begun: an older ticket of this file is of another run
+
+    private static ModSettings Kept => Tower.Context.Settings;
+
+#if LAB
+    public override void Load() => s_on = Kept.Get(Setting, false) || Lab.Lab.Has("RANKSON");
+#else
+    public override void Load() => s_on = Kept.Get(Setting, false);
+#endif
+
+    // ---- the menu
+
+    public static ModMenu Menu() => new ModMenu("Online rankings", "Tower of the day and Boss rush")
+        .Toggle("Online rankings", () => s_on, on =>
+        {
+            Kept.Set(Setting, s_on = on);
+            s_next = 0;
+        }, "On: your result goes to carl-prewitt.com/mods. For climbs you begin from now on.")
+        .Text(() =>
+        {
+            Tower.Part<Ranks>().TakeAll();   // (in the title's menu no climb runs that would do it)
+            return s_on || s_status.StartsWith("Delet") || s_status.StartsWith("Not del") ? s_status : "Off. Nothing is sent.";
+        })
+        .Text("Sent: your file's name, floor, time, falls, losses, level, foes, gifts, boss times, the mod's version and a random player number. Nothing else.")
+        .Text("The boards: carl-prewitt.com/mods, Hyrule Below, Online rankings.")
+        .Button("Delete my results", Forget, "Takes everything of you off the boards, at once, and turns this off.", () => !s_busy && Read().Key != null);
+
+    private static void Forget()
+    {
+        Kept.Set(Setting, s_on = false);
+        s_status = "Deleting ...";
+        Send(null, "forget", false, new() { ["do"] = "forget", ["key"] = Read().Key });
+    }
+
+    // ---- the climb
+
+    /// One that can be ranked: it is what it was made for, played by him, without help.
+    private static bool Counts(Climb climb) => climb is { Helped: false } && !Game.Replay.IsPlaying && Modes.Of(climb) is Mode.Day or Mode.Rush;
+
+    private static string RunOf(Climb climb) => $"{climb.Id:x8}.{(int)Modes.Of(climb)}.{DayTower.Of(climb)}";
+
+    private static bool HasWon(Climb climb) => Modes.Of(climb) == Mode.Rush ? BossRush.Beaten(climb).All(time => time > 0) : climb.Notes.ContainsKey(WonAt);
+
+    public override void Begin(bool resumed) => (_sent, _new, s_next) = (default, !resumed, 0);
+
+    public override void End()
+    {
+        // (he goes back to the title: what the last minute has brought)
+        if (s_on && Counts(Tower.Climb) && New(Tower.Climb) is not News.None)
+        {
+            Tell(Tower.Climb, false);
+        }
+    }
+
+    public override void Arrive(Floor floor, Way way)
+    {
+        var climb = Tower.Climb;
+        if (Modes.Of(climb) is not (Mode.Day or Mode.Rush))
+        {
+            return;
+        }
+        if (climb.Highest > climb.Notes.GetValueOrDefault(High))
+        {
+            (climb.Notes[High], climb.Notes[At]) = (climb.Highest, (int)climb.Frames);
+        }
+        if (!s_on && floor.Number > 0 && Counts(climb) && !Kept.Get(Hinted, false))
+        {
+            Kept.Set(Hinted, true);
+            Tower.Announce("There is a board for the whole world. Options, Mods, Hyrule Below. Only if you like.");
+        }
+    }
+
+    private enum News { None, Some, Big }
+
+    // what the server does not know yet
+    private News New(Climb climb)
+    {
+        bool won = HasWon(climb);
+        return won && !_sent.Won || climb.Losses > _sent.Losses ? News.Big
+            : climb.Highest > _sent.Highest ? climb.Highest / 10 > _sent.Highest / 10 ? News.Big : News.Some
+            : News.None;
+    }
+
+    public override void Always()
+    {
+        TakeAll();
+        if (!s_on || s_busy || Tower.Here == null || !Counts(Tower.Climb))
+        {
+            return;
+        }
+        long now = Environment.TickCount64;
+        var climb = Tower.Climb;
+        var entry = _new ? null : Read().Runs.GetValueOrDefault(RunOf(climb));
+        if (entry == null)
+        {
+            if (now >= s_next)
+            {
+                Start(climb);
+            }
+        }
+        else if (!entry.Done && New(climb) is var news && news != News.None && now >= s_next - (news == News.Big ? Again - Math.Min(Again, 3000) : 0))
+        {
+            Tell(climb, news == News.Big);
+        }
+    }
+
+    private void Start(Climb climb)
+    {
+        bool rush = Modes.Of(climb) == Mode.Rush;
+        s_next = Environment.TickCount64 + Again;
+        if (climb.Highest > 9 && !rush || rush && (BossRush.Total(climb) > 0 || climb.Highest > BossRush.First))
+        {
+            s_status = "This climb was begun without the server. It is not ranked.";
+            s_next = long.MaxValue;
+            return;
+        }
+        var book = Read();
+        if (book.Key == null)
+        {
+            book.Key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+            Write();
+        }
+        var message = Message(climb, "start");
+        message["mode"] = rush ? "rush" : "day";
+        message["day"] = DayTower.Of(climb);
+        message["frames"] = rush ? 0 : climb.Frames;
+        message["floor"] = rush ? 0 : climb.Highest;
+        Send(RunOf(climb), "start", false, message);
+    }
+
+    private void Tell(Climb climb, bool tell)
+    {
+        var entry = Read().Runs.GetValueOrDefault(RunOf(climb));
+        if (entry == null || entry.Done || s_busy)
+        {
+            return;
+        }
+        bool won = HasWon(climb);
+        var message = Message(climb, "result");
+        message["ticket"] = entry.Ticket;
+        message["floor"] = climb.Highest;
+        message["frames"] = won && climb.Notes.TryGetValue(WonAt, out int at) ? at : climb.Frames;
+        message["at"] = climb.Notes.GetValueOrDefault(At);
+        message["won"] = won;
+        message["falls"] = climb.Falls;
+        message["losses"] = climb.Losses;
+        message["level"] = climb.Level;
+        message["foes"] = climb.Foes;
+        message["gifts"] = climb.Gifts.Take(120).ToArray();
+        message["splits"] = BossRush.Beaten(climb);
+        s_next = Environment.TickCount64 + Again;
+        _sent = (climb.Highest, climb.Losses, won);
+        Send(RunOf(climb), "result", tell, message);
+    }
+
+    // what every message has
+    private static Dictionary<string, object> Message(Climb climb, string what) => new()
+    {
+        ["do"] = what, ["key"] = Read().Key, ["name"] = climb.Name, ["version"] = Version,
+    };
+
+    private static readonly string Version = new HyruleBelowMod().Version.ToString(3);
+
+    // ---- the answers, in the game's own time
+
+    private void TakeAll()
+    {
+        while (s_answers.TryDequeue(out var answer))
+        {
+            Take(answer);
+        }
+    }
+
+    private void Take(Answer answer)
+    {
+        s_busy = false;
+        var book = Read();
+        if (answer.Did == "forget")
+        {
+            if (answer.Why == null && answer.Arrived)
+            {
+                (book.Key, book.Runs) = (null, new());
+                Write();
+            }
+            s_status = answer.Why == null && answer.Arrived ? "Deleted." : "Not deleted: the server did not answer. Try again later.";
+            if (!s_on)
+            {
+                Tower.Say("RANKS: " + s_status);
+            }
+            return;
+        }
+        bool his = Tower.Climb is { } climb && RunOf(climb) == answer.Run;
+        if (his && answer.Did == "start" && answer.Arrived)
+        {
+            _new = false;
+        }
+        if (!answer.Arrived)
+        {
+            s_status = "No connection. It tries again.";
+            if (his && answer.Did == "result")
+            {
+                _sent = default;   // (all of it once more)
+            }
+        }
+        else if (answer.Why != null)
+        {
+            // (it says no to this run: asked again it would say the same)
+            s_status = "Not ranked: " + answer.Why + ".";
+            book.Runs[answer.Run] = new Entry { Ticket = book.Runs.GetValueOrDefault(answer.Run)?.Ticket, Made = DateTime.UtcNow, Done = true };
+            Write();
+        }
+        else if (answer.Did == "start")
+        {
+            s_status = "This climb is ranked.";
+            foreach (string old in book.Runs.Where(r => r.Value.Made < DateTime.UtcNow.AddDays(-14)).Select(r => r.Key).ToList())
+            {
+                book.Runs.Remove(old);
+            }
+            book.Runs[answer.Run] = new Entry { Ticket = answer.Ticket, Made = DateTime.UtcNow };
+            Write();
+            s_next = 0;
+        }
+        else
+        {
+            s_status = answer.Rank > 0 ? $"Place {answer.Rank} of {answer.Of}." : "Sent. The board shows whoever has beaten all ten.";
+            if (his && _sent.Won)
+            {
+                book.Runs[answer.Run].Done = true;
+                Write();
+            }
+            if (his && answer.Tell && answer.Rank > 0)
+            {
+                Tower.Announce(answer.Rank == 1 ? $"Online: first of {answer.Of}. The others can see you from down there." : $"Online: place {answer.Rank} of {answer.Of}. Somebody up there is looking down.");
+            }
+        }
+        Tower.Say($"RANKS: {answer.Did}: {s_status}");
+    }
+
+    // ---- the line. One message at a time; everything here runs beside the game.
+
+    private static void Send(string run, string what, bool tell, Dictionary<string, object> message)
+    {
+        if (string.IsNullOrEmpty(Address))
+        {
+            return;
+        }
+        s_busy = true;
+        Task.Run(async () =>
+        {
+            Answer answer;
+            try
+            {
+                s_client ??= new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 4096 };
+                using var body = new StringContent(JsonSerializer.Serialize(message), Encoding.UTF8, "application/json");
+                using var reply = await s_client.PostAsync(Address, body);
+                answer = Understood(run, what, tell, (int)reply.StatusCode, await reply.Content.ReadAsStringAsync());
+            }
+            catch (Exception)
+            {
+                answer = new(run, what, tell, false, null, null, 0, 0);
+            }
+            s_answers.Enqueue(answer);
+        });
+    }
+
+    // Only 200 and 422 are answers of the rankings; anything else is a server in trouble, and it is tried again.
+    private static Answer Understood(string run, string what, bool tell, int code, string text)
+    {
+        var nothing = new Answer(run, what, tell, false, null, null, 0, 0);
+        if (code is not (200 or 422))
+        {
+            return nothing;
+        }
+        using var json = JsonDocument.Parse(text);
+        var root = json.RootElement;
+        if (code == 422)
+        {
+            return nothing with { Arrived = true, Why = root.GetProperty("why").GetString() switch
+            {
+                "day" => "this PC's date is not today's",
+                "closed" => "that day's board is closed",
+                "banned" => "this player is not on the boards any more",
+                _ => "the server did not take it",
+            } };
+        }
+        string ticket = root.TryGetProperty("ticket", out var t) ? t.GetString() : null;
+        if (what == "start" && (ticket is not { Length: 64 } || !ticket.All(char.IsAsciiHexDigitLower)))
+        {
+            return nothing;
+        }
+        return nothing with { Arrived = true, Ticket = ticket, Rank = Number(root, "rank"), Of = Number(root, "of") };
+    }
+
+    private static int Number(JsonElement root, string name) => root.TryGetProperty(name, out var n) && n.TryGetInt32(out int value) ? Math.Clamp(value, 0, 9_999_999) : 0;
+
+    // ---- his key and the tickets
+
+    private static string Place => Path.Combine(Path.GetDirectoryName(GameReplay.Folder), "mods", "HyruleBelow", "rankings.json");
+
+    private static Book Read()
+    {
+        if (s_book != null)
+        {
+            return s_book;
+        }
+        try
+        {
+            s_book = File.Exists(Place) ? JsonSerializer.Deserialize<Book>(File.ReadAllText(Place)) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            Tower.Say("RANKS: rankings.json cannot be read: " + e.Message);
+        }
+        s_book ??= new Book();
+        s_book.Runs ??= new();
+        return s_book;
+    }
+
+    private static void Write()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Place));
+            File.WriteAllText(Place + ".new", JsonSerializer.Serialize(s_book));
+            File.Move(Place + ".new", Place, true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Tower.Say("RANKS: rankings.json cannot be written: " + e.Message);
+        }
+    }
+}
