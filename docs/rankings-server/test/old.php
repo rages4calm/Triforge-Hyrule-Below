@@ -12,4 +12,6 @@ foreach ([['PLAIN', 40, ['LivingWorld 2.2.2']], ['STRONG', 90, ['LimitBreak 1.0.
     $on = in_array($name, array_column($r->day($day, $name === 'STRONG'), 'name'), true); $bad += (int)!($a['ok'] && $on); echo $name, ' ', json_encode($a), $on ? ' on its board' : ' NOT on its board', "\n";
     $r->take(['do' => 'forget', 'key' => $key], '1.2.3.4');
 }
+$list = $r->take(['do' => 'mods'], '1.2.3.4'); $good = isset($list['mods']['HyruleBelow']) && !isset($list['mods']['CharacterWeapons']); $bad += (int)!$good; echo 'the list: ', count($list['mods'] ?? []), ' mods', $good ? '' : ' WRONG', "\n";
+$r->block('LimitBreak', true); $r->block('LimitBreak', false);
 $r->fair('LimitBreak', true); $r->fair('LimitBreak', false); $r->newest(5); echo "FAILED: $bad\n"; exit($bad ? 1 : 0);

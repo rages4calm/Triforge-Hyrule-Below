@@ -114,6 +114,20 @@ internal static class Prove
             Tower.Say($"RIDDLE {seed}/{f} {(uint)Sum(m, 0)}");
             return;
         }
+        if (m is { Fire: true })
+        {
+            // (he walks a pixel and a half in a frame; before 1.4.2 the straight line counted)
+            int steps = m.FireWay(s), walk = steps * 16 / 3, line = m.Lamps.Max(l => Math.Abs(l.X - m.Lamps[0].X) + Math.Abs(l.Y - m.Lamps[0].Y));
+            Count("fires");
+            if (GoalSetup.Burns(line, f) < walk + 30)
+            {
+                Count("fires that went out in 1.4.1");
+            }
+            if (GoalSetup.Burns(steps, f) < walk * 3 / 2)
+            {
+                Bad("fire goes out", seed, f);
+            }
+        }
         var solid = new List<(int X, int Y)>();
         if (floor.Plan.Loot.Find(l => l.What == "captive") is { } cage)
         {

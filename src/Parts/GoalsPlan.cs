@@ -164,6 +164,31 @@ internal sealed class GoalSetup
         return s.Explore(from.X, from.Y);
     }
 
+    /// Steps from the lamp that burns to the one with the longest way: on foot, round the holes and the walls.
+    public int FireWay(Storey s)
+    {
+        s.Whole(out _);
+        IEnumerable<(int X, int Y)> Beside((int X, int Y) lamp) => Enumerable.Range(0, 25).Select(k => (X: lamp.X - 2 + k % 5, Y: lamp.Y - 2 + k / 5)).Where(p => p.X is >= 0 and < 64 && p.Y is >= 0 and < 64 && s.Reached[p.Y * 64 + p.X]);
+        int most = Lamps.Max(l => Math.Abs(l.X - Lamps[0].X) + Math.Abs(l.Y - Lamps[0].Y));
+        int[] far = null;
+        foreach (var (x, y) in Beside(Lamps[0]))
+        {
+            if (far != null && far[y * 64 + x] is >= 0 and < 8)
+            {
+                continue;   // (as good as the place before: only the lamp's other side may be a long way off)
+            }
+            far = Walk(s, (x, y));
+            foreach (var lamp in Lamps.Skip(1))
+            {
+                most = Math.Max(most, Beside(lamp).Select(p => far[p.Y * 64 + p.X]).Where(steps => steps >= 0).DefaultIfEmpty(0).Min());
+            }
+        }
+        return most;
+    }
+
+    /// So many frames the fire lasts for so many steps: nearly twice what a calm walk takes, and no less than six seconds.
+    public static int Burns(int steps, int floor) => Math.Max(6 * 60, 150 + steps * 8 * 12 / 10) + (floor < 70 ? 120 : 0);
+
     private static bool NearStairs(Storey s, int x, int y) => y < Storeys.Top + 9 && (Math.Abs(x - s.Up.X - 1) < 6 || Math.Abs(x - s.Down.X - 1) < 6);
 
     // a place he can reach, some way off, with a bit of floor around it

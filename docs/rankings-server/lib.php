@@ -17,6 +17,11 @@ const SHOWN = 100;
 // mods that change no fight, as in src/Parts/Ranks.Mods.cs; more of them: admin.php fair ID
 const FAIR = ['Cheats', 'DynamicControllerPrompts', 'EnhancedInventory', 'ItemMapChecklist', 'KeybindManager', 'LinkSpriteSwap', 'LivingWorld', 'MoonlitVoices', 'MusicPacks', 'OpenDungeons', 'SNITracker', 'SpatialAudio', 'StartMenuBelow', 'TurtleRockFluteWarp', 'Vertonung'];
 
+// the mod browser's own list: which packages there are, with the checksum of each. A climb counts only with mods from there, unchanged.
+const CATALOGUE = 'https://raw.githubusercontent.com/Lejiww/Triforge-mods/main/index.json';
+const FRESH = 300;              // seconds until it is asked for again
+const BLOCKED = ['CharacterWeapons'];   // on no board, from the beginning; later ones: admin.php block ID, unblock ID
+
 final class Refused extends Exception {}
 
 final class Rankings
@@ -47,6 +52,12 @@ final class Rankings
             }
         }
         $this->db->exec('CREATE TABLE IF NOT EXISTS fair(id TEXT PRIMARY KEY COLLATE NOCASE)');
+        if (!$this->ask('SELECT 1 FROM sqlite_master WHERE type = \'table\' AND name = \'blocked\'')->fetchColumn()) {
+            $this->db->exec('CREATE TABLE IF NOT EXISTS blocked(id TEXT PRIMARY KEY COLLATE NOCASE)');
+            foreach (BLOCKED as $id) {
+                $this->block($id, true);
+            }
+        }
         $this->db->exec('CREATE TABLE IF NOT EXISTS limits(who TEXT NOT NULL, hour INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(who, hour))');
     }
 
@@ -67,6 +78,9 @@ final class Rankings
     /** One message of the mod. Throws Refused with a short word. */
     public function take(array $m, string $address): array
     {
+        if (($m['do'] ?? null) === 'mods') {
+            $this->catalogue(true);                               // (before the database is held: another server is asked)
+        }
         $this->db->exec('BEGIN IMMEDIATE');
         try {
             $from = $this->mask($address);
@@ -75,6 +89,7 @@ final class Rankings
                 'start' => $this->start($m, $from),
                 'result' => $this->result($m),
                 'forget' => $this->forget($m),
+                'mods' => $this->list(),
                 default => throw new Refused('what'),
             };
             $this->db->exec('COMMIT');
@@ -227,6 +242,9 @@ final class Rankings
         $won = ($m['won'] ?? null) === true;
         $gifts = self::gifts($m['gifts'] ?? null);
         $mods = self::mods($m['mods'] ?? [], $run['mods']);
+        if ($this->barred($mods)) {
+            throw new Refused('mod');
+        }
         $marks = json_decode($run['marks'], true) ?: [];
         $splits = '';
         if ($run['mode'] === 'rush') {
@@ -306,6 +324,102 @@ final class Rankings
         return implode(',', array_slice($all, 0, 60));
     }
 
+    // ---------------------------------------------------------------- the mod browser's list
+
+    private ?array $catalogue = null;
+
+    /** What the mod browser has: id in small letters => [id, version => the first 16 letters of its package's checksum]. Null: never seen. */
+    private function catalogue(bool $ask = false): ?array
+    {
+        $file = "{$this->home}/mods.json";
+        if ($ask && (!is_file($file) || filemtime($file) < $this->now() - FRESH) && ($lock = fopen("{$this->home}/mods.lock", 'c'))) {
+            if (flock($lock, LOCK_EX | LOCK_NB)) {                // (one visitor asks, the others take what there is)
+                $new = self::understood(self::fetched(getenv('RANKINGS_CATALOGUE') ?: CATALOGUE));
+                if ($new !== null) {
+                    file_put_contents("$file.new", json_encode($new), LOCK_EX);
+                    chmod("$file.new", 0600);
+                    rename("$file.new", $file);
+                    $this->catalogue = null;
+                } elseif (is_file($file)) {
+                    touch($file);                                 // (the last good one stays; the next try is after a while)
+                }
+                clearstatcache();
+                flock($lock, LOCK_UN);
+            }
+            fclose($lock);
+        }
+        return $this->catalogue ??= is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
+    }
+
+    private static function fetched(string $where): string
+    {
+        if (!str_starts_with($where, 'https://')) {
+            return (string)@file_get_contents($where);            // (the tests have a file)
+        }
+        $c = curl_init($where);
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 6, CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'hyrule-rankings',
+            CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => static fn($c, $all, $now) => (int)($now > 5_000_000)]);
+        $text = curl_exec($c);
+        return is_string($text) && curl_getinfo($c, CURLINFO_RESPONSE_CODE) === 200 ? $text : '';
+    }
+
+    private static function understood(string $text): ?array
+    {
+        $out = [];
+        $all = json_decode($text, true, 12);
+        foreach (is_array($all) && is_array($all['mods'] ?? null) ? $all['mods'] : [] as $mod) {
+            $id = $mod['id'] ?? null;
+            if (!is_string($id) || !preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/', $id)) {
+                continue;
+            }
+            foreach (is_array($mod['versions'] ?? null) ? $mod['versions'] : [] as $v) {
+                if (is_string($v['version'] ?? null) && is_string($v['sha256'] ?? null) && preg_match('/\A[0-9a-fA-F]{64}\z/', $v['sha256'])) {
+                    $out[strtolower($id)]['id'] = $id;
+                    $out[strtolower($id)]['v'][$v['version']] = strtolower(substr($v['sha256'], 0, 16));
+                }
+            }
+        }
+        return isset($out['hyrulebelow']) ? $out : null;          // (without our own mod it is not the list)
+    }
+
+    /** For the mod: each mod of the browser => [1: changes no fight, the checksums]. What is blocked is not in it. */
+    private function list(): array
+    {
+        $out = [];
+        foreach ($this->catalogue() ?? throw new RuntimeException('no list of mods yet') as $key => $mod) {
+            if (!$this->blocked($key)) {
+                $out[$mod['id']] = [(int)($key === 'hyrulebelow' || !$this->modded(['mods' => $mod['id'] . ' 0.0.0'])), ...array_values($mod['v'])];
+            }
+        }
+        return ['ok' => true, 'mods' => $out];
+    }
+
+    private ?array $blocked = null;
+
+    private function blocked(string $id): bool
+    {
+        $this->blocked ??= array_flip(array_map('strtolower', $this->ask('SELECT id FROM blocked')->fetchAll(PDO::FETCH_COLUMN)));
+        return isset($this->blocked[strtolower($id)]);
+    }
+
+    /** One of these mods is blocked, or the mod browser does not have it in this version. */
+    private function barred(string $mods): bool
+    {
+        $there = $this->catalogue();
+        foreach (array_filter(explode(',', $mods)) as $mod) {
+            [$id, $version] = explode(' ', $mod);
+            if ($this->blocked($id) || $there !== null && !isset($there[strtolower($id)]['v'][$version])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function withBlocked(array $run): bool
+    {
+        return (bool)array_filter(explode(',', $run['mods']), fn($mod) => $mod !== '' && $this->blocked(explode(' ', $mod)[0]));
+    }
+
     private ?array $fair = null;
 
     /** A mod that may change the fights ran in it: it belongs on the board with mods. */
@@ -371,7 +485,7 @@ final class Rankings
     public function day(int $day, bool $modded = false): array
     {
         $runs = $this->ask('SELECT r.*, p.name, p.tag FROM runs r JOIN players p ON p.id = r.player WHERE r.mode = \'day\' AND r.day = ? AND r.floor > 0 AND r.hidden = 0 AND p.banned = 0', [$day])->fetchAll();
-        $runs = array_values(array_filter($runs, fn($r) => $this->modded($r) === $modded));
+        $runs = array_values(array_filter($runs, fn($r) => $this->modded($r) === $modded && !$this->withBlocked($r)));
         foreach ($runs as &$r) {
             // the time counts at the moment he got to his highest floor, or won
             $marks = json_decode($r['marks'], true) ?: [];
@@ -385,7 +499,7 @@ final class Rankings
     public function rush(bool $modded = false): array
     {
         $runs = $this->ask('SELECT r.*, p.name, p.tag FROM runs r JOIN players p ON p.id = r.player WHERE r.mode = \'rush\' AND r.won = 1 AND r.hidden = 0 AND p.banned = 0')->fetchAll();
-        $runs = array_values(array_filter($runs, fn($r) => $this->modded($r) === $modded));
+        $runs = array_values(array_filter($runs, fn($r) => $this->modded($r) === $modded && !$this->withBlocked($r)));
         foreach ($runs as &$r) {
             $r['at'] = array_sum(array_map('intval', explode(',', $r['splits'])));
         }
@@ -405,7 +519,7 @@ final class Rankings
         if (!$p) {
             return null;
         }
-        $p['runs'] = $this->ask('SELECT * FROM runs WHERE player = ? AND hidden = 0 AND (mode = \'day\' AND floor > 0 OR won = 1) ORDER BY made DESC LIMIT 200', [(int)$p['id']])->fetchAll();
+        $p['runs'] = array_values(array_filter($this->ask('SELECT * FROM runs WHERE player = ? AND hidden = 0 AND (mode = \'day\' AND floor > 0 OR won = 1) ORDER BY made DESC LIMIT 200', [(int)$p['id']])->fetchAll(), fn($r) => !$this->withBlocked($r)));
         return $p;
     }
 
@@ -423,7 +537,7 @@ final class Rankings
         foreach ($this->ask('SELECT player, mode, floor, mods FROM runs WHERE mods <> \'\'')->fetchAll() as $r) {
             foreach (explode(',', $r['mods']) as $mod) {
                 $o = &$out[$mod];
-                $o ??= ['players' => [], 'runs' => 0, 'best' => 0, 'fair' => !$this->modded(['mods' => $mod])];
+                $o ??= ['players' => [], 'runs' => 0, 'best' => 0, 'fair' => !$this->modded(['mods' => $mod]), 'blocked' => $this->withBlocked(['mods' => $mod])];
                 $o['players'][$r['player']] = true;
                 $o['runs']++;
                 $o['best'] = max($o['best'], $r['mode'] === 'day' ? (int)$r['floor'] : 0);
@@ -440,6 +554,14 @@ final class Rankings
         $this->fair = null;
         return $this->ask($yes ? 'INSERT OR IGNORE INTO fair(id) VALUES(?)' : 'DELETE FROM fair WHERE id = ?', [$id])->rowCount();
     }
+
+    public function block(string $id, bool $yes): int
+    {
+        $this->blocked = null;
+        return $this->ask($yes ? 'INSERT OR IGNORE INTO blocked(id) VALUES(?)' : 'DELETE FROM blocked WHERE id = ?', [$id])->rowCount();
+    }
+
+    public function blockedOnes(): array { return $this->ask('SELECT id FROM blocked ORDER BY id')->fetchAll(PDO::FETCH_COLUMN); }
 
     public function hide(int $run, bool $yes): int { return $this->ask('UPDATE runs SET hidden = ? WHERE id = ?', [(int)$yes, $run])->rowCount(); }
 

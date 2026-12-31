@@ -1,5 +1,5 @@
 <?php
-// For Crono, over SSH only: php ~/hyrule-rankings/admin.php list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | oldest VERSION (0: any) | close | open
+// For Crono, over SSH only: php ~/hyrule-rankings/admin.php list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | block ID | unblock ID | oldest VERSION (0: any) | close | open
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -18,8 +18,9 @@ if ($what === 'list') {
 if ($what === 'mods') {
     // (NEW: not on the list of mods that change no fight; "fair ID" puts one there, and its climbs move to the ordinary board)
     foreach ($r->used() as $mod => $x) {
-        printf("%-5s %-40s players %3d  climbs %4d  best floor %3d\n", $x['fair'] ? 'fair' : 'NEW', $mod, $x['players'], $x['runs'], $x['best']);
+        printf("%-5s %-40s players %3d  climbs %4d  best floor %3d\n", $x['blocked'] ? 'BLOCK' : ($x['fair'] ? 'fair' : 'NEW'), $mod, $x['players'], $x['runs'], $x['best']);
     }
+    echo 'blocked, on no board: ', implode(', ', $r->blockedOnes()) ?: 'none', "\n";
     exit;
 }
 $n = match ($what) {
@@ -29,11 +30,13 @@ $n = match ($what) {
     'unban' => $r->ban($which, false),
     'fair' => preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/', $which) ? $r->fair($which, true) : 0,
     'unfair' => $r->fair($which, false),
+    'block' => preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/', $which) ? $r->block($which, true) : 0,
+    'unblock' => $r->block($which, false),
     'oldest' => preg_match('/\A\d{1,3}\.\d{1,3}\.\d{1,3}\z/', $which) ? (int)(file_put_contents(__DIR__ . '/oldest', $which) !== false)
         : (int)($which === '0' && is_file(__DIR__ . '/oldest') && unlink(__DIR__ . '/oldest')),
     'close' => (int)touch(__DIR__ . '/closed'),
     'open' => (int)(is_file(__DIR__ . '/closed') && unlink(__DIR__ . '/closed')),
-    default => exit("list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | oldest VERSION (0: any) | close | open\n"),
+    default => exit("list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | block ID | unblock ID | oldest VERSION (0: any) | close | open\n"),
 };
 array_map('unlink', glob(__DIR__ . '/cache/*.html') ?: []);
 echo $n ? "done\n" : "nothing found\n";

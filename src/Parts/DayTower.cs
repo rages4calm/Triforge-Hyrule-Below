@@ -245,7 +245,7 @@ internal sealed class DayTower : Part
         string time = minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
         string falls = climb.Falls == 1 ? "1 fall" : $"{climb.Falls} falls";
         string losses = climb.Losses == 0 ? "" : climb.Losses == 1 ? ", lost once" : $", lost {climb.Losses} times";
-        return ($"Tower of {Short(Of(climb))}: {(won > 0 ? "to the top" : "floor " + climb.Highest)},", $"{falls}{losses}, {time}{(climb.Helped ? ", with help" : "")}");
+        return ($"Tower of {Short(Of(climb))}: {(won > 0 ? "to the top" : "floor " + climb.Highest)},", $"{falls}{losses}, {time}{(climb.Helped ? ", with help" : "")}{(Ranks.HadHelp(climb) ? ", with mods" : "")}");
     }
 
     /// He is out of hearts and has landed: how far he came.

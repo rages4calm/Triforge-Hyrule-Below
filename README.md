@@ -12,7 +12,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 **It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.4.1.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.4.2.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Stuck?** The [wiki](https://carl-prewitt.com/mods/) explains every boss, riddle and gift.
 
@@ -80,6 +80,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 - **Sent, over HTTPS:** the name of the game file, a random key the mod makes up when you turn it on and begin a climb, which way to play and which day, floor, time, falls, losses, level, beaten foes, gifts, boss times, and the version of the mod. All of it stands in `Start`, `Tell` and `Message` of [`src/Parts/Ranks.cs`](src/Parts/Ranks.cs), the only file that goes on the Internet.
 - **Other mods:** a climb in which a mod runs, or once ran, that is not on the list in [`src/Parts/Ranks.Mods.cs`](src/Parts/Ranks.Mods.cs) is not ranked, since that mod may make Link stronger. Mods for looks, sound, menus, buttons and maps are on the list. You can climb with any mod; only the boards leave it out. The mod looks at this on your PC, and nothing about it is sent.
+- **Only mods from the mod browser, unchanged:** in a Tower of the day or a Boss rush the mod reads the packages (`.tfmod`) and libraries in your profile's Mods folder and compares their checksums with the mod browser's list, which it gets from the rankings' server ([`src/Parts/Ranks.Files.cs`](src/Parts/Ranks.Files.cs)). That happens on your PC, and what it finds stays in the climb's own file. It asks for the list only with Online rankings on, and sends nothing about you or your mods for it. A climb with a mod that is not in the list, or not the same, is on no board.
 - **Show my mods**, a second switch, also **off until you turn it on**: then the names and versions of the mods you play with are sent as well, everybody sees them beside your result, and climbs with mods that are not on the list stand on a board of their own.
 - **Not read and not sent:** anything about you or your PC, other files, other climbs.
 - **Taken from the answer:** a ticket and two numbers (place, players). Nothing is loaded or run, no text of the server is shown.

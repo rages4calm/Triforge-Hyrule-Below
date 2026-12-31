@@ -3,9 +3,13 @@
 - `lib.php`, `view.php`, `admin.php` lie outside the public folder, in `~/hyrule-rankings`, with the database (SQLite).
 - `public-api.php` takes messages from the mod, `public-page.php` puts the boards into the wiki's page. The wiki's `build.py` puts both into the site as `hyrule-below/rankings-api.php` and `rankings.php`; `folder.htaccess` shows the second one at `rankings.html`.
 - `python test/attack.py`: starts it on this PC and attacks it (types, sizes, injection, scripts in names, other players' tickets, times nobody can play, floods, 640 messages at once).
-- `php admin.php list | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | oldest VERSION | close | open`, over SSH only. There is no admin page on the web, so there is no password to guess. A file named `closed` switches the endpoint off.
+- `php admin.php list | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | block ID | unblock ID | oldest VERSION | close | open`, over SSH only. There is no admin page on the web, so there is no password to guess. A file named `closed` switches the endpoint off.
 
 `mods` lists what the players who turned "Show my mods" on play with. A mod marked NEW is on no list yet: its climbs stand on the board "With other mods", and `fair ID` moves them to the ordinary one. The mod itself has the same list (`src/Parts/Ranks.Mods.cs`): bring both up to date with the next version.
+
+**Which mods may be on a board at all** (since 1.4.2): only those in the [mod browser's list](https://github.com/Lejiww/Triforge-mods), in a version it has. The server fetches that list itself, at most every five minutes, and keeps the last good one (`mods.json`). `{"do":"mods"}` gives it to the mod: ids and the packages' checksums. The mod compares them with the packages and libraries on the player's own PC, so that a mod under another one's name, or a changed one, is on no board. Asking for the list sends nothing about the player.
+
+`block ID` takes a mod off every board, also what is there already; `unblock ID` puts it back. Character Weapons is blocked from the beginning: it has been taken out of the mod browser until its next version, and its blows did not go by the tower's rules.
 
 `oldest 1.4.1` refuses new climbs of older versions of the mod: 1.4.0 does not look at other mods at all. Its players read "Not ranked: the server did not take it."; from 1.4.1 on the mod says that it is too old and asks for the update. Climbs that have begun go on; `oldest 0` takes it back.
 

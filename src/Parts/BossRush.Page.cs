@@ -171,7 +171,7 @@ internal sealed partial class BossRush
         }
         Rule(126);
         string lost = climb.Losses == 0 ? "NEVER LOST" : $"LOST {climb.Losses}";
-        Text($"{lost}  FALLS {climb.Falls}{(climb.Helped ? "  HELPED" : "")}", 10, 130, Pale);
+        Text($"{lost}  FALLS {climb.Falls}{(climb.Helped ? "  HELPED" : "")}{(Ranks.HadHelp(climb) ? "  MODS" : "")}", 10, 130, Pale);
         if (best > 0)
         {
             Text("BEST", 134, 147, Pale);

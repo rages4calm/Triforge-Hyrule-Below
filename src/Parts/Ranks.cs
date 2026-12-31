@@ -18,6 +18,7 @@ namespace HyruleBelow;
 ///
 /// A climb with a mod that may change the fights (Ranks.Mods.cs) is not ranked and nothing of it is sent, unless the player turns
 /// "Show my mods" on, a switch of its own that is off: then the names of his mods go along, and it stands on the board with mods.
+/// A climb with a mod that is not in the mod browser as it is here is on no board at all (Ranks.Files.cs).
 internal sealed partial class Ranks : Part
 {
 #if LAB
@@ -91,7 +92,9 @@ internal sealed partial class Ranks : Part
             Tower.Part<Ranks>().TakeAll();   // (in the title's menu no climb runs that would do it)
             if (s_on && Why(Tower.Climb is { } climb && Ranked(climb) ? climb : null) is { } why)
             {
-                return why + (s_show ? " Your climb goes on the board with mods. " + s_status : " Not ranked, nothing is sent. Show my mods puts it on the board with mods.");
+                var now = Tower.Climb is { } his && Ranked(his) ? his : null;
+                return why + (Strange(now).Any() ? " Not ranked, nothing is sent. Install it again from Browse, or turn it off, and begin a new climb."
+                    : s_show ? " Your climb goes on the board with mods. " + s_status : " Not ranked, nothing is sent. Show my mods puts it on the board with mods.");
             }
             return s_on || s_status.StartsWith("Delet") || s_status.StartsWith("Not del") ? s_status : "Off. Nothing is sent.";
         })
@@ -109,7 +112,7 @@ internal sealed partial class Ranks : Part
     // ---- the climb
 
     /// One that can be ranked: it is what it was made for, played by him, without help.
-    private static bool Counts(Climb climb) => climb is { Helped: false } && !Game.Replay.IsPlaying && Ranked(climb) && (s_show || !Spoiled(climb));
+    private static bool Counts(Climb climb) => climb is { Helped: false } && !Game.Replay.IsPlaying && Ranked(climb) && BoardOf(climb) is var board && (board == Ordinary || board == WithMods && s_show);
 
     // a way to play that has a board
     private static bool Ranked(Climb climb) => Modes.Of(climb) is Mode.Day or Mode.Rush;
@@ -126,10 +129,11 @@ internal sealed partial class Ranks : Part
         {
             Tower.Say("RANKS: not for the ordinary board: " + Why(climb));
         }
-        if (s_on && !s_show && Spoiled(climb) && s_told != climb.Id && Tower.Here is { Number: > 0 })
+        if (s_on && s_told != climb.Id && Tower.Here is { Number: > 0 } && BoardOf(climb) is var board && (board == NoBoard || board == WithMods && !s_show))
         {
             s_told = climb.Id;
-            Tower.Announce("This climb is not for the world's board: another mod may be helping. Options, Mods, Hyrule Below says which.");
+            Tower.Announce(board == NoBoard ? "This climb is not for the world's board: a mod here is not as in the mod browser. Options, Mods, Hyrule Below says which."
+                : "This climb is not for the world's board: another mod may be helping. Options, Mods, Hyrule Below says which.");
         }
     }
 
@@ -159,7 +163,7 @@ internal sealed partial class Ranks : Part
         {
             (climb.Notes[High], climb.Notes[At]) = (climb.Highest, (int)climb.Frames);
         }
-        if (!s_on && floor.Number > 0 && Counts(climb) && !Kept.Get(Hinted, false))
+        if (!s_on && floor.Number > 0 && !climb.Helped && !Game.Replay.IsPlaying && !Spoiled(climb) && !Kept.Get(Hinted, false))
         {
             Kept.Set(Hinted, true);
             Tower.Announce("There is a board for the whole world. Options, Mods, Hyrule Below. Only if you like.");
@@ -179,9 +183,18 @@ internal sealed partial class Ranks : Part
 
     public override void Always()
     {
+        Guard();
         TakeAll();
         LookAtMods(Tower.Climb);
-        if (!s_on || s_busy || Tower.Here == null || !Counts(Tower.Climb))
+        if (!s_on || s_busy || Tower.Here == null)
+        {
+            return;
+        }
+        if (Tower.Climb is { Helped: false } his && Ranked(his) && !Game.Replay.IsPlaying)
+        {
+            AskForMods(his);
+        }
+        if (s_busy || !Counts(Tower.Climb))
         {
             return;
         }
@@ -290,6 +303,12 @@ internal sealed partial class Ranks : Part
             }
             return;
         }
+        if (answer.Did == "mods")
+        {
+            s_status = answer.Arrived ? "Your mods are looked at." : "No connection. It tries again.";
+            Tower.Say($"RANKS: mods: {s_status}");
+            return;
+        }
         bool his = Tower.Climb is { } climb && RunOf(climb) == answer.Run;
         if (his && answer.Did == "start" && answer.Arrived)
         {
@@ -351,7 +370,7 @@ internal sealed partial class Ranks : Part
             Answer answer;
             try
             {
-                s_client ??= new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 4096 };
+                s_client ??= new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 65536 };
                 using var body = new StringContent(JsonSerializer.Serialize(message), Encoding.UTF8, "application/json");
                 using var reply = await s_client.PostAsync(Address, body);
                 answer = Understood(run, what, tell, (int)reply.StatusCode, await reply.Content.ReadAsStringAsync());
@@ -381,8 +400,14 @@ internal sealed partial class Ranks : Part
                 "day" => "this PC's date is not today's",
                 "closed" => "that day's board is closed", "old" => "this version of Hyrule Below is too old, please update it",
                 "banned" => "this player is not on the boards any more",
+                "mod" => "one of your mods is not in the mod browser",
                 _ => "the server did not take it",
             } };
+        }
+        if (what == "mods")
+        {
+            s_known = List(root) ?? s_known;
+            return nothing with { Arrived = s_known != null };
         }
         string ticket = root.TryGetProperty("ticket", out var t) ? t.GetString() : null;
         if (what == "start" && (ticket is not { Length: 64 } || !ticket.All(char.IsAsciiHexDigitLower)))

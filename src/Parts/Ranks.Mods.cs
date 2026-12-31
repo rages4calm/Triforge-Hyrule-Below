@@ -7,7 +7,7 @@ namespace HyruleBelow;
 /// Any other keeps the climb off the ordinary board, also one nobody here knows: not every mod is in the catalogue. The climb
 /// itself goes on as ever. The list is looked at on this PC; the names go to the server only with "Show my mods" (Ranks.cs).
 ///
-/// An id is only a name a mod gives itself: this stops who plays with a strong mod, not who builds a mod to cheat.
+/// An id is only a name a mod gives itself: whether it is that mod, its files say (Ranks.Files.cs).
 ///
 /// (No class and no record of its own: a snapshot in a replay or a state fits only a version of the mod with the same types.)
 internal sealed partial class Ranks
@@ -34,7 +34,10 @@ internal sealed partial class Ranks
 
     private static string Text(string id, int version) => $"{id} {version / 1_000_000}.{version / 1000 % 1000}.{version % 1000}";
 
-    private static bool Spoiled(Climb climb) => climb.Notes.Keys.Any(key => key.StartsWith(Ran));
+    private static bool Spoiled(Climb climb) => climb.Notes.Keys.Any(key => key.StartsWith(Ran) && !IsFair(key[Ran.Length..])) || s_known != null && FilesOf(climb).Any(f => !IsFair(f.Id));
+
+    /// Other mods may have helped in this climb: said beside his result.
+    public static bool HadHelp(Climb climb) => climb.Notes.Keys.Any(key => key.StartsWith(Ran)) || climb.Floors.Values.Any(floor => floor.Notes.ContainsKey(Guest));
 
     /// Writes down what runs now and is not listed. True: something was new.
     private static bool Look(Climb climb)
@@ -44,7 +47,7 @@ internal sealed partial class Ranks
         {
             some |= !mod.Fair && climb.Notes.TryAdd(Ran + mod.Id, mod.Version);
         }
-        return some;
+        return some | LookAtFiles(climb);
     }
 
     /// "LivingWorld 2.2.2": the ones that are not listed first, also those of earlier in this climb, then the rest that runs now.
@@ -55,9 +58,16 @@ internal sealed partial class Ranks
     /// Why the climbs of now are not on the ordinary board, for the menu; null: nothing is in the way.
     private static string Why(Climb climb)
     {
-        var others = Mods.Where(mod => !mod.Fair).Select(mod => mod.Name).ToList();
-        return others.Count > 0 ? $"{string.Join(", ", others.Take(3))}{(others.Count > 3 ? $" and {others.Count - 3} more" : "")} may change the fights."
+        var strange = Strange(climb).ToList();
+        if (strange.Count > 0)
+        {
+            return $"{Some(strange)}: not as in the mod browser.";
+        }
+        var others = Mods.Where(mod => !IsFair(mod.Id)).Select(mod => mod.Name).ToList();
+        return others.Count > 0 ? Some(others) + " may change the fights."
             : climb != null && Spoiled(climb) ? "Another mod ran in this climb that may change the fights."
             : null;
+
+        static string Some(List<string> names) => string.Join(", ", names.Take(3)) + (names.Count > 3 ? $" and {names.Count - 3} more" : "");
     }
 }

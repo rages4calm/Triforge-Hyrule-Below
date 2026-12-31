@@ -65,14 +65,22 @@ internal sealed class Reviews : Part
             return;
         }
         var t = card.Tally;
-        int prize = card.Grade switch { "S" => 40, "A" => 25, "B" => 15, "C" => 10, _ => 5 };
-        Last = Remark(floor, t, card.Grade);
-        _page = GeraldArt.Review(card.Grade, $"Time {t.TimeText}   Hurt {t.HitsTaken}x", Last, $"+{prize} rupees");
+        bool guest = Ranks.GuestsOn(floor) > 2;   // (another mod has struck for him)
+        int prize = guest ? 0 : card.Grade switch { "S" => 40, "A" => 25, "B" => 15, "C" => 10, _ => 5 };
+        Last = guest ? floor.Random("review").Of(s_guest) : Remark(floor, t, card.Grade);
+        _page = GeraldArt.Review(guest ? "?" : card.Grade, $"Time {t.TimeText}   Hurt {t.HitsTaken}x", Last, guest ? "Paid to the mod" : $"+{prize} rupees");
         _age = 0;
         Game.Link.Rupees += prize;
         Tower.Say($"floor {floor.Number}: REVIEW {card} ({t}): {Last}");
         Tower.SaveSoon();
     }
+
+    private static readonly List<string> s_guest =
+    [
+        "Another mod did the hitting. I reviewed it instead. It was polite.",
+        "Most of these blows are not yours. The bonus went to whoever hit them.",
+        "Your mod fought well. You were there, too. I wrote that down.",
+    ];
 
     // the most telling number first; else a word for the grade
     private static string Remark(Floor floor, FightTally t, string grade)

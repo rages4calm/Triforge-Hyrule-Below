@@ -468,8 +468,7 @@ internal sealed class Goals : Part
                 Game.Sound.PlayEffect(SoundEffect.Flame);
                 if (i == 0)
                 {
-                    int far = setup.Lamps.Max(l => Math.Abs(l.X - setup.Lamps[0].X) + Math.Abs(l.Y - setup.Lamps[0].Y));
-                    Flame = _flameFull = Math.Max(6 * 60, 150 + far * 8 * 12 / 10) + (floor.Number < 70 ? 120 : 0);
+                    Flame = _flameFull = GoalSetup.Burns(setup.FireWay(floor.Storey), floor.Number);
                 }
                 else
                 {

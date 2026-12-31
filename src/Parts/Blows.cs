@@ -151,7 +151,11 @@ internal static class Blows
     }
 
     /// The next blow of our own on it is worth so many cuts.
-    public static void Own(Sprite foe, float cuts) => foe.Properties.Set(s_own, cuts);
+    public static void Own(Sprite foe, float cuts)
+    {
+        foe.Properties.Set(s_own, cuts);
+        Ranks.Ours(foe);
+    }
 
     // ---- what it was
 
@@ -163,7 +167,7 @@ internal static class Blows
             return (float)blow.Cuts;   // (a perk of the API, ours or another mod's)
         }
         var stroke = Of(blow);
-        return stroke == Stroke.Other ? blow.Sprite.Properties.Get(s_own) : stroke == Stroke.Beam ? Beam : Worth(stroke);
+        return Ranks.Worth(blow.Sprite, stroke, stroke == Stroke.Other ? blow.Sprite.Properties.Get(s_own) : stroke == Stroke.Beam ? Beam : Worth(stroke));
     }
 
     public static float Worth(Stroke stroke) => stroke switch
