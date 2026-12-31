@@ -378,7 +378,11 @@ internal sealed class Foes : Part
     {
         if (blow.Amount > 0 && blow.Status == null)   // (an effect that hurts for a while has its own small measure)
         {
-            blow.Amount = Blows.AgainstLink(Tower.Here.Number, Blows.IsHeavy(blow.Attacker, IsElite(blow.Attacker)));
+            blow.Amount = Tower.Part<LastFight>().Softened(Blows.AgainstLink(Tower.Here.Number, Blows.IsHeavy(blow.Attacker, IsElite(blow.Attacker))));
+            if (Tower.Here.Kind == FloorKind.Captain)
+            {
+                blow.Amount = Captain.Softened(Tower.Here, blow.Amount);   // (his arrows and bombs; his own touch: Captain.Hurt)
+            }
         }
     }
 

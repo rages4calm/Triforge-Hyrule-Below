@@ -34,7 +34,6 @@ internal sealed partial class HenFight : OwnFight
     private bool _right;                   // she looks to the right
     private int _next, _pecks, _turn;      // what comes after this
     private int _gone;                     // squares
-    private int _quiet;                    // frames since the last blow or hint
     private int _runs, _thrown, _said, _clinks;
     private float _fromY, _aimX, _aimY;
     private Cover _behind;
@@ -68,7 +67,7 @@ internal sealed partial class HenFight : OwnFight
     {
         (X, Y) = (HomeX, HomeY);
         _right = false;
-        (_next, _pecks, _turn, _gone, _quiet, _runs, _thrown, _said, _clinks) = (0, 0, 0, 0, 0, 0, 0, Dice.Next(4), 0);
+        (_next, _pecks, _turn, _gone, _runs, _thrown, _said, _clinks) = (0, 0, 0, 0, 0, 0, Dice.Next(4), 0);
         _behind = null;
         _hand = null;
         Do(Does.Waits, 50);
@@ -112,7 +111,6 @@ internal sealed partial class HenFight : OwnFight
 
     protected override void Struck(Floor floor)
     {
-        _quiet = 0;
         Shed(IsBare ? 1 : 5, 1.6f);
         if (Left == Standing + Bare)
         {
@@ -137,7 +135,6 @@ internal sealed partial class HenFight : OwnFight
         {
             return;
         }
-        Game.Sound.PlayEffect(SoundEffect.Tink);
         Shed(2, 1);
         _clinks++;
         if (_does == Does.Sits)
@@ -157,7 +154,6 @@ internal sealed partial class HenFight : OwnFight
         var (lx, ly) = feet;
         bool away = IsAtTheStairs(floor);
         Brood(floor, feet);
-        Hint();
         if (Body == null)
         {
             return;
@@ -174,8 +170,12 @@ internal sealed partial class HenFight : OwnFight
                     Shoot(lx);
                 }
                 break;
-            case Does.Huffs when IsOver:
-                Do(Does.Sits, 0);
+            case Does.Huffs:
+                _next -= Fair(0, 1);   // (who strikes without a pause gets his egg all the same)
+                if (IsOver)
+                {
+                    Do(Does.Sits, 0);
+                }
                 break;
             case Does.Strains:
                 Strain(floor, lx, ly);
@@ -191,7 +191,7 @@ internal sealed partial class HenFight : OwnFight
                 (X, Y) = Carried(floor, X + _aimX, Y + _aimY, 30);
                 if (IsOver)
                 {
-                    Do(Does.Flops, 190);
+                    Do(Does.Flops, Fair(190, 240));
                     Game.Sound.PlayEffect(SoundEffect.HammerPound);
                     Tell(s_flops);
                 }
@@ -279,7 +279,7 @@ internal sealed partial class HenFight : OwnFight
         if (Left > Standing + Bare)
         {
             Do(Does.Sits, 0);
-            _next = 80;
+            _next = Fair(80, 130);
             Tell(Left == All ? "You. The one with the chickens." : "Back for more eggs?", 130);
             Cluck(1);
         }
@@ -296,17 +296,6 @@ internal sealed partial class HenFight : OwnFight
         }
     }
 
-    /// He does not get it: a dry word now and then.
-    private void Hint()
-    {
-        if (_does == Does.Waits || ++_quiet < 2400)
-        {
-            return;
-        }
-        _quiet = 600;
-        Tower.Now.Announce(Left > Standing + Bare ? "Please do not hit the eggs back at the lady. She would fall over."
-            : Left > Bare ? "The lady's beak is known to stick in the floor. Kindly step aside for it." : "The lamp is not a lamp. Strike the furniture.");
-    }
 
     // ---- she sits
 
@@ -321,7 +310,7 @@ internal sealed partial class HenFight : OwnFight
         }
         // (her back to him: that is where eggs come from)
         _right = lx < X;
-        Do(Does.Strains, IsLate ? 46 : 56);
+        Do(Does.Strains, IsLate ? Fair(46, 54) : Fair(56, 66));
         Game.Sound.PlayEffect(SoundEffect.Rattle);
         if (_turn % 4 == 1)
         {
@@ -343,7 +332,7 @@ internal sealed partial class HenFight : OwnFight
             return;
         }
         Do(Does.Plops, 26);
-        Lay(_aimX, _aimY, IsLate ? 2.3f : 1.9f);
+        Lay(_aimX, _aimY, IsLate ? Fair(2.3f, 2) : Fair(1.9f, 1.6f));
         if (IsLate)
         {
             // (a second one, a little beside the first)
@@ -486,7 +475,7 @@ internal sealed partial class HenFight : OwnFight
 
     private void StartPeck()
     {
-        Do(Does.Rears, _pecks == 0 ? 40 : IsLate ? 28 : 32);
+        Do(Does.Rears, _pecks == 0 ? Fair(40, 50) : IsLate ? Fair(28, 34) : Fair(32, 38));
         Cluck(2, .6f);
     }
 
@@ -540,7 +529,7 @@ internal sealed partial class HenFight : OwnFight
             StartPeck();
             return;
         }
-        Do(Does.Stuck, 150);
+        Do(Does.Stuck, Fair(150, 190));
         Game.Sound.PlayEffect(SoundEffect.Bonk);
         Tell(s_stuck, 90);
     }
@@ -773,7 +762,7 @@ internal sealed partial class HenFight : OwnFight
         if (_runs % 3 == 0)
         {
             _runs++;
-            Do(Does.Pants, 100);
+            Do(Does.Pants, Fair(100, 130));
             Tell("One... moment...", 80);
             return;
         }
@@ -786,7 +775,7 @@ internal sealed partial class HenFight : OwnFight
     {
         _behind = null;
         _hand = null;
-        Do(Does.Caught, 100);
+        Do(Does.Caught, Fair(100, 130));
         Tell(s_caught, 80);
         Cluck(3, 1);
     }

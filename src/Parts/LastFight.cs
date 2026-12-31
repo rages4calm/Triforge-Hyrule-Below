@@ -44,6 +44,28 @@ internal sealed partial class LastFight : Part
     private bool _caught;           // he has the gift as well: one fall does not count
 
     private int Wounds => _floor.Record.Wounds;
+    private readonly BlowSigns _signs = new();
+    private int _dry, _told;       // frames without a blow that counted, in this act; how often the voice has helped
+
+    /// His blows on Link are lighter, but not on the hard climb.
+    public int Softened(int full) => _act == Act.None || Modes.IsHard ? full : Math.Max(1, (int)MathF.Round(full * .6f));
+
+    // the way to beat this act, when it takes too long (sooner for whoever has lost here before)
+    private void Help()
+    {
+        int help = BossTips.HelpOn(_floor);
+        if (_act is not (Act.Echo or Act.Mirror or Act.Himself) || help == 0 || ++_dry < (help == 1 ? 2400 : help == 2 ? 1200 : 600) + _told * 1800 || _told > 2)
+        {
+            return;
+        }
+        _told++;
+        Tower.Announce(_act switch
+        {
+            Act.Echo => "He does what you did a moment ago. Please keep moving, let him come, and strike.",
+            Act.Mirror => "No blade hurts a mirror. Please walk so that HE steps into a hole.",
+            _ => "Please dodge first. Strike him when he is out of breath.",
+        });
+    }
 
     /// It goes on, and he can be struck now.
     public bool CanBeStruck => _act is Act.Echo or Act.Mirror or Act.Himself && _away == 0 && _forming >= Forms && _safe == 0;
@@ -114,6 +136,7 @@ internal sealed partial class LastFight : Part
         _beams.Clear();
         _motes.Clear();
         _rests.Clear();
+        _signs.Clear();
     }
 
     public override void Arrive(Floor floor, Way way)
@@ -150,6 +173,8 @@ internal sealed partial class LastFight : Part
         var (lx, ly) = floor.LinkAt;
         _trail[_n++ & 255] = new Mark(lx, ly, _now, Game.Link.Facing, Game.Link.SwordFrames);
         _squares.Frame();
+        Help();
+        _signs.Draw(floor);
         _safe = Math.Max(0, _safe - 1);
         _flash = Math.Max(0, _flash - 1);
         switch (_act)
@@ -175,7 +200,7 @@ internal sealed partial class LastFight : Part
 
     private void Go(Act act)
     {
-        (_act, _t) = (act, 0);
+        (_act, _t, _dry, _told) = (act, 0, 0, 0);
         Tower.Say($"floor 100: {act}, {Wounds} of {All}");
     }
 
@@ -340,7 +365,7 @@ internal sealed partial class LastFight : Part
         }
         if (_act == Act.Mirror)
         {
-            Clank();
+            Clank(true);
             if (++_clanks == 4)
             {
                 Once("A mirror cannot be cut. A floor can.");
@@ -363,10 +388,17 @@ internal sealed partial class LastFight : Part
     }
 
     // sword on sword
-    private void Clank()
+    private void Clank(bool vain = false)
     {
         _safe = 14;
-        Game.Sound.PlayEffect(SoundEffect.Clank);
+        if (vain)
+        {
+            _signs.Nothing(_x + 8, _y + 6);
+        }
+        else
+        {
+            Game.Sound.PlayEffect(SoundEffect.Clank);
+        }
         var (lx, ly) = _floor.LinkAt;
         Burst((_x + lx) / 2 + 8, (_y + ly) / 2 + 12, 6, 1.5f);
     }
@@ -378,6 +410,8 @@ internal sealed partial class LastFight : Part
         Tower.Say($"floor 100: blow {wounds} of {All} ({how})");
         Tower.SaveSoon();
         (_flash, _safe) = (16, 40);
+        (_dry, _told) = (0, 0);
+        _signs.Counted(_x + 8, _y + 8, true);
         Game.Sound.PlayEffect(wounds == All ? SoundEffect.BossDefeated : SoundEffect.BossHit);
         Game.Controls.Vibrate(.5f, .4f, 140);
         Burst(_x + 8, _y + 12, 12, 2.2f);

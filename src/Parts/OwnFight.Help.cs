@@ -42,6 +42,34 @@ internal abstract partial class OwnFight
     protected static int Fair(int hard, int fair) => Modes.IsHard ? hard : fair;
     protected static float Fair(float hard, float fair) => Modes.IsHard ? hard : fair;
 
+    /// Can a blow meet him at all now? (Not while he is in the air, or under the floor.)
+    protected virtual bool CanBeMet => true;
+
+    /// Go to the nearer side of this spot, and strike at it. half: how far its side is from its middle.
+    protected static void StrikeAt(Show show, float fx, float fy, float x, float y, float half)
+    {
+        int near = fx < x ? -1 : 1;
+        show.Walk(x + near * (half + 22), y + 16, false).Cut(x + near * half, y, near, 0);
+    }
+
+    /// The way of somebody who knows it: there, or a blow at that spot.
+    protected static void ShowWish(Floor floor, Show show, (float X, float Y, (float X, float Y)? Strikes)? wish)
+    {
+        if (wish is not var (x, y, strikes))
+        {
+            return;
+        }
+        if (strikes is not var (sx, sy))
+        {
+            show.Walk(x, y);
+            return;
+        }
+        var (fx, fy) = FightTools.Feet(floor);
+        float dx = fx - sx, dy = fy - 8 - sy;
+        bool level = Math.Abs(dx) > Math.Abs(dy);
+        show.Cut(sx, sy, level ? Math.Sign(dx) : 0, level ? 0 : dy < 0 ? -1 : 1);
+    }
+
     // ---- for the tests
 
     /// What the show would say now, seen or not.
@@ -148,7 +176,7 @@ internal abstract partial class OwnFight
         }
     }
 
-    private void Counted(Floor floor)
+    protected void Counted(Floor floor)
     {
         var spot = Spot(floor);
         _signs.Counted(spot.X, spot.Y, _heard > 0);

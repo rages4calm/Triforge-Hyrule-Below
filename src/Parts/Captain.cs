@@ -16,7 +16,9 @@ internal sealed class Captain : Part
         public int Floor;
         public string Name;
         public SpriteId Id;
-        public int Blows;
+        public int Blows { get => Modes.IsHard || Fairer == 0 ? _blows : Fairer; init => _blows = value; }
+        private readonly int _blows;
+        public int Fairer;      // so many are enough when it is not the hard climb (0: as many)
         public int Count = 1;
 
         /// Only the edge beats him: blows drive him back farther and take nothing, and each of his hands wants a blow of its own.
@@ -36,10 +38,10 @@ internal sealed class Captain : Part
         new() { Floor = 25, Name = "Strong Hinox", Id = SpriteId.Hinox, Blows = 9 },
         new() { Floor = 35, Name = "The Lantern Poes", Id = SpriteId.Poe, Blows = 12, Count = 2, NoEdge = true },
         new() { Floor = 45, Name = "The Hinox of the Edge", Id = SpriteId.Hinox, Blows = 99, OnlyTheEdge = true },
-        new() { Floor = 55, Name = "The Two Knights", Id = SpriteId.AssaultSoldier, Blows = 14, Count = 2 },
+        new() { Floor = 55, Name = "The Two Knights", Id = SpriteId.AssaultSoldier, Blows = 14, Fairer = 10, Count = 2 },
         new() { Floor = 65, Name = "The Thief", Id = SpriteId.RedZazak, Blows = 14 },
         new() { Floor = 75, Name = "The Ice Guard", Id = SpriteId.Pengator, Blows = 14 },
-        new() { Floor = 85, Name = "Two You Know", Id = SpriteId.BallAndChainTrooper, Blows = 16, Count = 2, Resting = 1 },
+        new() { Floor = 85, Name = "Two You Know", Id = SpriteId.BallAndChainTrooper, Blows = 16, Fairer = 10, Count = 2, Resting = 1 },
     ];
 
     private enum Doing { Waits, Fights, Hangs, Climbs, Gone }
@@ -67,7 +69,11 @@ internal sealed class Captain : Part
     private const int Whirls = 2;   // the engine's state of the iron-ball soldier: the ball flies around him, then at Link
 
     private readonly List<Body> _bodies = new();
-    private const int Patience = 10, Again = 15 * 60;   // so many blows for nothing, and he is told how it goes; not more often than this
+    private const int Again = 15 * 60;   // he is told how it goes; not more often than this
+    private static readonly int[] s_patience = [10, 6, 4, 3];   // so many blows for nothing before (by BossTips.HelpOn)
+    private const int LooksOn = 20 * 60;
+    private const float SofterOfTwo = .3f, Softer = .6f;    // so much of a blow is left from the 5th block on, but not on the hard climb
+    private readonly BlowSigns _signs = new();
 
     private Rank _rank;
     private int _vain, _told = -Again;
@@ -103,6 +109,7 @@ internal sealed class Captain : Part
     {
         _bodies.Clear();
         _vain = 0;
+        _signs.Clear();
         _rank = null;
         _floor = null;
     }
@@ -183,6 +190,7 @@ internal sealed class Captain : Part
         {
             return;
         }
+        _signs.Draw(floor);
         foreach (var body in _bodies)
         {
             body.Age++;
@@ -227,9 +235,11 @@ internal sealed class Captain : Part
             body.Foe.AiState = _rank.Resting;
             body.Foe.Timer = 24;
         }
-        if (floor.LinkAt.Y > 212 || body.Foe.RecoilTimer > 0)
+        // (of two the second looks on at first, but not on the hard climb: until his colleague is beaten, or he is struck, or for so long)
+        bool looksOn = !Modes.IsHard && _bodies[0] != body && _bodies[0].Doing != Doing.Gone && !(_bodies[0].Doing == Doing.Fights && _bodies[0].Age > LooksOn);
+        if (floor.LinkAt.Y > 212 && !looksOn || body.Foe.RecoilTimer > 0)
         {
-            foreach (var other in _bodies)
+            foreach (var other in _bodies.Where(b => b == body || Modes.IsHard && b.Doing == Doing.Waits))
             {
                 Now(other, Doing.Fights);
             }
@@ -312,6 +322,9 @@ internal sealed class Captain : Part
         return true;
     }
 
+    /// A blow of his bombs on Link, softened like his own.
+    public static int Softened(Floor floor, int full) => floor.Number < 40 || Modes.IsHard ? full : Math.Max(1, (int)MathF.Round(full * (RankOf(floor)?.Count > 1 ? SofterOfTwo : Softer)));
+
     /// The bombs a captain throws are no foes: nothing to be had for them.
     public static bool IsHisBomb(Sprite foe, Floor floor) => floor.Kind == FloorKind.Captain && foe.GameType == SpriteId.BombSoldier;
 
@@ -338,7 +351,8 @@ internal sealed class Captain : Part
         {
             return;
         }
-        int speed = _floor.Record.Wounds * 2 >= _rank.Blows ? 17 : 12;
+        // (two of them are not in such a hurry, but on the hard climb)
+        int speed = _rank.Count > 1 && !Modes.IsHard ? 9 : _floor.Record.Wounds * 2 >= _rank.Blows ? 17 : 12;
         var (x, y) = Straight(foe.VelocityX, foe.VelocityY);
         foe.VelocityX = (int)MathF.Round(x * speed);
         foe.VelocityY = (int)MathF.Round(y * speed);
@@ -480,7 +494,8 @@ internal sealed class Captain : Part
         {
             // the ball around him turns every blade
             blow.Cancel = true;
-            Game.Sound.PlayEffect(SoundEffect.Clank);
+            _signs.Nothing(foe.X + 8 - _floor.ToWorldX(0), foe.Y - _floor.ToWorldY(0));
+            InVain("While the ball spins round them, no blade gets through. Hit once, step back, wait.");
             return;
         }
         int whole = Blows.Whole(blow);
@@ -497,16 +512,14 @@ internal sealed class Captain : Part
             bool edge = NearTheEdge(_floor, foe, 44);
             Game.Sound.PlayEffect(SoundEffect.Clank);
             Tower.Part<Numbers>().Show(edge ? "NO NO NO" : "HA!", edge ? Numbers.White : Numbers.Gold, foe.X + 8, foe.Y - 16);
-            if (++_vain >= Patience && Math.Abs(Tower.Frame - _told) >= Again)
-            {
-                (_vain, _told) = (0, Tower.Frame);
-                Tower.Announce("Push him over the edge. Then one blow for each hand.");
-            }
+            InVain("Blows only push this one. Push him over the edge, then strike twice: once for each hand.");
         }
         if (_rank.OnlyTheEdge || whole == 0)
         {
             return;
         }
+        _signs.Counted(foe.X + 8 - _floor.ToWorldX(0), foe.Y - _floor.ToWorldY(0), true);   // (the game lets him cry out)
+        _vain = 0;
         var record = _floor.Record;
         int before = record.Wounds;
         record.Wounds = Math.Min(_rank.Blows, before + whole);
@@ -521,13 +534,23 @@ internal sealed class Captain : Part
         }
     }
 
+    // enough blows for nothing: the tower's voice says how it goes
+    private void InVain(string how)
+    {
+        if (++_vain >= s_patience[BossTips.HelpOn(_floor)] && Math.Abs(Tower.Frame - _told) >= Again)
+        {
+            (_vain, _told) = (0, Tower.Frame);
+            Tower.Announce(how);
+        }
+    }
+
     public override void Hurt(DamageArgs blow)
     {
         if (Is(blow.Attacker) && _rank != null)
         {
             // his ball is the heavy blow, his elbow the normal one
             bool heavy = blow.Attacker.GameType != SpriteId.BallAndChainTrooper || blow.Attacker.AiState >= 2;
-            blow.Amount = Blows.AgainstLink(_floor.Number, heavy);
+            blow.Amount = Softened(_floor, Blows.AgainstLink(_floor.Number, heavy));
         }
     }
 
@@ -558,6 +581,16 @@ internal sealed class Captain : Part
     {
         if (_bodies.Exists(b => b.Doing != Doing.Gone))
         {
+            // (his heart may lie there, and half of the bar is left: that is no fault of the door)
+            const string line = "One down. The colleague is still on duty. The door waits for both.";
+            if (Options.Announcements)
+            {
+                Tower.Announce(line);
+            }
+            else
+            {
+                Tower.Part<OddOnes>().SayAt(line, Game.Link.X + 8, Game.Link.Y - 12, 200);
+            }
             return;
         }
         Tower.Say($"floor {floor.Number}: {_rank.Name} is beaten");

@@ -267,7 +267,6 @@ internal abstract partial class OwnFight : BossFight
         var (fx, fy, wide, high) = Flesh;
         if (open)
         {
-            bool waits = Body.PendingDamage > 0;
             Body.CheckHitByLink();
             if (Body == null || Dying)
             {
@@ -277,10 +276,10 @@ internal abstract partial class OwnFight : BossFight
             {
                 // (the game counts it a few frames later: it has met him in time)
                 _late = 9;
-                _heard = waits ? _heard : 12;
+                _heard = 12;
             }
         }
-        else if (_clink == 0 && Hurt == 0 && Body.PendingDamage == 0)
+        else if (_clink == 0 && Hurt == 0 && Body.PendingDamage == 0 && CanBeMet)
         {
             if (FightTools.IsCut(floor, X + fx + wide / 2f, Y - Z + fy + high * .7f, 24 + wide / 2, 10 + wide / 2))
             {

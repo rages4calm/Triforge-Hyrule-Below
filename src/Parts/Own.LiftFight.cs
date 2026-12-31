@@ -32,7 +32,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
     private readonly List<Lane> _lanes = new();
     private readonly List<Bag> _bags = new();
     private Does _does, _then;                        // _then: what it does at the end of a journey
-    private int _lasts, _step, _said, _missed, _hunts, _rides, _dry;
+    private int _lasts, _step, _said, _missed, _hunts, _rides;
     private int _called;                              // -1 left, 1 right: that button was pressed; 0: none
     private int _off;                                 // so long the buttons are dead
     private bool _up, _knows;                         // which way it goes; Link has used a button already
@@ -65,7 +65,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         _lanes.Clear();
         _bags.Clear();
         (X, Y, Z) = (HomeX, HomeY, 0);
-        (_does, _then, _lasts, _step, _said, _missed, _hunts, _rides, _dry) = (Does.Waits, Does.Sulks, 40, 0, 0, 0, 0, 0, 0);
+        (_does, _then, _lasts, _step, _said, _missed, _hunts, _rides, _refused) = (Does.Waits, Does.Sulks, 40, 0, 0, 0, 0, 0, 0);
         (_called, _off, _up, _knows, _sunk, _calm, _knock, _weightZ, _fall, _iron) = (0, 0, true, false, 0, 0, 0, 0, 0, false);
         (_toX, _toY, _fromX, _fromY, _worked, _way) = (X, Y, X, Y, 0, 0);
     }
@@ -98,10 +98,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         MoveBags(floor);
         MoveWeight(floor);
         Buttons(floor);
-        if (!away)
-        {
-            Hint();
-        }
+        DeadButtons(floor);
         switch (_does)
         {
             case Does.Waits or Does.Sulks when Age >= _lasts && !away || _called != 0 && Age > 12:
@@ -276,11 +273,12 @@ internal sealed partial class LiftFight : OwnFight, ITaught
             {
                 _missed++;
                 _off = 150;
-                Game.Sound.PlayEffect(SoundEffect.Error);
+                InVain(floor, x, y - 14);
                 Says(_up ? "That is DOWN. I go UP." : "That is UP. I go DOWN.", Tall, 110);
                 return;
             }
             _called = side;
+            WasRight(floor, x, y - 14);
             Game.Sound.PlayEffect(SoundEffect.Switch);
             LiftSign.Ring();
             return;
@@ -322,7 +320,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         LiftSign.Ring();
         if (_then == Does.Opens)
         {
-            Open(210);
+            Open(Fair(210, 260));
             return;
         }
         Do(_then, _then == Does.Asks ? 360 : 40);
@@ -351,7 +349,6 @@ internal sealed partial class LiftFight : OwnFight, ITaught
 
     protected override void Struck(Floor floor)
     {
-        _dry = 0;
         for (int k = 0; k < 8; k++)
         {
             Motes.Add(X, Y + 2, 38, 2.4f * (Dice.NextSingle() - .5f), Dice.NextSingle() * .8f, 1.2f + Dice.NextSingle(), 46, 4, Spark, Brass, true);
@@ -393,7 +390,6 @@ internal sealed partial class LiftFight : OwnFight, ITaught
 
     protected override void Clinked(Floor floor)
     {
-        Game.Sound.PlayEffect(SoundEffect.Tink);
         if (_does == Does.Asks)
         {
             Refuse();
@@ -404,20 +400,6 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         }
     }
 
-    // so many seconds without a blow: its other voice, the polite one, says a word
-    private void Hint()
-    {
-        if (++_dry % 2400 != 0)
-        {
-            return;
-        }
-        Tower.Now.Announce(Phase switch
-        {
-            1 => "To call the lift, please press the button. Mind its arrow.",
-            2 => "This lift has a counterweight. When one goes up, the other comes down.",
-            _ => "Please step inside. Swords only after the doors have closed.",
-        });
-    }
 
     // ---- "mind the doors"
 
@@ -625,7 +607,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
             _lanes.Add(new Lane { Y = Math.Clamp(feet.Y - 2, 240, 446), Meet = Math.Clamp(feet.X, 150, 362) });
             Game.Sound.PlayEffect(SoundEffect.Rattle);
         }
-        if (++_calm > 110)
+        if (++_calm > Fair(110, 160))
         {
             Z = Math.Min(High, Z + .2f);
         }
@@ -635,6 +617,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         }
         (_knock, _calm) = (18, 0);
         Z -= High / 3f + .5f;
+        WasRight(floor, WeightX, WeightY - 24);
         Game.Sound.PlayEffect(SoundEffect.Clank);
         for (int k = 0; k < 8; k++)
         {
@@ -665,7 +648,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
             float turn = k * MathF.Tau / 14;
             Motes.Add(X + 36 * MathF.Cos(turn), Y - 2 + 10 * MathF.Sin(turn), 2, 1.5f * MathF.Cos(turn), .8f * MathF.Sin(turn), .5f, 30, 6, Dust, DustDark);
         }
-        Open(270);
+        Open(Fair(270, 320));
     }
 
     private static (float X, float Y) Ring(float way) => (HomeX + WideX * MathF.Cos(way), MiddleY + WideY * MathF.Sin(way));

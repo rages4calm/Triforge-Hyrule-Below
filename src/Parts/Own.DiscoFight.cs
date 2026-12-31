@@ -13,7 +13,7 @@ namespace HyruleBelow;
 internal sealed partial class DiscoFight : OwnFight
 {
     private const int Beat = 32;                       // frames: 112 beats a minute
-    private const int OpenFor = 176;                   // so long he poses, totters, hides
+    private static int OpenFor => Fair(176, 220);                   // so long he poses, totters, hides
     private const int Left0 = 96, Top0 = 208, Rim = 32, Columns = 10, Rows = 8;
     private const float MiddleX = 256, MiddleY = 336;  // where the beams start
     private const float StageX = 256, StageY = 286;    // where he shows his steps
@@ -114,7 +114,6 @@ internal sealed partial class DiscoFight : OwnFight
         if (!away)
         {
             _since++;
-            Hint();
             if (!_greeted)
             {
                 _greeted = true;
@@ -290,19 +289,6 @@ internal sealed partial class DiscoFight : OwnFight
         }
     }
 
-    private void Hint()
-    {
-        if (_since != 2400 && _since != 4800)
-        {
-            return;
-        }
-        Tower.Now.Announce(_phase switch
-        {
-            1 => "The mirror ball shows the colour. His mouth is only guessing.",
-            2 => "He slides until the floor ends. Let him.",
-            _ => "Stand on the footprints. Then do his steps, one square each.",
-        });
-    }
 
     // ---- 1: the colours
 

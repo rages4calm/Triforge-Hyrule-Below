@@ -248,6 +248,7 @@ internal sealed partial class BossRush : Part
         })))
         {
             climb.Losses++;
+            BossTips.LostOn(floor);
             Game.Sound.PlayEffect(SoundEffect.LinkDies);
             Tower.Say($"RUSH floor {floor.Number}: out of hearts at {Clock(Total(climb))}, {floor.Record.Wounds} blows were done");
         }

@@ -296,7 +296,7 @@ internal sealed partial class LastFight
         {
             Lost();
         }
-        else if (_m > _tired)
+        else if (_m > (Modes.IsHard ? _tired : _tired * 13 / 10))
         {
             _next = 46 + _dice.Next(50) - 5 * (Wounds - Alone);
             Feel(Mood.Circles);
@@ -331,7 +331,7 @@ internal sealed partial class LastFight
     // sword on sword: he springs back, and will answer soon
     private void Parry()
     {
-        Clank();
+        Clank(true);
         if (_mood != Mood.Circles)
         {
             return;

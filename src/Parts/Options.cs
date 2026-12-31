@@ -33,6 +33,7 @@ internal static class Options
         Announcements = context.Settings.Get("announcements", true);
         Songs = context.Settings.Get("songs", true);
         Rival = context.Settings.Get("rival", true);
+        Tips = (Tips)Math.Clamp(context.Settings.Get("bossTips", 0), 0, 2);
         Simple = context.Settings.Get("simple", false);
         MusicClimbs = context.Settings.Get("musicClimbs", true);
         MusicFalls = context.Settings.Get("musicFalls", true);
@@ -48,6 +49,7 @@ internal static class Options
             .Toggle("Announcements", () => Announcements, on => context.Settings.Set("announcements", Announcements = on), "The tower's polite voice. It means well.")
             .Toggle("Boss songs", () => Songs, on => context.Settings.Set("songs", Songs = on), "Some bosses bring their own music. Off: the game's, or your music pack's.")
             .Toggle("Rival", () => Rival, on => context.Settings.Set("rival", Rival = on), "Somebody races you to the top. Counts for climbs you begin from now on.")
+            .Choice("Boss tips", [(Tips.AfterLoss, "After a loss"), (Tips.Always, "Always"), (Tips.Never, "Never")], () => Tips, how => context.Settings.Set("bossTips", (int)(Tips = how)), "How a boss is beaten. In the fight it counts at once, the pages count for climbs you begin from now on.")
             .Submenu("Tower soundtrack", SoundtrackPage.Menu, "Which music plays where. The game's, the tower's, or files of your own.")
             .Toggle("Music follows the climb", () => MusicClimbs, on => context.Settings.Set("musicClimbs", MusicClimbs = on), "The higher you are, the thinner the air. The music notices.")
             .Toggle("Music falls with you", () => MusicFalls, on => context.Settings.Set("musicFalls", MusicFalls = on), "While you fall it plays backwards. It gets over it.")

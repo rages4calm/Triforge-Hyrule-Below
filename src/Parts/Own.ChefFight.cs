@@ -37,7 +37,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
     private Does _does;
     private Food _food;                               // what he holds up
     private Food[] _menu = [];                        // what he throws from here
-    private int _lasts, _step, _said, _dry, _dish, _spot, _boils, _patience;
+    private int _lasts, _step, _said, _dish, _spot, _boils, _patience;
     private bool _foul, _flip, _spared, _saidSalt, _boilsAgain;
     private float _toX, _toY, _slideX, _slideY, _lastX, _lastY;
     private int _slides;
@@ -67,7 +67,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
         Leave();
         (X, Y, Z) = (256, 262, 0);
         (_boilsAgain, _twice) = (false, false);
-        (_does, _lasts, _step, _said, _dry, _dish, _spot, _boils, _patience) = (Does.Waits, 40, 0, 0, 0, 0, 0, 0, 0);
+        (_does, _lasts, _step, _said, _dish, _spot, _boils, _patience) = (Does.Waits, 40, 0, 0, 0, 0, 0, 0);
         (_foul, _flip, _spared, _saidSalt, _slides, _slideX, _slideY) = (Phase > 1, false, false, false, 0, 0, 0);
         (_lastX, _lastY) = FightTools.Feet(floor);
         Array.Clear(_mills);
@@ -109,7 +109,6 @@ internal sealed partial class ChefFight : OwnFight, ITaught
         _slicks.RemoveAll(s => ++s.Age > 1000);
         if (!away)
         {
-            Hint();
         }
         switch (_does)
         {
@@ -159,7 +158,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
                 Says("A chef tastes EVERYTHING.", Tall, 80);
                 break;
             case Does.Tastes when Age >= _lasts:
-                Do(Does.Ill, 230);
+                Do(Does.Ill, Fair(230, 280));
                 Game.Sound.PlayEffect(SoundEffect.Error);
                 Mutters("Hints of... foot.", "It is... still ticking.", "Who... wore this?");
                 break;
@@ -216,7 +215,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
             case Does.Runs:
                 if (Walks(_domeX, _domeY - 16, 2.4f) || Age > 200)
                 {
-                    Do(Does.Lifts, 190);
+                    Do(Does.Lifts, Fair(190, 240));
                     Says("VOILA!", Tall, 34);
                     Game.Sound.PlayEffect(SoundEffect.ItemGet);
                 }
@@ -539,7 +538,6 @@ internal sealed partial class ChefFight : OwnFight, ITaught
 
     protected override void Struck(Floor floor)
     {
-        _dry = 0;
         for (int k = 0; k < 8; k++)
         {
             Motes.Add(X, Y, 34, 2.6f * (Dice.NextSingle() - .5f), Dice.NextSingle() * .8f, 1.2f + Dice.NextSingle(), 46, 4, White, Copper, true);
@@ -589,27 +587,13 @@ internal sealed partial class ChefFight : OwnFight, ITaught
 
     protected override void Clinked(Floor floor)
     {
-        Game.Sound.PlayEffect(SoundEffect.Tink);
         if (Dice.Next(4) == 0 && _does is Does.Stands or Does.Stalks or Does.Listens)
         {
             Mutters(Phase == 2 ? ["This lid has seen worse.", "Clang, clang. Dinner!"] : ["Hands off the chef.", "I have burns older than you.", "Is that a BUTTER knife?"]);
         }
     }
 
-    // so many seconds without a blow: the polite voice of the tower says a word
-    private void Hint()
-    {
-        if (++_dry % 2400 != 0)
-        {
-            return;
-        }
-        Tower.Now.Announce(Phase switch
-        {
-            1 => "The chef tastes everything that lands in his pot. Everything.",
-            2 => "Please mind the pepper mills. The chef is allergic.",
-            _ => "Fresh food knocks from under the dome. So we are told.",
-        });
-    }
+
 
     // ---- the floor under his feet
 
@@ -763,6 +747,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
             {
                 cloud.Age = 1000;
                 Do(Does.Itches, 64);
+                WasRight(floor, X, Y - 40);
                 Says("Is that... PEPPER?", Tall, 24);
                 Crumbs(X, Y - 30, Dust, 14);
             }
@@ -778,7 +763,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
         {
             Motes.Add(X, Y + 2, 44, (_flip ? -1 : 1) * (1 + 2 * Dice.NextSingle()), 1.6f * (Dice.NextSingle() - .5f), .4f * Dice.NextSingle(), 40, 6, White, Dust, true);
         }
-        Do(Does.Sneezes, 200);
+        Do(Does.Sneezes, Fair(200, 250));
     }
 
     // ---- "you are served"
@@ -863,6 +848,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
             _rings = 26;
             Game.Sound.PlayEffect(SoundEffect.Clank);
             LiftSign.Ring();
+            WasRight(FloorNow, _domeX, _domeY - 24);
             Says("It KNOCKS! It is FRESH!", Tall, 70);
             Do(Does.Runs, 0);
             return;

@@ -1,0 +1,71 @@
+namespace HyruleBelow;
+
+/// What the accident report (the one thing to know) and the safety card (every step) say, for each floor with a boss.
+internal sealed partial class BossTips
+{
+    private sealed record Text(string Name, string Tip, params string[] Steps);
+
+    private const string Edge = "Quicker: push him over the edge and strike while he hangs there. Too slow, and he climbs back, but weaker.";
+
+    private static readonly Dictionary<int, Text> s_texts = new()
+    {
+        [5] = new("Iron Ball", "Cause: a spinning ball. Swords bounce off it. Hit once, step back, wait, repeat.",
+            "While the ball spins round him, swords bounce off. It spins after every hit. So: hit once, step back, wait, repeat.", Edge),
+        [10] = new("The Front Desk", "Cause: a closed shutter. Bring the desk your number, then the shutter goes up. Then strike.",
+            "1. Look at the number on the board. Pick up the ticket with that number. The shutter goes up: strike!",
+            "2. When it jumps at you, step aside. The bell lands with it: strike the bell. The shutter goes up: strike!",
+            "3. The tickets lie on the floor. Go to the one the board shows. The shutter goes up: strike!"),
+        [15] = new("Captain of the Archers", "Cause: arrows. Come at him from the side, not down the line he shoots along.",
+            "He shoots straight ahead. Come from the side, strike, step aside again.", Edge),
+        [20] = new("Exact Change", "Cause: striking a shut machine. Stand on a lit button in the floor. It sells something, gets stuck, and opens.",
+            "1. Stand on a lit button in the floor. The machine gets stuck: strike the side that is stuck. It opens: strike!",
+            "2. It leans now. When it leans AWAY from you, strike it, again and again. It falls over: strike!",
+            "3. The sandwich E5 follows you. Stand so that the machine is between you and E5. It hits the machine: strike!"),
+        [25] = new("Strong Hinox", "Cause: bombs. Do not stand still in front of him. Strike him from the side, then move.",
+            "He throws bombs at where you are. Keep moving, strike, move on.", Edge),
+        [30] = new("The Cleaning Staff", "Cause: cast iron. Stand so that the bucket is between you and the nozzle. It chokes on it. Then strike.",
+            "1. Stand so that the bucket is between you and the nozzle. It sucks the bucket in and chokes: strike!",
+            "2. It shoots squares of the floor. Strike one with the sword: it flies back. It chokes: strike!",
+            "3. Lure it far to the left until its cord is tight. Then cut the cord. It is off: strike!"),
+        [35] = new("The Lantern Poes", "There are TWO. The door waits for both. They float, so just strike them: the edge does nothing.",
+            "There are TWO. Beat the first, then the second. Only then the door opens.", "They float: the edge does nothing. Strike one, step back, and keep both in sight."),
+        [40] = new("The Reviewer", "Cause: striking the press. Stand in the gold when something lands, not in the red. Three stars, and he claps. Then strike.",
+            "1. Stand in the gold, not in the red, when something lands. That is a star. At three stars he claps: strike!",
+            "2. Do what he shouts: left, right, stand still. Each time is a star. At three he claps: strike!",
+            "3. Stand in the gap of his review when it rolls over you. Then strike off all five of his stars. He weeps: strike!"),
+        [45] = new("The Hinox of the Edge", "Blows do not hurt him. They only push. Push him over the edge, then strike him twice.",
+            "Blows do not hurt him. They PUSH. Strike him towards the nearest edge, again and again.", "He hangs there by two hands. Strike twice, once for each hand. Be quick: he climbs back."),
+        [50] = new("Mother Cluck", "Cause: poultry. Strike her egg with the sword, towards HER. She falls over. Then strike.",
+            "1. She fires an egg. Strike it with the sword, towards HER. She falls over: strike!",
+            "2. She pecks three times. Step out of the ring each time. After the third her beak is stuck: strike!",
+            "3. She hides behind a lamp, a plant or a parasol. Cut that away. She is caught: strike!"),
+        [55] = new("The Two Knights", "There are TWO. The door waits for both. Lure them to the edge: whoever falls is gone in one more blow.",
+            "There are TWO. Beat the first, then the second. Only then the door opens.", Edge),
+        [60] = new("The Lift", "Cause: shut doors. A lift is called with a button. Strike the button with the lit arrow. It comes and opens. Then strike.",
+            "1. Left button: up. Right button: down. Strike the one that matches the lit arrow. Dark button? Let it attack first. It opens: strike!",
+            "2. It hangs in the air. Strike the iron WEIGHT on the other side three times. The lift crashes: strike!",
+            "3. It asks you in. Put the sword away and walk inside. When the doors have closed: strike!"),
+        [65] = new("The Thief", "Cause: standing in his line of fire. Come at him from the side, strike, step aside.",
+            "He shoots straight ahead. Come from the side, strike, step aside again.", Edge),
+        [70] = new("Saturday Knight", "Cause: dancing. Look at the ball, not at his mouth. Stand on the colour the ball shows. He poses. Then strike.",
+            "1. Stand on the colour the BALL shows. His mouth lies. When the music stops he poses: strike!",
+            "2. He slides at you along a line. Step off it. At the edge he wobbles: strike!",
+            "3. Watch his arrows. Stand on the footprints, then do the same steps, one square each. His trousers rip: strike!"),
+        [75] = new("The Ice Guard", "Cause: ice. He slides straight at you. Step aside, then strike him from behind.",
+            "He slides straight at you. Step aside, strike, step aside again.", Edge),
+        [80] = new("The Head Chef", "Cause: lunch. Stand so that the pot is between you and the chef. A boot lands in the soup, he tastes it and is ill. Then strike.",
+            "1. Stand so that the POT is between you and the chef. A boot, a sock or a clock lands in it. He tastes it and is ill: strike!",
+            "2. Strike a pepper mill while you FACE the chef. The cloud makes him sneeze: strike!",
+            "3. A dome drops on you, twice. Step away both times. Then strike the EMPTY dome. He lifts it: strike him!"),
+        [85] = new("Two You Know", "There are TWO, and the door waits for both. While a ball spins, swords bounce off. Hit once, step back, wait.",
+            "There are TWO. Beat the first, then the second. Only then the door opens.", "While the ball spins, swords bounce off. It spins after every hit. So: hit once, step back, wait.", Edge),
+        [90] = new("Count Taxula", "Cause: paper. When there are four of him, only one is real: the one WITHOUT a shadow. Strike that one.",
+            "1. Four of him stand there. The paper ones have a shadow. Strike the one WITHOUT a shadow!",
+            "2. He sends four papers with sums. Strike the one with the WRONG sum: it flies back at him. Then strike him!",
+            "3. He takes your money and jumps. Stay out of the red ring. After the LAST landing he is out of breath: strike! You get the money back."),
+        [100] = new("Somebody on the roof", "He does what you did a moment ago. Keep moving, let him come to you, then strike.",
+            "1. He does what you did a moment ago. Keep moving, let him come to you, and strike.",
+            "2. Now he is your mirror. No weapon hurts him. Walk so that HE steps into a hole, and you do not.",
+            "3. Now he fights alone. Dodge first. Strike while he is out of breath."),
+    };
+}

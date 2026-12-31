@@ -15,7 +15,7 @@ internal sealed partial class AuditFight : OwnFight
 {
     private const int Second = 12, Third = 6;          // so many blows are left when the second and the third part begin
     private const int Opens = 34;                      // frames until the bats have become men
-    private const int Stays = 210;                     // and so long the four stand there
+    private static int Stays => Fair(210, 260);                     // and so long the four stand there
     private const string Held = "audit.held";          // Climb.Notes: the rupees he has now
 
     private enum Does { Waits, Reads, Watches, Goes, Stands, Whips, Sends, Woe, Takes, Rises, Hangs, Falls, Lands, Pants, Aims, Darts, Comes }
@@ -29,7 +29,7 @@ internal sealed partial class AuditFight : OwnFight
     private readonly List<Coin> _coins = new();
     private readonly Queue<int> _order = new();        // the numbers still to be read
     private Does _does;
-    private int _lasts, _part, _calm, _hinted, _guards, _sent, _wrongAt, _missed, _drops, _dropsDone, _meal, _share, _filed, _numbers, _girth;
+    private int _lasts, _part, _guards, _sent, _wrongAt, _missed, _drops, _dropsDone, _meal, _share, _filed, _numbers, _girth;
     private bool _flip, _whipNext;
     private float _dx, _dy, _fromX, _fromY, _toX, _toY;
     private Floor _home;
@@ -107,7 +107,7 @@ internal sealed partial class AuditFight : OwnFight
         Refund();   // (saved in the middle of the last part)
         _home = floor;
         _part = Left > Second ? 1 : Left > Third ? 2 : 3;
-        (_calm, _hinted, _guards, _sent, _missed, _drops, _dropsDone, _meal, _share, _filed, _numbers) = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        (_guards, _sent, _missed, _drops, _dropsDone, _meal, _share, _filed, _numbers) = (0, 0, 0, 0, 0, 0, 0, 0, 0);
         (X, Y, _flip, _whipNext) = (256, 306, false, false);
         Do(Does.Waits, 60);
     }
@@ -116,13 +116,11 @@ internal sealed partial class AuditFight : OwnFight
 
     protected override void Act(Floor floor, (int X, int Y) feet)
     {
-        _calm++;
         _guards = Math.Max(0, _guards - 1);
         _filed = Math.Max(0, _filed - 1);
         Items(floor, feet);
         Forms(floor, feet);
         Coins(floor, feet);
-        Hint();
         if (_does is Does.Waits or Does.Reads or Does.Sends)
         {
             _flip = feet.X < X;
@@ -247,25 +245,9 @@ internal sealed partial class AuditFight : OwnFight
         Read();
     }
 
-    // after a long time without a wound somebody says a word; in each part once
-    private void Hint()
-    {
-        if (_calm < 2400 || _hinted >= _part)
-        {
-            return;
-        }
-        _hinted = _part;
-        Tower.Now.Announce(_part switch
-        {
-            1 => "Paper casts a shadow. Vampires do not.",
-            2 => "He can stand anything but an error. Check his sums.",
-            _ => "His wings did not grow with him. Wait until he lands.",
-        });
-    }
 
     protected override void Struck(Floor floor)
     {
-        _calm = 0;
         Scraps(X, Y - 20, 6);
         if (_does == Does.Stands)
         {
@@ -296,7 +278,6 @@ internal sealed partial class AuditFight : OwnFight
         {
             return;
         }
-        Game.Sound.PlayEffect(SoundEffect.Clank);
         _guards = 26;
         if (Dice.Next(3) == 0)
         {
@@ -490,7 +471,7 @@ internal sealed partial class AuditFight : OwnFight
         }
         Game.Sound.PlayEffect(SoundEffect.Shatter);
         Scraps(X, Y - 30, 14);
-        (_calm, _missed, _filed, _guards) = (0, 0, 0, 0);
+        (_missed, _filed, _guards) = (0, 0, 0);
         _forms.Clear();
         if (Boss.Wound(Body, 1, "an error"))
         {
@@ -498,9 +479,9 @@ internal sealed partial class AuditFight : OwnFight
         }
         Left = All - floor.Record.Wounds;
         (Hits, Hurt) = (0, 24);
-        Do(Does.Woe, 130);
+        Do(Does.Woe, Fair(130, 170));
         Says($"{form.Says}?! {(form.Says == 1 ? "ONE" : new[] { "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE" }[Math.Clamp(form.Says, 2, 9) - 2])}?! In MY books?!", 84, 110);
-        Game.Sound.PlayEffect(SoundEffect.BossHit);
+        Counted(floor);
         return true;
     }
 
@@ -626,7 +607,7 @@ internal sealed partial class AuditFight : OwnFight
     private void Pant()
     {
         Hits = 0;
-        Do(Does.Pants, Size == 0 ? 84 : 112);
+        Do(Does.Pants, Size == 0 ? Fair(84, 110) : Fair(112, 145));
         Game.Sound.PlayEffect(SoundEffect.Thud);
     }
 

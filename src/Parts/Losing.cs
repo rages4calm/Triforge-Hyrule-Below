@@ -61,6 +61,7 @@ internal sealed class Losing : Part
             return;
         }
         climb.Losses++;
+        BossTips.LostOn(floor);
         Game.Sound.PlayEffect(SoundEffect.LinkDies);
         Tower.Say($"floor {floor.Number}: out of hearts, down to {garden} ({mode})");
         if (mode == Mode.Walk)

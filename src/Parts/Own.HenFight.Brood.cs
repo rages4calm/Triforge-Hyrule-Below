@@ -171,7 +171,7 @@ internal sealed partial class HenFight
         }
         if (egg.Does is EggDoes.Rolls or EggDoes.Rests or EggDoes.Cracks)
         {
-            if (egg.Age > 8 && FightTools.IsCut(floor, egg.X, egg.Y - 4, 34, 17))
+            if (egg.Age > 8 && FightTools.IsCut(floor, egg.X, egg.Y - 4, Fair(34, 40), Fair(17, 22)))
             {
                 Bat(egg, feet);
                 return;
@@ -278,7 +278,12 @@ internal sealed partial class HenFight
         if (Left > Standing + Bare && (dx * wx + dy * wy) / far > .35f)
         {
             Turn(egg, EggDoes.Returns);
+            WasRight(_floorNow, egg.X, egg.Y - 8);
             return;
+        }
+        if (Left > Standing + Bare)
+        {
+            InVain(_floorNow, egg.X, egg.Y - 8);
         }
         Turn(egg, EggDoes.Lost);
         (egg.Dx, egg.Dy, egg.Dz, egg.Z) = (wx * 3, wy * 3, 2.2f, 4);

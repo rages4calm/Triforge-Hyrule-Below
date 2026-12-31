@@ -152,4 +152,9 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_GERALDART=1` | all pictures of Gerald and his things. `HB_PROVE` also counts his places and the complaints', and whether he is in the way |
 | `HB_RIVAL=Stairs`, `HB_RIVALSET=wins:2,kind:1`, `HB_RIVALGO=frame:x:y`, `HB_RIVALA=from:every:times` | Hortensia: this meeting on the first floor (Hello, Flag, Stairs, Falls, Owes, Stuck, Podium, Last; 0: nobody races), notes of theirs, Link beside them, A again and again. `HB_RIVALROBOT=1` with `HB_ROBOT=1`: he talks to them in every garden and is helped up where the walker is stuck; more in `RivalTest.cs` |
 | `HB_REPLAY=from:frames` | records these frames as the bug report does, plays them and compares every frame |
+| `HB_TALLY=1`, `HB_MOST=frames`, `HB_THROUGH=1` | one fight with a boss, counted: won or lost, how long, what took his hearts |
+| `HB_FAST=1..4` | blows that are too strong, too many or from another mod, at the part changes |
+| `HB_EAR=1..3`, `HB_LOOK=from:to` | what is heard at each swing; what the boss does |
+| `HB_BLIND=seed`, `HB_SIGNS=1` | a player who has read nothing; with signs he follows the picture show |
+| `HB_LOST=floor:times`, `HB_CARD=1` | he has lost there so often already; how high each page of the boss tips is |
 | `HB_DUMP=folder` | the whole memory of 660 frames after every 1800th, to compare a recording with its replay in the real program |
