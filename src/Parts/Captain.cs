@@ -227,6 +227,11 @@ internal sealed class Captain : Part
         {
             return;
         }
+        if (!floor.Stand((int)body.HomeX, (int)body.HomeY))
+        {
+            // (a square of the stars that is a hole now)
+            (body.HomeX, body.HomeY) = floor.NearestStand((int)body.HomeX, (int)body.HomeY);
+        }
         body.Foe.X = floor.ToWorldX((int)body.HomeX);
         body.Foe.Y = floor.ToWorldY((int)body.HomeY);
         body.Foe.Stop();
@@ -282,7 +287,7 @@ internal sealed class Captain : Part
         {
             body.PushFor--;
             int dx = Whole(body.PushX, body.PushFor), dy = Whole(body.PushY, body.PushFor);
-            if (!_rank.OnlyTheEdge)
+            if (_rank.NoEdge)
             {
                 foe.Push(dx, dy, true);
             }
@@ -302,7 +307,7 @@ internal sealed class Captain : Part
         }
     }
 
-    /// The one whom only the edge beats is moved, by a blow or by the wind. (The engine takes a hole for a wall to whoever does
+    /// A captain is moved, by a blow or by the wind. (The engine takes a hole for a wall to whoever does
     /// not fall in: so for these pixels he does, and what comes then is ours again.) true: over the edge he goes.
     public bool Shove(Floor floor, Sprite foe, int dx, int dy)
     {
@@ -366,6 +371,10 @@ internal sealed class Captain : Part
         _vain = 0;   // (he has found out)
         int x = foe.X - floor.ToWorldX(0), y = foe.Y - floor.ToWorldY(0);
         body.Picture = foe.Picture(24);
+        if ((body.RimX, body.RimY) == (0, 0))
+        {
+            (body.RimX, body.RimY) = floor.NearestStand(x, y);
+        }
         // away from the last place that carried him, straight out
         int dx = x - body.RimX, dy = y - body.RimY;
         (body.OutX, body.OutY) = Math.Abs(dx) >= Math.Abs(dy) ? (Math.Sign(dx), 0) : (0, Math.Sign(dy));
@@ -540,7 +549,7 @@ internal sealed class Captain : Part
         if (++_vain >= s_patience[BossTips.HelpOn(_floor)] && Math.Abs(Tower.Frame - _told) >= Again)
         {
             (_vain, _told) = (0, Tower.Frame);
-            Tower.Announce(how);
+            Tower.Hint(how);
         }
     }
 
@@ -583,14 +592,7 @@ internal sealed class Captain : Part
         {
             // (his heart may lie there, and half of the bar is left: that is no fault of the door)
             const string line = "One down. The colleague is still on duty. The door waits for both.";
-            if (Options.Announcements)
-            {
-                Tower.Announce(line);
-            }
-            else
-            {
-                Tower.Part<OddOnes>().SayAt(line, Game.Link.X + 8, Game.Link.Y - 12, 200);
-            }
+            Tower.Hint(line);
             return;
         }
         Tower.Say($"floor {floor.Number}: {_rank.Name} is beaten");

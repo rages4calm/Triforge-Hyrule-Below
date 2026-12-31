@@ -122,6 +122,19 @@ internal sealed class Tower
         }
     }
 
+    /// A line he needs to get on: whoever switched the polite voice off reads it over Link.
+    public void Hint(string text)
+    {
+        if (Options.Announcements)
+        {
+            Announce(text);
+        }
+        else
+        {
+            Part<OddOnes>()?.SayAt(text, Game.Link.X + 8, Game.Link.Y - 12, 200);
+        }
+    }
+
     /// The plan of a floor, without the floor itself.
     internal Storey StoreyOf(int number) => number == 0 ? Yard.Make() : Plans[number];
 

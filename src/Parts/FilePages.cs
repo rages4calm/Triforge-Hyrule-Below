@@ -170,7 +170,9 @@ internal sealed class NewFilePage(string name, int next, string reason, bool tel
                 _telling = false;
                 return;
             }
-            Answer(false);
+            // (B answers nothing: it goes to the other choice, so nobody loses his tower by a slip)
+            _tower = !_tower;
+            Game.Sound.PlayEffect((SoundEffect)0x220);
         }
         else if (!_telling && (input.IsPressed(Buttons.Up) && !_tower || input.IsPressed(Buttons.Down) && _tower || input.IsPressed(Buttons.Select)))
         {

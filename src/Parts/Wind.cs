@@ -216,7 +216,7 @@ internal sealed class Wind : Part
             return;
         }
         var (note, line) = floor.Storey.IsRiddle ? ("wind.riddle", "Hit the weathercock. The wind obeys it. The ball doesn't.")
-            : floor.Kind == FloorKind.Captain ? ("wind.captain", "Blows only push this one. The edge does the rest.")
+            : floor.Kind == FloorKind.Captain ? ("wind.captain", floor.Number == 45 ? "Blows only push this one. The edge does the rest." : "The wind pushes everybody. The captain, too.")
             : ("wind.told", "We ran out of walls. Mind the wind.");
         if (Tower.Climb.Notes.TryAdd(note, 1))
         {

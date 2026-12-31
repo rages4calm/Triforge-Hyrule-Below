@@ -59,7 +59,7 @@ internal sealed partial class LastFight : Part
             return;
         }
         _told++;
-        Tower.Announce(_act switch
+        Tower.Hint(_act switch
         {
             Act.Echo => "He does what you did a moment ago. Please keep moving, let him come, and strike.",
             Act.Mirror => "No blade hurts a mirror. Please walk so that HE steps into a hole.",

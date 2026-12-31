@@ -12,7 +12,9 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 **It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.2.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.3.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+
+**Stuck?** The [wiki](https://carl-prewitt.com/mods/) explains every boss, riddle and gift.
 
 **Good with it:** Living World, for day, night, weather and seasons outside the tower. The Cheats mod can stay on from version 1.2.0: no cheat works in the tower.
 
@@ -78,7 +80,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 **By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow (our nine with the level of their floor and no gifts), a whole boss rush, and all twelve kinds of riddles in every difficulty.
 
-**Not yet:** the four bosses new in 1.2.0, the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
+**Not yet:** the easier boss fights and the tips of 1.3.0 by a person, and the roof as a whole since then (the robot falls off it), the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
 
 ## Build it yourself
 

@@ -99,7 +99,9 @@ internal static class Wares
                     row.Insert(dice.Range(0, row.Count), (what, 130 + block * 40));
                 }
                 // (a heart after floors 30, 60 and 90 only: else he has them all before he is half way up)
-                row.Insert(dice.Range(0, 1), (block % 3 == 2 && !Modes.IsHard ? Good.Heart : turns[(first + 2) % 3], dice.Range(14, 18) * 10 + block * 10));
+                bool heart = block % 3 == 2 && !Modes.IsHard;
+                int at = dice.Range(0, 1), price = dice.Range(14, 18) * 10 + block * 10;
+                row.Insert(at, heart ? (Good.Heart, price) : (turns[(first + 2) % 3], 130 + block * 40));
                 break;
         }
         return row;

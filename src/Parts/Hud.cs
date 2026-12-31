@@ -110,7 +110,7 @@ internal sealed class Hud : Part
     {
         Tower.Scene?.Over.Clear();
         Ding();
-        bool card = Tower.Part<Gifts>().IsOffering || Tower.Part<HeroPage>().IsOpen || Tower.Part<BossRush>().IsShowing;
+        bool card = Tower.Part<Gifts>().IsOffering || Tower.Part<HeroPage>().IsOpen || Tower.Part<BossRush>().IsShowing || Tower.Part<BossTips>().IsOpen;
         _part.Shown = IsShown && !card;
         if (!_part.Shown)
         {
