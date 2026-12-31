@@ -36,6 +36,17 @@ function who(array $r): string { return '<a href="rankings.html?player=' . e($r[
 /** The floor's number at its window; the light is on when he came to the top. */
 function window(int $floor, bool $won): string { return '<i class="win no' . ($won ? ' lit' : '') . '">' . $floor . '</i>' . ($won ? ' <span class="sr">to the top</span>' : ''); }
 
+/** "Living World"-like ids with their versions; Cheats is there, but does nothing in the tower. */
+function mods(array $r): string
+{
+    $out = [];
+    foreach (array_filter(explode(',', $r['mods'])) as $mod) {
+        [$id, $version] = explode(' ', $mod) + [1 => ''];
+        $out[] = e(Rankings::rude($id) ? 'a mod' : $id) . ' ' . e($version) . (strtolower($id) === 'cheats' ? ' (switched off in the tower)' : '');
+    }
+    return implode(', ', $out);
+}
+
 function day_board(Rankings $r, int $day): string
 {
     $today = Rankings::date($r->now());
@@ -50,6 +61,13 @@ function day_board(Rankings $r, int $day): string
     } else {
         $out .= '<p>Nobody has climbed it yet. The first place is free.</p>';
     }
+    if ($with = $r->day($day, true)) {
+        $rows = [];
+        foreach (array_slice($with, 0, SHOWN) as $k => $x) {
+            $rows[] = [$k + 1, who($x), window((int)$x['floor'], (bool)$x['won']), clock((int)$x['at']), mods($x)];
+        }
+        $out .= '<h3>With other mods</h3><p>These climbs had mods that may change the fights. They have a board of their own.</p>' . table(['Place', 'Player', 'Floor', 'Time', 'Mods'], $rows);
+    }
     $links = [];
     foreach ($r->days() as $d) {
         if ($d !== $day && $d !== $today) {
@@ -63,6 +81,15 @@ function day_board(Rankings $r, int $day): string
 }
 
 function rush_board(Rankings $r): string
+{
+    $rows = [];
+    foreach (array_slice($r->rush(true), 0, SHOWN) as $k => $x) {
+        $rows[] = [$k + 1, who($x), '<strong>' . clock((int)$x['at'], true) . '</strong>', mods($x)];
+    }
+    return rush_table($r) . ($rows ? '<h3>With other mods</h3><p>These had mods that may change the fights.</p>' . table(['Place', 'Player', 'Time', 'Mods'], $rows) : '');
+}
+
+function rush_table(Rankings $r): string
 {
     $runs = $r->rush();
     if (!$runs) {
@@ -109,7 +136,7 @@ function player_page(Rankings $r, string $tag): string
             }
         }
         $out .= $gifts ? '<li>Gifts: ' . implode(', ', $gifts) . '</li>' : '';
-        $out .= '<li>Hyrule Below ' . e($x['version']) . '</li></ul>';
+        $out .= '<li>Hyrule Below ' . e($x['version']) . '</li>' . ($x['mods'] !== '' ? '<li>Mods: ' . mods($x) . '</li>' : '') . '</ul>';
         $rows = [];
         if ($day) {
             foreach (json_decode($x['marks'], true) ?: [] as $floor => $t) {

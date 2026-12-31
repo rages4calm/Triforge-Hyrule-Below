@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- For tools/fair.sh: an empty mod under any id (-p:Id=...), to stand beside Hyrule Below. Never part of the mod. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
+    <AssemblyName>$(Id)</AssemblyName><OutputPath>$(Out)\$(Id)\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <IntermediateOutputPath>obj\$(Id)\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup><Reference Include="$(TriforgeDir)Triforge.Api.dll" Private="false" /></ItemGroup>
+</Project>

@@ -15,7 +15,10 @@ namespace HyruleBelow;
 ///
 /// A run gets a ticket when it begins, so that the server has seen how long it really took. Every message tells everything
 /// again: one that is lost does no harm. The climb itself never waits for any of this and never changes by it.
-internal sealed class Ranks : Part
+///
+/// A climb with a mod that may change the fights (Ranks.Mods.cs) is not ranked and nothing of it is sent, unless the player turns
+/// "Show my mods" on, a switch of its own that is off: then the names of his mods go along, and it stands on the board with mods.
+internal sealed partial class Ranks : Part
 {
 #if LAB
     // (the tests have a server of their own, or none)
@@ -23,7 +26,7 @@ internal sealed class Ranks : Part
 #else
     private const string Address = "https://carl-prewitt.com/mods/hyrule-below/rankings-api.php";
 #endif
-    private const string Setting = "onlineRankings", Hinted = "onlineRankings.hinted";
+    private const string Setting = "onlineRankings", Hinted = "onlineRankings.hinted", Showing = "onlineRankings.mods";
 
     /// The climb's notes: the frame he won in; the frame he came to his highest floor in, and which one that was. Kept whether
     /// the rankings are on or not, so that a climb is the same either way.
@@ -56,9 +59,11 @@ internal sealed class Ranks : Part
     private static HttpClient s_client;
     private static Book s_book;
     private static bool s_on;
+    private static bool s_show;   // his mods, too
     private static string s_status = "Nothing sent yet.";
     private static bool s_busy;
     private static long s_next;
+    private static uint s_told;   // the climb (its number) he was told of that it is not ranked
 
     private (int Highest, int Losses, bool Won) _sent;   // of this climb, since the game was started
     private bool _new;                                   // it has just been begun: an older ticket of this file is of another run
@@ -66,9 +71,9 @@ internal sealed class Ranks : Part
     private static ModSettings Kept => Tower.Context.Settings;
 
 #if LAB
-    public override void Load() => s_on = Kept.Get(Setting, false) || Lab.Lab.Has("RANKSON");
+    public override void Load() => (s_on, s_show) = (Kept.Get(Setting, false) || Lab.Lab.Has("RANKSON"), Lab.Lab.Has("RANKMODS"));
 #else
-    public override void Load() => s_on = Kept.Get(Setting, false);
+    public override void Load() => (s_on, s_show) = (Kept.Get(Setting, false), Kept.Get(Showing, false));
 #endif
 
     // ---- the menu
@@ -79,12 +84,18 @@ internal sealed class Ranks : Part
             Kept.Set(Setting, s_on = on);
             s_next = 0;
         }, "On: your result goes to carl-prewitt.com/mods. For climbs you begin from now on.")
+        .Toggle("Show my mods", () => s_show, on => Kept.Set(Showing, s_show = on),
+            "On: the names and versions of the mods you play with are sent too and stand beside your result. Climbs with mods that may change the fights get a board of their own.", () => s_on)
         .Text(() =>
         {
             Tower.Part<Ranks>().TakeAll();   // (in the title's menu no climb runs that would do it)
+            if (s_on && Why(Tower.Climb is { } climb && Ranked(climb) ? climb : null) is { } why)
+            {
+                return why + (s_show ? " Your climb goes on the board with mods. " + s_status : " Not ranked, nothing is sent. Show my mods puts it on the board with mods.");
+            }
             return s_on || s_status.StartsWith("Delet") || s_status.StartsWith("Not del") ? s_status : "Off. Nothing is sent.";
         })
-        .Text("Sent: your file's name, floor, time, falls, losses, level, foes, gifts, boss times, the mod's version and a random player number. Nothing else.")
+        .Text("Sent: your file's name, floor, time, falls, losses, level, foes, gifts, boss times, the mod's version and a random player number. With Show my mods also your mods. Nothing else.")
         .Text("The boards: carl-prewitt.com/mods, Hyrule Below, Online rankings.")
         .Button("Delete my results", Forget, "Takes everything of you off the boards, at once, and turns this off.", () => !s_busy && Read().Key != null);
 
@@ -98,7 +109,29 @@ internal sealed class Ranks : Part
     // ---- the climb
 
     /// One that can be ranked: it is what it was made for, played by him, without help.
-    private static bool Counts(Climb climb) => climb is { Helped: false } && !Game.Replay.IsPlaying && Modes.Of(climb) is Mode.Day or Mode.Rush;
+    private static bool Counts(Climb climb) => climb is { Helped: false } && !Game.Replay.IsPlaying && Ranked(climb) && (s_show || !Spoiled(climb));
+
+    // a way to play that has a board
+    private static bool Ranked(Climb climb) => Modes.Of(climb) is Mode.Day or Mode.Rush;
+
+    // Another mod that may change the fights runs in this climb: it keeps that for good, whether the rankings are on or not.
+    // (Not in a replay: it goes on with the notes it was recorded with, whatever runs here.)
+    private void LookAtMods(Climb climb)
+    {
+        if (climb == null || !Ranked(climb) || Game.Replay.IsPlaying)
+        {
+            return;
+        }
+        if (Look(climb))
+        {
+            Tower.Say("RANKS: not for the ordinary board: " + Why(climb));
+        }
+        if (s_on && !s_show && Spoiled(climb) && s_told != climb.Id && Tower.Here is { Number: > 0 })
+        {
+            s_told = climb.Id;
+            Tower.Announce("This climb is not for the world's board: another mod may be helping. Options, Mods, Hyrule Below says which.");
+        }
+    }
 
     private static string RunOf(Climb climb) => $"{climb.Id:x8}.{(int)Modes.Of(climb)}.{DayTower.Of(climb)}";
 
@@ -147,6 +180,7 @@ internal sealed class Ranks : Part
     public override void Always()
     {
         TakeAll();
+        LookAtMods(Tower.Climb);
         if (!s_on || s_busy || Tower.Here == null || !Counts(Tower.Climb))
         {
             return;
@@ -211,6 +245,10 @@ internal sealed class Ranks : Part
         message["foes"] = climb.Foes;
         message["gifts"] = climb.Gifts.Take(120).ToArray();
         message["splits"] = BossRush.Beaten(climb);
+        if (s_show)
+        {
+            message["mods"] = ModsOf(climb);
+        }
         s_next = Environment.TickCount64 + Again;
         _sent = (climb.Highest, climb.Losses, won);
         Send(RunOf(climb), "result", tell, message);
@@ -285,7 +323,7 @@ internal sealed class Ranks : Part
         }
         else
         {
-            s_status = answer.Rank > 0 ? $"Place {answer.Rank} of {answer.Of}." : "Sent. The board shows whoever has beaten all ten.";
+            s_status = answer.Rank > 0 ? $"Place {answer.Rank} of {answer.Of}{(his && Spoiled(Tower.Climb) ? " with mods" : "")}." : "Sent. The board shows whoever has beaten all ten.";
             if (his && _sent.Won)
             {
                 book.Runs[answer.Run].Done = true;

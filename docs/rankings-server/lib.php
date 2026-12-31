@@ -14,6 +14,9 @@ const FASTEST = 8;              // the game's own fast-forward, at most: so much
 const LONGEST = 60 * 3600 * 200; // 200 hours, in frames
 const SHOWN = 100;
 
+// mods that change no fight, as in src/Parts/Ranks.Mods.cs; more of them: admin.php fair ID
+const FAIR = ['Cheats', 'DynamicControllerPrompts', 'EnhancedInventory', 'ItemMapChecklist', 'KeybindManager', 'LinkSpriteSwap', 'LivingWorld', 'MoonlitVoices', 'MusicPacks', 'OpenDungeons', 'SNITracker', 'SpatialAudio', 'StartMenuBelow', 'TurtleRockFluteWarp', 'Vertonung'];
+
 final class Refused extends Exception {}
 
 final class Rankings
@@ -33,6 +36,17 @@ final class Rankings
             level INTEGER NOT NULL DEFAULT 1, foes INTEGER NOT NULL DEFAULT 0, gifts TEXT NOT NULL DEFAULT \'\', splits TEXT NOT NULL DEFAULT \'\', marks TEXT NOT NULL DEFAULT \'{}\', version TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0)');
         $this->db->exec('CREATE INDEX IF NOT EXISTS runs_board ON runs(mode, day, floor)');
         $this->db->exec('CREATE INDEX IF NOT EXISTS runs_player ON runs(player)');
+        // (since "Show my mods": 'LivingWorld 2.2.2,Other 1.0.0'; empty: he does not tell)
+        if (!in_array('mods', $this->ask('SELECT name FROM pragma_table_info(\'runs\')')->fetchAll(PDO::FETCH_COLUMN), true)) {
+            try {
+                $this->db->exec('ALTER TABLE runs ADD COLUMN mods TEXT NOT NULL DEFAULT \'\'');
+            } catch (PDOException $e) {
+                if (!str_contains($e->getMessage(), 'duplicate column')) {     // (another visitor was first)
+                    throw $e;
+                }
+            }
+        }
+        $this->db->exec('CREATE TABLE IF NOT EXISTS fair(id TEXT PRIMARY KEY COLLATE NOCASE)');
         $this->db->exec('CREATE TABLE IF NOT EXISTS limits(who TEXT NOT NULL, hour INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(who, hour))');
     }
 
@@ -127,13 +141,18 @@ final class Rankings
         if (!preg_match('/\A[A-Za-z0-9\p{Hiragana}\p{Katakana}\p{Han}ー .,!?-]{1,12}\z/u', $name) || !preg_match('/[\p{L}\p{N}]/u', $name)) {
             return 'LINK';
         }
-        $plain = strtr(preg_replace('/[^a-z0-9]/', '', strtolower($name)), ['0' => 'o', '1' => 'i', '3' => 'e', '4' => 'a', '5' => 's', '7' => 't']);
+        return self::rude($name) ? 'LINK' : $name;
+    }
+
+    public static function rude(string $text): bool
+    {
+        $plain = strtr(preg_replace('/[^a-z0-9]/', '', strtolower($text)), ['0' => 'o', '1' => 'i', '3' => 'e', '4' => 'a', '5' => 's', '7' => 't']);
         foreach (['fuck', 'shit', 'cunt', 'nigg', 'nigr', 'fagg', 'fag', 'rape', 'hitler', 'nazi', 'whore', 'slut', 'bitch', 'dick', 'cock', 'penis', 'pussy', 'porn', 'kike', 'spic', 'retard'] as $bad) {
             if (str_contains($plain, $bad)) {
-                return 'LINK';
+                return true;
             }
         }
-        return $name;
+        return false;
     }
 
     private static function version(array $m): string
@@ -203,6 +222,7 @@ final class Rankings
         $floor = self::number($m, 'floor', 0, 100);
         $won = ($m['won'] ?? null) === true;
         $gifts = self::gifts($m['gifts'] ?? null);
+        $mods = self::mods($m['mods'] ?? [], $run['mods']);
         $marks = json_decode($run['marks'], true) ?: [];
         $splits = '';
         if ($run['mode'] === 'rush') {
@@ -249,8 +269,9 @@ final class Rankings
         if ($floor > $run['floor']) {
             $marks[(string)$floor] = $run['mode'] === 'day' ? $at : $frames;
         }
-        $this->ask('UPDATE runs SET seen = ?, floor = ?, frames = ?, won = ?, falls = ?, losses = ?, level = ?, foes = ?, gifts = ?, splits = ?, marks = ?, version = ? WHERE id = ?',
-            [$now, $floor, $frames, (int)$won, $falls, $losses, $level, $foes, $gifts, $splits, json_encode((object)$marks), self::version($m), (int)$run['id']]);
+        $this->ask('UPDATE runs SET seen = ?, floor = ?, frames = ?, won = ?, falls = ?, losses = ?, level = ?, foes = ?, gifts = ?, splits = ?, marks = ?, version = ?, mods = ? WHERE id = ?',
+            [$now, $floor, $frames, (int)$won, $falls, $losses, $level, $foes, $gifts, $splits, json_encode((object)$marks), self::version($m), $mods, (int)$run['id']]);
+        $run['mods'] = $mods;
         $this->ask('UPDATE players SET name = ? WHERE id = ?', [self::name($m['name'] ?? null), (int)$run['player']]);
         return $this->place($run);
     }
@@ -265,9 +286,39 @@ final class Rankings
         return implode(',', array_map(fn($g) => $g . ':' . min(3, $n[$g]), array_keys($n)));
     }
 
+    /** Those told now and those told before: one that ran in half of the climb stays. */
+    private static function mods(mixed $mods, string $before): string
+    {
+        if (!is_array($mods) || !array_is_list($mods) || count($mods) > 24) {
+            throw new Refused('mods');
+        }
+        $all = [];
+        foreach ([...array_filter(explode(',', $before)), ...$mods] as $mod) {
+            if (!is_string($mod) || !preg_match('/\A([A-Za-z][A-Za-z0-9_]{0,63}) \d{1,3}\.\d{1,3}\.\d{1,3}\z/', $mod, $part)) {
+                throw new Refused('mods');
+            }
+            $all[strtolower($part[1])] = $mod;
+        }
+        return implode(',', array_slice($all, 0, 60));
+    }
+
+    private ?array $fair = null;
+
+    /** A mod that may change the fights ran in it: it belongs on the board with mods. */
+    public function modded(array $run): bool
+    {
+        $this->fair ??= array_flip(array_map('strtolower', [...FAIR, ...$this->ask('SELECT id FROM fair')->fetchAll(PDO::FETCH_COLUMN)]));
+        foreach (array_filter(explode(',', $run['mods'])) as $mod) {
+            if (!isset($this->fair[strtolower(explode(' ', $mod)[0])])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function place(array $run): array
     {
-        $board = $run['mode'] === 'day' ? $this->day((int)$run['day']) : $this->rush();
+        $board = $run['mode'] === 'day' ? $this->day((int)$run['day'], $this->modded($run)) : $this->rush($this->modded($run));
         foreach ($board as $k => $r) {
             if ($r['player'] === $run['player']) {
                 return ['ok' => true, 'rank' => $k + 1, 'of' => count($board)];
@@ -313,9 +364,10 @@ final class Rankings
         return array_map(fn($r) => $r + ['tries' => $tries[$r['player']]], array_values($out));
     }
 
-    public function day(int $day): array
+    public function day(int $day, bool $modded = false): array
     {
         $runs = $this->ask('SELECT r.*, p.name, p.tag FROM runs r JOIN players p ON p.id = r.player WHERE r.mode = \'day\' AND r.day = ? AND r.floor > 0 AND r.hidden = 0 AND p.banned = 0', [$day])->fetchAll();
+        $runs = array_values(array_filter($runs, fn($r) => $this->modded($r) === $modded));
         foreach ($runs as &$r) {
             // the time counts at the moment he got to his highest floor, or won
             $marks = json_decode($r['marks'], true) ?: [];
@@ -326,9 +378,10 @@ final class Rankings
         return self::best($runs);
     }
 
-    public function rush(): array
+    public function rush(bool $modded = false): array
     {
         $runs = $this->ask('SELECT r.*, p.name, p.tag FROM runs r JOIN players p ON p.id = r.player WHERE r.mode = \'rush\' AND r.won = 1 AND r.hidden = 0 AND p.banned = 0')->fetchAll();
+        $runs = array_values(array_filter($runs, fn($r) => $this->modded($r) === $modded));
         foreach ($runs as &$r) {
             $r['at'] = array_sum(array_map('intval', explode(',', $r['splits'])));
         }
@@ -356,7 +409,32 @@ final class Rankings
 
     public function newest(int $n): array
     {
-        return $this->ask('SELECT r.id, r.mode, r.day, r.floor, r.won, r.frames, r.frames0, r.made, r.seen, r.falls, r.losses, r.level, r.foes, r.hidden, r.splits, r.version, p.name, p.tag, p.banned FROM runs r JOIN players p ON p.id = r.player ORDER BY r.seen DESC LIMIT ?', [$n])->fetchAll();
+        return $this->ask('SELECT r.id, r.mode, r.day, r.floor, r.won, r.frames, r.frames0, r.made, r.seen, r.falls, r.losses, r.level, r.foes, r.hidden, r.splits, r.version, r.mods, p.name, p.tag, p.banned FROM runs r JOIN players p ON p.id = r.player ORDER BY r.seen DESC LIMIT ?', [$n])->fetchAll();
+    }
+
+    /** What people play with, of those who show it: mod => players, runs, best floor of a tower, fair or not. */
+    public function used(): array
+    {
+        $out = [];
+        foreach ($this->ask('SELECT player, mode, floor, mods FROM runs WHERE mods <> \'\'')->fetchAll() as $r) {
+            foreach (explode(',', $r['mods']) as $mod) {
+                $o = &$out[$mod];
+                $o ??= ['players' => [], 'runs' => 0, 'best' => 0, 'fair' => !$this->modded(['mods' => $mod])];
+                $o['players'][$r['player']] = true;
+                $o['runs']++;
+                $o['best'] = max($o['best'], $r['mode'] === 'day' ? (int)$r['floor'] : 0);
+                unset($o);
+            }
+        }
+        $out = array_map(fn($o) => ['players' => count($o['players'])] + $o, $out);
+        uasort($out, fn($a, $b) => [$a['fair'], $b['players']] <=> [$b['fair'], $a['players']]);
+        return $out;
+    }
+
+    public function fair(string $id, bool $yes): int
+    {
+        $this->fair = null;
+        return $this->ask($yes ? 'INSERT OR IGNORE INTO fair(id) VALUES(?)' : 'DELETE FROM fair WHERE id = ?', [$id])->rowCount();
     }
 
     public function hide(int $run, bool $yes): int { return $this->ask('UPDATE runs SET hidden = ? WHERE id = ?', [(int)$yes, $run])->rowCount(); }

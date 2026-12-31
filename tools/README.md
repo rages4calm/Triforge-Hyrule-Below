@@ -68,7 +68,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_KEYS=frame:buttons,...` | pressed for four frames, counted from the program's start: also in the menus |
 | `HB_PAGES=frame,...`, `HB_WIDE=256` | the file select's questions work here too; how they look goes to `page_FRAME.raw` (426 or 256 x 240, RGB) |
 | `HB_MODE=5`, `HB_DAY=20261229`, `HB_NAME=X`, `HB_DAYPRINT=1` | the tower of that day; everything it offers in the log, to compare two climbs |
-| `HB_RANKS=address`, `HB_RANKSON=1`, `HB_RANKPAUSE=ms`, `HB_RANKWIN=frame`, `HB_RANKFORGET=frame` | the online rankings against a server of this PC (`Lab/RanksTest.cs`); a lab build never talks to the real one |
+| `HB_RANKS=address`, `HB_RANKSON=1`, `HB_RANKPAUSE=ms`, `HB_RANKWIN=frame`, `HB_RANKFORGET=frame`, `HB_RANKFAIR=frame`, `HB_RANKMODS=1` | the online rankings against a server of this PC (`Lab/RanksTest.cs`); a lab build never talks to the real one. `tools/fair.sh`: with a strong mod beside it, with a harmless one, with none |
 | `HB_MODE=6`, `HB_RUSH=1` (2: in a hurry), `HB_FELL=after:every`, `HB_OFF=frame`, `HB_AGAIN=1` | the boss rush and its robot (`Lab/ModesTest.cs`) |
 | `ASPECT=4:3` before `tools/lab.sh` | the narrow picture |
 | `HB_RUPEES=n`, `HB_AT=frame:x:y,...` | rupees at the start; Link is put there on the same floor (room pixels); with `HB_FAIRY=1` a fairy in a bottle, with `HB_WEAK=1` half a heart again and again |
