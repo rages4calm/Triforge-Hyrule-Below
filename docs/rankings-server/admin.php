@@ -1,5 +1,5 @@
 <?php
-// For Crono, over SSH only: php ~/hyrule-rankings/admin.php list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | close | open
+// For Crono, over SSH only: php ~/hyrule-rankings/admin.php list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | oldest VERSION (0: any) | close | open
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -29,9 +29,11 @@ $n = match ($what) {
     'unban' => $r->ban($which, false),
     'fair' => preg_match('/\A[A-Za-z][A-Za-z0-9_]{0,63}\z/', $which) ? $r->fair($which, true) : 0,
     'unfair' => $r->fair($which, false),
+    'oldest' => preg_match('/\A\d{1,3}\.\d{1,3}\.\d{1,3}\z/', $which) ? (int)(file_put_contents(__DIR__ . '/oldest', $which) !== false)
+        : (int)($which === '0' && is_file(__DIR__ . '/oldest') && unlink(__DIR__ . '/oldest')),
     'close' => (int)touch(__DIR__ . '/closed'),
     'open' => (int)(is_file(__DIR__ . '/closed') && unlink(__DIR__ . '/closed')),
-    default => exit("list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | close | open\n"),
+    default => exit("list [n] | hide RUN | show RUN | ban TAG | unban TAG | mods | fair ID | unfair ID | oldest VERSION (0: any) | close | open\n"),
 };
 array_map('unlink', glob(__DIR__ . '/cache/*.html') ?: []);
 echo $n ? "done\n" : "nothing found\n";

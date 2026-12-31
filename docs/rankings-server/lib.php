@@ -169,6 +169,10 @@ final class Rankings
         $key = self::secret($m, 'key');
         $mode = in_array($m['mode'] ?? null, MODES, true) ? $m['mode'] : throw new Refused('mode');
         $version = self::version($m);
+        $oldest = is_file("{$this->home}/oldest") ? trim((string)file_get_contents("{$this->home}/oldest")) : '';
+        if ($oldest !== '' && version_compare($version, $oldest, '<')) {
+            throw new Refused("please update to $oldest");   // (the player reads: Not ranked: please update to 1.4.1.)
+        }
         $frames = self::number($m, 'frames', 0, $mode === 'rush' ? 0 : 60 * 3600 * 12);
         self::number($m, 'floor', 0, 9);                          // (whoever comes later was not watched from the beginning)
         $day = 0;
