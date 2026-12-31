@@ -17,6 +17,9 @@ internal static class Options
     /// Somebody else climbs the tower, too. Read only when a climb is made (Rival.Begin): for one that runs it changes nothing.
     public static bool Rival { get; private set; } = true;
 
+    /// When a boss is explained. (What a climb does with it is read once: BossTips.Begin.)
+    public static Tips Tips { get; internal set; }
+
     /// The view past the floor's edge with less work, for a slow PC.
     public static bool Simple { get; internal set; }
 

@@ -7,7 +7,7 @@ namespace HyruleBelow;
 ///
 /// A fight says what he does in Act (called in every frame in which the game goes on), what he looks like in Paint, when a
 /// blow counts (IsOpen) and how he goes (Dies). Everything he remembers is set in Begin.
-internal abstract class OwnFight : BossFight
+internal abstract partial class OwnFight : BossFight
 {
     protected readonly FightMotes Motes = new();
     protected readonly BossShots Shots = new();
@@ -58,8 +58,8 @@ internal abstract class OwnFight : BossFight
     /// A blow has counted; Left is the new number. (Not after the last one.)
     protected virtual void Struck(Floor floor) { }
 
-    /// Link's sword meets him while he is not open.
-    protected virtual void Clinked(Floor floor) => Game.Sound.PlayEffect(SoundEffect.Tink);
+    /// Link's sword meets him while he is not open. Was it the right thing to do (WasRight)? If not, a clink and a sign say so.
+    protected virtual void Clinked(Floor floor) { }
 
     /// Everything is put back (also when Link falls off).
     protected virtual void Leave() { }
@@ -87,6 +87,10 @@ internal abstract class OwnFight : BossFight
     /// He says something, in a bubble that goes with him and is over everything. high: the top of his head above his foot.
     protected void Says(string words, int high = 60, int frames = 110)
     {
+        if (_firm > 0)
+        {
+            return;
+        }
         (_words, _high, _saysFor) = (words, high, frames);
         Game.Sound.PlayEffect(SoundEffect.TextLetter);
     }
@@ -101,6 +105,10 @@ internal abstract class OwnFight : BossFight
     /// On the screen itself, at a place of the world: nothing in the world covers it.
     private static void OnScreen(ModImage picture, int x, int y) => Game.Graphics.DrawScreenInFront(picture, x - Game.Camera.X, y - Game.Camera.Y);
 
+    /// The view keeps this line of the room in its middle as long as Link is not far from it (for a fight whose things lie in the floor
+    /// before him); null: it goes with Link.
+    protected virtual int? Middle => null;
+
     /// The view leans from Link towards him, so that his head is not lost behind the hearts or over the picture's edge.
     private (int X, int Y)? Look()
     {
@@ -109,7 +117,8 @@ internal abstract class OwnFight : BossFight
             return null;
         }
         int x = Game.Link.X + 8, y = Game.Link.Y + 12;
-        return (x + Math.Clamp((floor.ToWorldX((int)X) - x) / 3, -40, 40), y + Math.Clamp((floor.ToWorldY((int)Y) - 56 - y) / 2, -72, 40));
+        int look = Middle is { } middle ? Math.Clamp(floor.ToWorldY(middle), y - 66, y + 66) : y + Math.Clamp((floor.ToWorldY((int)Y) - 56 - y) / 2, -72, 40);
+        return (x + Math.Clamp((floor.ToWorldX((int)X) - x) / 3, -40, 40), look);
     }
 
     private bool _looks;
@@ -182,6 +191,7 @@ internal abstract class OwnFight : BossFight
         Game.Sprites[Id].HurtLike = Bestiary.PlainNumbers;
         Body.SwordClinks = false;
         Body.Invincible = false;
+        BeginHelp();
         Begin(floor);
         if (!Game.Camera.HasOwnFollow)   // (another mod's own camera stays as it is)
         {
@@ -215,6 +225,19 @@ internal abstract class OwnFight : BossFight
             return;
         }
         Hurt = Math.Max(0, Hurt - 1);
+        if (Body.Health is > 0 and < 99 && !Dying)
+        {
+            // (another mod has taken it from him by hand, without a word to anybody: it is a blow like all others)
+            Body.Health = 100;
+            if (IsOpen && Hits < MostHits && Hurt == 0)
+            {
+                Hurts(floor, "from outside");
+            }
+            else
+            {
+                InVain(floor, X, Y - Z - 16);
+            }
+        }
         if (Dying)
         {
             Shots.Clear();
@@ -238,21 +261,37 @@ internal abstract class OwnFight : BossFight
         }
         Shots.Move(floor);
         Move(floor);
+        Help(floor);
         bool open = IsOpen && Hits < MostHits;
         Body.Untouchable = Body.IgnoresProjectiles = !open;
         var (fx, fy, wide, high) = Flesh;
         if (open)
         {
+            bool waits = Body.PendingDamage > 0;
             Body.CheckHitByLink();
             if (Body == null || Dying)
             {
                 return;
             }
+            if (Body.PendingDamage > 0)
+            {
+                // (the game counts it a few frames later: it has met him in time)
+                _late = 9;
+                _heard = waits ? _heard : 12;
+            }
         }
-        else if (_clink == 0 && Hurt == 0 && FightTools.IsCut(floor, X + fx + wide / 2f, Y - Z + fy + high * .7f, 24 + wide / 2, 10 + wide / 2))
+        else if (_clink == 0 && Hurt == 0 && Body.PendingDamage == 0)
         {
-            _clink = 20;
-            Clinked(floor);
+            if (FightTools.IsCut(floor, X + fx + wide / 2f, Y - Z + fy + high * .7f, 24 + wide / 2, 10 + wide / 2))
+            {
+                _clink = 20;
+                Meets(floor);
+            }
+            else if (IsMetByOther(floor))
+            {
+                _clink = 45;
+                Meets(floor);
+            }
         }
         _clink = Math.Max(0, _clink - 1);
         if (Bites && Hurt == 0 && Z < 16)
@@ -266,11 +305,12 @@ internal abstract class OwnFight : BossFight
     private void Move(Floor floor)
     {
         var (fx, fy, wide, high) = Flesh;
+        int more = IsOpen && !Dying ? Fair(0, 5) : 0;   // (what looks like a hit is one)
         Body.X = floor.ToWorldX((int)MathF.Round(X) - 8);
         Body.Y = floor.ToWorldY((int)MathF.Round(Y) - 16);
         Body.Z = 0;
         Body.RecoilTimer = 0;
-        Body.Body = new Box(8 + fx, 16 + fy - (int)Z, wide, high);
+        Body.Body = new Box(8 + fx - more, 16 + fy - (int)Z - more, wide + 2 * more, high + 2 * more);
     }
 
     public sealed override void Draw(Floor floor)
@@ -283,18 +323,54 @@ internal abstract class OwnFight : BossFight
         Paint(floor);
         Shots.Draw(floor);
         Motes.Draw(floor);
+        if (!Dying)
+        {
+            DrawHelp(floor);
+        }
         Speak(floor);
     }
 
-    public override int Count(Floor floor, Sprite foe, DamageArgs blow) => !Dying && IsOpen && Hits < MostHits ? Math.Min(1, base.Count(floor, foe, blow)) : 0;
+    public override int Count(Floor floor, Sprite foe, DamageArgs blow)
+    {
+        if (Dying || Hits >= MostHits || !IsOpen && _late == 0)
+        {
+            return 0;
+        }
+        // (a sword held out or its beam is worth half a cut: only on the hard climb it takes two of them)
+        return Modes.IsHard ? Math.Min(1, base.Count(floor, foe, blow)) : Blows.Worth(blow) > 0 ? 1 : 0;
+    }
+
+    public override void Missed(Floor floor, Sprite foe, DamageArgs blow)
+    {
+        if (!Dying && _clink == 0 && !(IsOpen && Hits < MostHits))
+        {
+            _clink = 20;
+            InVain(floor);
+        }
+    }
+
+    /// A blow that is not Link's own: it counts like one of his.
+    protected void Hurts(Floor floor, string how)
+    {
+        if (Boss.Wound(Body, 1, how))
+        {
+            return;
+        }
+        Took(floor, Left - 1);
+    }
 
     public sealed override void Wounded(Floor floor, Sprite foe, DamageArgs blow, int left)
     {
         base.Wounded(floor, foe, blow, left);
+        Took(floor, left);
+    }
+
+    private void Took(Floor floor, int left)
+    {
         Left = left;
         Hits++;
         Hurt = 24;
-        Game.Sound.PlayEffect(SoundEffect.BossHit);
+        Counted(floor);
         Struck(floor);
     }
 

@@ -15,7 +15,7 @@ internal sealed partial class VendFight : OwnFight, IWished
 {
     private const int TiltAt = 8, LastAt = 4;          // blows left when it begins to walk, and when only E5 is left
     private const float HomeX = 256, HomeY = 296;
-    private const int PadY = 356, PadWide = 24, PadHigh = 14;
+    private const int PadY = 344, PadWide = 24, PadHigh = 14;       // (so near that his bar never lies over them)
     private const int High = 84;                       // where its words begin
     private const int Half = 36;                       // frames of a swing to one side
     private const float Rest = 3, Tumbles = 10;           // how far it swings by itself, and when it falls
@@ -25,17 +25,17 @@ internal sealed partial class VendFight : OwnFight, IWished
 
     private static readonly int[] s_padX = [176, 256, 336];
     private static readonly string[] s_goods = ["can", "chips", "bar"];
-    private static readonly string[] s_stuck = ["It is stuck.", "That never happens.", "It always does that."];
+    private static readonly string[] s_stuck = ["It is stuck. Do not hit that side!", "Stuck. At that side, as always.", "It always does that. That side."];
     private static readonly string[] s_glass = ["Please do not tap the glass.", "The glass is thicker than you.", "That is my front.", "No refunds."];
-    private static readonly string[] s_front = ["You are leaning on the menu.", "My good side is my side.", "Fingerprints!"];
+    private static readonly string[] s_front = ["Fingerprints! And read the sign.", "The front is fine. My side is not.", "You are leaning on the menu."];
     private static readonly string[] s_begs = ["Anything but E5.", "It blinks at night.", "It paid rent once.", "We do not say its name.", "I am not even plugged in!"];
 
     private readonly bool[] _sold = new bool[3];
     private Does _does;
-    private int _lasts, _turn, _order, _pressed, _said, _patience, _paid, _tips;
+    private int _lasts, _turn, _order, _pressed, _stands, _said, _paid, _tips;
     private int _wag;                                  // its finger says no for so long
     private bool _right;                               // the side it is stuck at, or it falls to
-    private bool _hinted, _pushed, _late;            // (late: only E5 is left)
+    private bool _pushed, _late;                       // (late: only E5 is left)
     private float _swing, _lean;                       // how far it swings, and how far it leans now (to the right: more than 0)
     private int _beat;                                 // of its walk
     private float _jet;                                // the way of the foam
@@ -51,7 +51,7 @@ internal sealed partial class VendFight : OwnFight, IWished
     protected override int MostHits => 2;
     protected override int SpeaksAside => 46;
     protected override bool Bites => false;            // (furniture: one walks into it, and that is all)
-    protected override (int X, int Y, int Wide, int High) Flesh => _does == Does.Lies ? (-38, -40, 76, 42) : (-30, -40, 60, 42);
+    protected override (int X, int Y, int Wide, int High) Flesh => _does == Does.Lies ? (-44, -40, 88, 42) : (-30, -40, 60, 42);
 
     private int Phase => Left > TiltAt ? 1 : Left > LastAt ? 2 : 3;
 
@@ -59,13 +59,13 @@ internal sealed partial class VendFight : OwnFight, IWished
     {
         Leave();
         (X, Y) = (HomeX, HomeY);
-        (_turn, _order, _pressed, _said, _patience, _paid, _tips, _beat) = (0, -1, -1, 0, 0, 0, 0, 0);
-        (_right, _hinted, _pushed, _late, _swing, _lean) = (false, false, false, Phase == 3, Rest, 0);
+        (_turn, _order, _pressed, _stands, _said, _paid, _tips, _beat) = (0, -1, -1, 0, 0, 0, 0, 0);
+        (_right, _pushed, _late, _swing, _lean) = (false, false, Phase == 3, Rest, 0);
         for (int k = 0; k < 3; k++)
         {
             _sold[k] = Phase > 1 || k < (All - Left) / 2;
         }
-        Do(Phase switch { 1 => Does.Waits, 2 => Does.Rocks, _ => Does.Begs }, 70);
+        Do(Phase switch { 1 => Does.Waits, 2 => Does.Rocks, _ => Does.Begs }, Fair(70, 150));
         MakeE5(floor);
     }
 
@@ -89,10 +89,6 @@ internal sealed partial class VendFight : OwnFight, IWished
         MoveGoods(floor);
         MoveE5(floor, feet);
         Press(feet);
-        if (!away)
-        {
-            Hint();
-        }
         switch (_does)
         {
             case Does.Waits: Wait(away); break;
@@ -128,7 +124,7 @@ internal sealed partial class VendFight : OwnFight, IWished
             Do(Does.Rocks);
             return;
         }
-        Do(Phase == 1 ? Does.Waits : Does.Begs, Phase == 1 ? 74 - 16 * _sold.Count(s => s) : 84);
+        Do(Phase == 1 ? Does.Waits : Does.Begs, Phase == 1 ? Fair(74, 104) - 16 * _sold.Count(s => s) : Fair(84, 110));
     }
 
     // ---- the buttons in the floor
@@ -143,9 +139,14 @@ internal sealed partial class VendFight : OwnFight, IWished
         int now = Game.Link.State == LinkState.Ground ? PadUnder(feet) : -1;
         if (now == _pressed)
         {
-            return;
+            // (it lit up under his feet: whoever stays on it means it)
+            _stands = now >= 0 && _order < 0 && Sells(now) ? _stands + 1 : 0;
+            if (_stands < 30)
+            {
+                return;
+            }
         }
-        _pressed = now;
+        (_pressed, _stands) = (now, 0);
         if (now < 0)
         {
             return;
@@ -169,7 +170,7 @@ internal sealed partial class VendFight : OwnFight, IWished
     {
         if (Age == 24 && _turn == 0)
         {
-            Says("Please make a selection.", High, 110);
+            Says("Please choose. The buttons are in the floor.", High, 130);
         }
         if (_order >= 0)
         {
@@ -199,12 +200,12 @@ internal sealed partial class VendFight : OwnFight, IWished
         Game.Sound.PlayEffect(SoundEffect.Rattle);
         if (what == 0)
         {
-            Do(Does.Loads, 40);
+            Do(Does.Loads, Fair(40, 50));
         }
         else
         {
             _kind = what == 1 ? Goods.Bag : Goods.Bar;
-            Do(Does.Aims, 38);
+            Do(Does.Aims, Fair(38, 48));
         }
     }
 
@@ -221,7 +222,7 @@ internal sealed partial class VendFight : OwnFight, IWished
         // never twice at the same side
         _right = !_right;
         Game.Sound.PlayEffect(SoundEffect.Bonk);
-        Do(Does.Jams, 420);
+        Do(Does.Jams, Fair(420, 600));
         Mutters(s_stuck);
     }
 
@@ -258,7 +259,7 @@ internal sealed partial class VendFight : OwnFight, IWished
         Hits = 0;
         Game.Sound.PlayEffect(SoundEffect.DoorOpen);
         Game.Sound.PlayEffect(SoundEffect.Chime);
-        Do(Does.Opens, 200);
+        Do(Does.Opens, Fair(200, 260));
     }
 
     private void Shut(string words)
@@ -285,7 +286,6 @@ internal sealed partial class VendFight : OwnFight, IWished
 
     protected override void Struck(Floor floor)
     {
-        (_patience, _hinted) = (0, false);
         for (int k = 0; k < 9; k++)
         {
             Motes.Add(X + Dice.Next(-14, 14), Y, 30, 3 * (Dice.NextSingle() - .5f), Dice.NextSingle() - .3f, 1.3f + Dice.NextSingle(), 46, 4, Gold, GoldDark, true);
@@ -314,17 +314,16 @@ internal sealed partial class VendFight : OwnFight, IWished
                 Game.Sound.PlayEffect(SoundEffect.HeavyPush);
                 Game.Sound.PlayEffect(SoundEffect.EnemyHitBig);
                 Spark(side);
+                WasRight(floor);
                 Do(Does.Frees, 30);
                 return;
             case Does.Jams:
-                Game.Sound.PlayEffect(SoundEffect.Tink);
                 Says(side == 0 ? "Not the front!" : "Other side.", High, 60);
                 return;
             case Does.Rocks when side != 0:
-                Push(side);
+                Push(floor, side);
                 return;
         }
-        Game.Sound.PlayEffect(SoundEffect.Tink);
         if (_does is Does.Waits or Does.Rocks or Does.Begs && _wag == 0)
         {
             Mutters(_does == Does.Rocks ? s_front : s_glass);
@@ -340,16 +339,6 @@ internal sealed partial class VendFight : OwnFight, IWished
         }
     }
 
-    // forty seconds without a blow: the tower says a word
-    private void Hint()
-    {
-        if (++_patience < 2400 || _hinted)
-        {
-            return;
-        }
-        (_hinted, _patience) = (true, 0);
-        Tower.Now.Announce(Phase switch { 1 => "Buttons are in the floor. If it is stuck, hit that side.", 2 => "Do not push the machine while it leans away from you.", _ => "E5 goes wherever you go. The machine would rather not." });
-    }
 
     // ---- two: it walks
 
@@ -361,7 +350,7 @@ internal sealed partial class VendFight : OwnFight, IWished
     private void Rock(Floor floor, (int X, int Y) feet, bool away)
     {
         _beat++;
-        _swing = Math.Max(Rest, _swing - .016f);
+        _swing = Math.Max(Rest, _swing - Fair(.016f, .008f));
         float before = _lean;
         _lean = _swing * MathF.Sin(_beat * MathF.PI / Half);
         if (_beat % Half == 0)
@@ -379,19 +368,19 @@ internal sealed partial class VendFight : OwnFight, IWished
             {
                 Game.Link.Damage(4);
             }
-            int steps = _beat / Half;
-            if (steps % 5 == 2 && !away)
+            int steps = _beat / Half, coins = Fair(5, 7);
+            if (steps % coins == coins - 3 && !away)
             {
                 Game.Sound.PlayEffect(SoundEffect.RupeeCounter);   // (it counts them first)
             }
-            if (steps % 5 == 3 && !away)
+            if (steps % coins == coins - 2 && !away)
             {
                 Coins(feet, 3, .5f);
             }
-            if (steps % 9 == 8 && _swing < 5 && !away)
+            if (steps % Fair(9, 12) == Fair(8, 11) && _swing < 5 && !away)
             {
                 (_lean, _beat) = (0, 0);
-                Do(Does.Shakes, JetWarns);
+                Do(Does.Shakes, Fair(JetWarns, 58));
                 Says("I still have foam.", High, 60);
                 return;
             }
@@ -410,15 +399,16 @@ internal sealed partial class VendFight : OwnFight, IWished
         }
     }
 
-    private void Push(int side)
+    private void Push(Floor floor, int side)
     {
         // it leans away from him: like a swing in a park
-        if (_lean * side < -.9f && !_pushed)
+        if (_lean * side < Fair(-.9f, -.6f) && !_pushed)
         {
             _pushed = true;
-            _swing += 3.3f;
+            _swing += Fair(3.3f, 3.6f);
             Game.Sound.PlayEffect(SoundEffect.HeavyPush);
             Spark(side);
+            WasRight(floor);
             if (_swing >= Tumbles)
             {
                 _right = side < 0;
@@ -428,14 +418,13 @@ internal sealed partial class VendFight : OwnFight, IWished
             }
             else if (_swing > 6)
             {
-                Says("Do not do that again.", High, 60);
+                Says(_swing > 8 ? "I am going to fall. STOP." : "Do not do that again.", High, 60);
             }
             return;
         }
-        Game.Sound.PlayEffect(SoundEffect.Tink);
         if (!_pushed)
         {
-            _swing = Math.Max(Rest, _swing - 1.5f);
+            _swing = Math.Max(Rest, _swing - Fair(1.5f, 0));
         }
     }
 
@@ -456,7 +445,7 @@ internal sealed partial class VendFight : OwnFight, IWished
             Motes.Add(X + 40 * MathF.Cos(turn), Y + 8 * MathF.Sin(turn), 2, 1.6f * MathF.Cos(turn), .8f * MathF.Sin(turn), .3f, 30, 7, Light, Dust);
         }
         Strike(floor, X, Y - 8, 36, 10);
-        Do(Does.Lies, 230);
+        Do(Does.Lies, Fair(230, 290));
         Says(_tips == 1 ? "I can see under the counter." : "This side up.", 62, 90);
     }
 
@@ -494,13 +483,13 @@ internal sealed partial class VendFight : OwnFight, IWished
             return;
         }
         (X, Y) = (HomeX, HomeY);
-        Do(Does.Begs, 120);
+        Do(Does.Begs, Fair(120, 160));
         if (_late)
         {
             return;
         }
         _late = true;
-        Says("Everything is sold out. Except E5.", High, 120);
+        Says("All sold out. Except E5. Do NOT press E5.", High, 130);
     }
 
     // ---- three: E5
@@ -521,11 +510,11 @@ internal sealed partial class VendFight : OwnFight, IWished
         if (_turn++ % 2 == 0)
         {
             Game.Sound.PlayEffect(SoundEffect.RupeeCounter);
-            Do(Does.Loads, 40);
+            Do(Does.Loads, Fair(40, 50));
         }
         else
         {
-            Do(Does.Shakes, JetWarns);
+            Do(Does.Shakes, Fair(JetWarns, 58));
         }
         if (_turn % 3 == 1)
         {
@@ -548,18 +537,18 @@ internal sealed partial class VendFight : OwnFight, IWished
             return;
         }
         Do(Does.Flees);
-        Says(_e5.Times < 2 ? "It has a NAME now." : "It remembers me!", High, 100);
+        Says(_e5.Times < 2 ? "Keep it away from ME!" : "It remembers me!", High, 100);
     }
 
     // as far from it as the floor goes; what he has in his pockets he loses on the way
     private void Flee(Floor floor)
     {
         float dx = X - _e5.X, dy = Y - _e5.Y, far = Math.Max(1, MathF.Sqrt(dx * dx + dy * dy));
-        if (far < 46 && _e5.Is == Crawls.Follows)
+        if (far < Fair(46, 54) && _e5.Is == Crawls.Follows)
         {
             Hits = 0;
             Meet(floor);
-            Do(Does.Faints, 230);
+            Do(Does.Faints, Fair(230, 280));
             Game.Sound.PlayEffect(SoundEffect.DoorOpen);
             Game.Sound.PlayEffect(SoundEffect.Chime);
             Says(_e5.Times < 2 ? "It touched me." : "Mother.", High, 70);
@@ -572,7 +561,8 @@ internal sealed partial class VendFight : OwnFight, IWished
             float wx = sx - X, wy = sy - Y, long_ = MathF.Sqrt(wx * wx + wy * wy);
             if (long_ > 2)
             {
-                (X, Y) = RoomFor(floor, X + wx / long_ * .72f, Y + wy / long_ * .72f);
+                float pace = Fair(.72f, .6f);
+                (X, Y) = RoomFor(floor, X + wx / long_ * pace, Y + wy / long_ * pace);
             }
         }
         if (Every(12))

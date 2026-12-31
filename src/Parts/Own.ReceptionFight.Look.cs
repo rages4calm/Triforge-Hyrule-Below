@@ -153,10 +153,10 @@ internal sealed partial class ReceptionFight
                 return ("aim", Age);
             case Does.Planes when Age < 66:
                 return ("throw", Age - 38);
-            case Does.Calls when Age % 130 is >= 40 and < 90 && _presses.Count > 0:
+            case Does.Calls when Age % Bothers is >= 40 and < 90 && _presses.Count > 0:
                 return _presses[0].Age < StampLands ? ("wind", _presses[0].Age) : ("slam", _presses[0].Age - StampLands);
-            case Does.Calls when Age % 130 >= 90 && Age % 130 < 128:
-                return ("aim", Age % 130 - 90);
+            case Does.Calls when Age % Bothers >= 90 && Age % Bothers < 128:
+                return ("aim", Age % Bothers - 90);
             case Does.Drawers when Age < DrawersOut:
                 return ("rattle", Age);
             case Does.Drawers when Age < DrawersIn:

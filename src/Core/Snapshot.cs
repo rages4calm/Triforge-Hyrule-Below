@@ -26,7 +26,7 @@ internal static class Snapshot
     private static readonly HashSet<Type> s_never =
     [
         typeof(Tower), typeof(Climb), typeof(FloorRecord), typeof(Builder), typeof(Plans), typeof(Scene), typeof(TowerView), typeof(TowerView.Level),
-        typeof(Trip), typeof(Files), typeof(HeroPage), typeof(RoomDefinition), typeof(uint[]), typeof(StoreyDraw.Drawn), typeof(Pic),
+        typeof(Trip), typeof(Files), typeof(HeroPage), typeof(RoomDefinition), typeof(uint[]), typeof(StoreyDraw.Drawn), typeof(Pic), typeof(Show), typeof(BlowSigns),
     ];
 
     private static readonly string[] s_ofTower = ["_left", "_save", "_hurtAt", "_arriving", "_beaten"];

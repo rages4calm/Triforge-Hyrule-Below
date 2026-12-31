@@ -42,6 +42,7 @@ internal sealed partial class VendFight
         bool shakes = _does == Does.Jams && Age < 8 || _does == Does.Frees && Age < 10;
         Him.Draw(floor, tag, age, X + (shakes ? Age / 2 % 2 * 4 - 2 : 0), Y, 0, flip, flash: Hurt > 18);
         PaintShelf(floor);
+        PaintSticker(floor);
         PaintGoods(floor);
         PaintE5(floor);
         if (_does == Does.Sprays)
@@ -138,7 +139,7 @@ internal sealed partial class VendFight
             mark.Lie("mark", good.Age, good.Dx, good.Dy);
             BossArt.Shadow(floor, good.X, good.Y, 14, 6, 80);
         }
-        if (_does == Does.Jams && Age > 100)
+        if (_does == Does.Jams && Age > Fair(100, 12))
         {
             mark.Lie("mark", Age, X + (_right ? 50 : -50), Y - 4);   // (here)
         }

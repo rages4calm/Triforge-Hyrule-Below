@@ -108,7 +108,7 @@ internal sealed partial class CriticFight
             Does.Notes => ("note" + Ink12, Age), Does.Fumes => ("outrage" + Ink12, Age), Does.Claps => ("clap" + Ink12, Age),
             Does.Directs => (Age < Tells ? "direct" : _wants == Wants.Still ? "idle2" : "direct", Age),
             Does.Reads => ("read", Age), Does.Asks => ("proud", Age),
-            Does.Shows => (Age % 84 is > 44 and < 60 ? "fling3" : Age % 84 is >= 60 and < 80 ? "flung3" : _own.Any(s => !s.On && s.Age < 50) ? "shock" : "proud", Age % 84 is > 44 and < 60 ? Age % 84 - 44 : Age % 84 is >= 60 and < 80 ? Age % 84 - 60 : Age),
+            Does.Shows => (Age % Blots is > 44 and < 60 ? "fling3" : Age % Blots is >= 60 and < 80 ? "flung3" : _own.Any(s => !s.On && s.Age < 50) ? "shock" : "proud", Age % Blots is > 44 and < 60 ? Age % Blots - 44 : Age % Blots is >= 60 and < 80 ? Age % Blots - 60 : Age),
             Does.Gasps => ("shock", Age), Does.Weeps => ("weep", Age),
             _ => ("idle" + Phase, Age),
         };

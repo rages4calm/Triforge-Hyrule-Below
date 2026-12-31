@@ -201,6 +201,7 @@ internal sealed class Boss : Part
         if (whole == 0)
         {
             blow.Amount = 0;
+            _fight.Missed(_floor, foe, blow);
             return;
         }
         if (Wound(foe, whole, Blows.Of(blow).ToString()))

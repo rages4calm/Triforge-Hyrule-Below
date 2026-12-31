@@ -65,6 +65,9 @@ internal abstract class BossFight
         blow.Amount = 1;
     }
 
+    /// A blow that he did not count.
+    public virtual void Missed(Floor floor, Sprite foe, DamageArgs blow) { }
+
     /// Everything of him that stands on the floor (room pixels, left upper corner of 16 x 16): no square breaks under it.
     public virtual IEnumerable<(int X, int Y)> Bodies(Floor floor)
     {

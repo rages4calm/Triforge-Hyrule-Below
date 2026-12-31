@@ -69,6 +69,27 @@ internal sealed class OwnArt
     }
 
     private readonly Dictionary<int, uint[]> _pixels = new();
+    private readonly Dictionary<int, ModImage> _pictures = new();
+
+    /// One frame as a picture of its own, without the empty edge (for a page, or the show).
+    public ModImage Picture(string tag, int age)
+    {
+        int frame = At(tag, age);
+        if (!_pictures.TryGetValue(frame, out var picture))
+        {
+            var px = Pixels(tag, age);
+            int left = Width, top = Height, right = -1, bottom = -1;
+            for (int k = 0; k < px.Length; k++)
+            {
+                if (px[k] >> 24 != 0)
+                {
+                    (left, right, top, bottom) = (Math.Min(left, k % Width), Math.Max(right, k % Width), Math.Min(top, k / Width), Math.Max(bottom, k / Width));
+                }
+            }
+            _pictures[frame] = picture = right < 0 ? new ModImage(1, 1, [0]) : new ModImage(Width, Height, px).Crop(left, top, right - left + 1, bottom - top + 1);
+        }
+        return picture;
+    }
 
     /// Flat on the floor, its middle at this place: a mark, a puddle, a carpet. Seen: 0 to 256.
     public void Lie(string tag, int age, float x, float y, int seen = 256) =>

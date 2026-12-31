@@ -11,7 +11,10 @@ namespace HyruleBelow;
 internal sealed partial class ReceptionFight : OwnFight
 {
     private const int BreakAt = 8, QueueAt = 4;       // blows left when its break begins, and the long queue
-    private const int StampFalls = 34, StampLands = 44, StampLifts = 60, StampGone = 74;
+    private static int StampFalls => StampLands - 10;
+    private static int StampLands => Fair(44, 54);
+    private static int StampLifts => StampLands + 16;
+    private static int StampGone => StampLands + 30;
     private const int DrawersOut = 42, DrawersBack = 72, DrawersIn = 86, DrawerLong = 56;
     private const int High = 80;                      // where its words begin: over the hand on the bell, and over the board
     private const int Flight = 46;                    // frames of a hop
@@ -30,10 +33,10 @@ internal sealed partial class ReceptionFight : OwnFight
     private readonly List<Ticket> _tickets = new();
     private readonly Queue<string> _said = new();
     private Does _does;
-    private int _lasts, _step, _hop, _minutes, _wag, _patience, _missed, _longest;
+    private int _lasts, _step, _hop, _minutes, _wag, _missed, _longest;
     private int _board, _mine, _given, _called;       // the board's number, Link's, the one on its way to him, the one that will be called
     private int[] _numbers = [];
-    private bool _dizzy, _hinted, _home;              // _home: this hop takes it back to its place
+    private bool _dizzy, _home;                       // _home: this hop takes it back to its place
     private float _fromX, _fromY, _toX, _toY;
 
     // tickets of the last act: easy to tell apart at first, then one has to read
@@ -63,9 +66,9 @@ internal sealed partial class ReceptionFight : OwnFight
     {
         Leave();
         (X, Y) = (256, HomeY);
-        (_does, _lasts, _step, _hop, _wag, _patience, _missed) = (Does.Waits, 40, 0, 0, 0, 0, 0);
+        (_does, _lasts, _step, _hop, _wag, _missed) = (Does.Waits, 40, 0, 0, 0, 0);
         (_board, _mine, _given, _called) = (Phase == 3 ? 3 : 41, 0, 0, 0);
-        (_minutes, _longest, _dizzy, _hinted, _home) = (5, 9812, false, false, false);
+        (_minutes, _longest, _dizzy, _home) = (5, 9812, false, false);
     }
 
     protected override void Leave()
@@ -108,10 +111,6 @@ internal sealed partial class ReceptionFight : OwnFight
             ink.Age++;
         }
         _inks.RemoveAll(i => i.Age > 420);
-        if (!IsAtTheStairs(floor))
-        {
-            Hint();
-        }
         switch (_does)
         {
             case Does.Waits when Age >= _lasts && !IsAtTheStairs(floor):
@@ -145,7 +144,7 @@ internal sealed partial class ReceptionFight : OwnFight
             case Does.Planes:
                 if (Age == 38)
                 {
-                    Throw(feet, Left <= All - 2 ? 5 : 3);
+                    Throw(feet, Left <= All - 2 ? Fair(5, 4) : Fair(3, 2));
                 }
                 Go(floor);
                 break;
@@ -175,7 +174,7 @@ internal sealed partial class ReceptionFight : OwnFight
                 }
                 break;
             case Does.Shut when Age >= _lasts && !IsAtTheStairs(floor):
-                Do(Does.Crouches, 28);
+                Do(Does.Crouches, Fair(28, 36));
                 break;
             case Does.Crouches when Age >= _lasts:
                 Hop(floor, feet);
@@ -218,7 +217,7 @@ internal sealed partial class ReceptionFight : OwnFight
         switch (Phase)
         {
             case 1:
-                Hand(_board + (Left == All ? 6 : 5));
+                Hand(_board + (Left == All ? Fair(6, 5) : Fair(5, 4)));
                 break;
             case 2:
                 (_mine, _given) = (0, 0);
@@ -328,7 +327,7 @@ internal sealed partial class ReceptionFight : OwnFight
     private void Open(bool dizzy)
     {
         (_dizzy, Hits, _missed) = (dizzy, 0, 0);
-        Do(Does.Opens, dizzy ? 190 : 230);
+        Do(Does.Opens, dizzy ? Fair(190, 240) : Fair(230, 280));
         if (!dizzy)
         {
             LiftSign.Ring();
@@ -346,7 +345,6 @@ internal sealed partial class ReceptionFight : OwnFight
 
     protected override void Struck(Floor floor)
     {
-        (_patience, _hinted) = (0, false);
         for (int k = 0; k < 7; k++)
         {
             Motes.Add(X, Y, 44, 2.2f * (Dice.NextSingle() - .5f), Dice.NextSingle() - .4f, 1.4f + Dice.NextSingle(), 50, 5, Paper, PaperDark, true);
@@ -385,9 +383,9 @@ internal sealed partial class ReceptionFight : OwnFight
             Game.Sound.PlayEffect(SoundEffect.Rattle);
             Says("WHO RANG?", 72, 80);
             Do(Does.Rings, 46);
+            WasRight(floor);
             return;
         }
-        Game.Sound.PlayEffect(SoundEffect.Tink);
         if (_does is Does.Opens or Does.Reels or Does.Rings or Does.Raises)
         {
             return;
@@ -399,16 +397,6 @@ internal sealed partial class ReceptionFight : OwnFight
         _wag = 54;
     }
 
-    // forty seconds without a blow: the tower says a word
-    private void Hint()
-    {
-        if (++_patience < 2400 || _hinted)
-        {
-            return;
-        }
-        (_hinted, _patience) = (true, 0);
-        Tower.Now.Announce(Phase switch { 1 => "When your number is called, please use the sword.", 2 => "During breaks, please ring the bell. It lands with the desk.", _ => "Lost tickets are valid. Compare them with the board." });
-    }
 
     // ---- stamps
 
@@ -490,7 +478,8 @@ internal sealed partial class ReceptionFight : OwnFight
         {
             plane.Age++;
             plane.Way += plane.Turn;
-            (plane.X, plane.Y) = (plane.X + 1.8f * MathF.Cos(plane.Way), plane.Y + 1.8f * MathF.Sin(plane.Way));
+            float fast = Fair(1.8f, 1.6f);
+            (plane.X, plane.Y) = (plane.X + fast * MathF.Cos(plane.Way), plane.Y + fast * MathF.Sin(plane.Way));
             plane.Z = 7 + 41 * MathF.Max(0, 1 - plane.Age / 26f) + 1.5f * MathF.Sin(plane.Age * .15f);
             if (plane.Age > 20 && FightTools.IsCut(floor, plane.X, plane.Y - 4, 34, 18))
             {
@@ -574,12 +563,13 @@ internal sealed partial class ReceptionFight : OwnFight
         }
         // what was lying about in there comes out at the sides
         int many = Left <= QueueAt + 2 ? 6 : 4;
+        float fast = Fair(1, .75f);
         for (int k = 0; k < many; k++)
         {
             float turn = MathF.PI / 4 + k * MathF.Tau / many;
-            Shots.Add(Balls, X + 34 * MathF.Cos(turn), Y + 8 * MathF.Sin(turn), 6, 1.5f * MathF.Cos(turn), 1.1f * MathF.Sin(turn), 1.6f, 130, true);
+            Shots.Add(Balls, X + 34 * MathF.Cos(turn), Y + 8 * MathF.Sin(turn), 6, 1.5f * fast * MathF.Cos(turn), 1.1f * fast * MathF.Sin(turn), 1.6f, 130, true);
         }
-        Do(Does.Squats, _hop % 3 == 0 ? 130 : 56);
+        Do(Does.Squats, _hop % 3 == 0 ? 130 : Fair(56, 84));
     }
 
     // ---- the queue
@@ -614,7 +604,7 @@ internal sealed partial class ReceptionFight : OwnFight
             }
             Stamp(floor, feet, _numbers[Age / 70]);
         }
-        else if (Age is 47 or 117 or 187)
+        else if (Age == 117 || Modes.IsHard && Age is 47 or 187)
         {
             Stamp(floor, feet);
         }
@@ -626,8 +616,10 @@ internal sealed partial class ReceptionFight : OwnFight
         _flip = 8;
         Game.Sound.PlayEffect(SoundEffect.Secret);
         Says($"Number {_called}, please.", High, 110);
-        Do(Does.Calls, 420);
+        Do(Does.Calls, Fair(420, 540));
     }
+
+    private static int Bothers => Fair(130, 180);     // while it calls: a stamp and two planes in so many frames
 
     private void Call(Floor floor, (int X, int Y) feet)
     {
@@ -636,15 +628,15 @@ internal sealed partial class ReceptionFight : OwnFight
             Open(false);
             return;
         }
-        if (Age % 130 == 90)
+        if (Age % Bothers == 90)
         {
             Game.Sound.PlayEffect(SoundEffect.MantleSlide);
         }
-        if (Age % 130 == 128)
+        if (Age % Bothers == 128)
         {
             Throw(feet, 2);
         }
-        if (Age % 130 == 40)
+        if (Age % Bothers == 40)
         {
             Stamp(floor, feet);
         }

@@ -20,8 +20,10 @@ internal sealed partial class CriticFight
     private sealed class Gift { public float X, Y; public int Slot, Age; }
 
     private const int Blank = 30;                      // half of the blank's width
-    private const float Reads = 1.5f;                  // how fast a line goes over the floor
-    private const int Unrolls = 54, Flies = 26;
+    private static float Reads => Fair(1.5f, 1.25f);   // how fast a line goes over the floor
+    private static int Unrolls => Fair(54, 72);
+    private static int Blots => Fair(84, 112);         // while his stars turn: a blot in so many frames
+    private const int Flies = 26;
     private const int Bursts = 26;                     // a star that is struck off trembles so long
 
     private readonly List<Trick> _tricks = new();
@@ -51,7 +53,7 @@ internal sealed partial class CriticFight
                 continue;
             }
             trick.Done = true;
-            var (wide, high, outX, outY) = trick.Kind switch { Tricks.Stamp => (23, 12, 57, 38), Tricks.Blot => (11, 6, 40, 27), _ => (6, 4, 0, 0) };
+            var (wide, high, outX, outY) = trick.Kind switch { Tricks.Stamp => (23, 12, Fair(57, 65), Fair(38, 45)), Tricks.Blot => (11, 6, Fair(40, 47), Fair(27, 33)), _ => (6, 4, 0, 0) };
             Game.Sound.PlayEffect(trick.Kind switch { Tricks.Stamp => SoundEffect.HammerPound, Tricks.Blot => SoundEffect.SmallSplash, _ => SoundEffect.Thud });
             Splash(trick);
             if (BossArt.Meets(floor, trick.X, trick.Y - 2, wide, high))
@@ -105,7 +107,7 @@ internal sealed partial class CriticFight
         if (past && !pen.Judged)
         {
             pen.Judged = true;
-            _close |= Math.Abs(pen.Y - feet.Y) < 36;
+            _close |= Math.Abs(pen.Y - feet.Y) < Fair(36, 43);
         }
     }
 
@@ -161,7 +163,7 @@ internal sealed partial class CriticFight
     private void Read(Floor floor, (int X, int Y) feet, bool away)
     {
         // the second time he turns the page before he is through, and goes on from the other edge
-        if (Again && _pages.Count == 1 && Age == 84)
+        if (Again && _pages.Count == 1 && Age == Unrolls + 30)
         {
             Unroll(feet, _pages[0].Gap, !_pages[0].Up);
         }
@@ -174,7 +176,7 @@ internal sealed partial class CriticFight
             }
             page.Y += (page.Up ? -Reads : Reads) * (Again ? 1.25f : 1);
             page.Past |= page.Up ? page.Y < feet.Y - 8 : page.Y > feet.Y + 8;
-            if (!away && Math.Abs(feet.Y - page.Y) < 6 && Math.Abs(feet.X - page.Gap) > Blank - 6 && Game.Link.Blinking == 0)
+            if (!away && Math.Abs(feet.Y - page.Y) < 6 && Math.Abs(feet.X - page.Gap) > Blank - Fair(6, 0) && Game.Link.Blinking == 0)
             {
                 page.Struck = true;
                 Hit(8);
@@ -229,14 +231,15 @@ internal sealed partial class CriticFight
                 }
                 continue;
             }
-            star.Turn += Again ? .013f : .009f;
+            star.Turn += Again ? Fair(.013f, .010f) : Fair(.009f, .007f);
             if (!away && Game.Link.Blinking == 0 && BossArt.Meets(floor, star.X, star.Y - 5, 7, 4))
             {
                 Hit(4);   // (they have points)
             }
-            if (FightTools.IsCut(floor, star.X, star.Y - 8, 36, 20))
+            if (FightTools.IsCut(floor, star.X, star.Y - 8, Fair(36, 40), Fair(20, 24)))
             {
                 (star.On, star.Age) = (false, 0);
+                WasRight(floor, star.X, star.Y - 12);
                 Game.Sound.PlayEffect(SoundEffect.Clank);
                 for (int k = 0; k < 8; k++)
                 {
@@ -263,13 +266,13 @@ internal sealed partial class CriticFight
             return;
         }
         // now and then he gives himself one back
-        if (Age % (Again ? 190 : 230) == 0 && _own.Where(s => !s.On).MaxBy(s => s.Age) is { } dark)
+        if (Age % (Again ? Fair(190, 250) : Fair(230, 300)) == 0 && _own.Where(s => !s.On).MaxBy(s => s.Age) is { } dark)
         {
             (dark.On, dark.Age) = (true, 0);
             Game.Sound.PlayEffect(SoundEffect.Chime);
             Says("I revise that one.", High, 70);
         }
-        if (Age % 84 == 60)
+        if (Age % Blots == 60)
         {
             Game.Sound.PlayEffect(SoundEffect.Swish);
             Drop(Tricks.Blot, feet.X, feet.Y, 40);

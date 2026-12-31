@@ -277,7 +277,7 @@ internal sealed partial class VendFight
             case Crawls.Follows when _does == Does.Flees:
             {
                 // after Link; when that takes too long it goes to see the family
-                bool home = _e5.Age > 900 || IsAtTheStairs(floor);
+                bool home = _e5.Age > Fair(900, 600) || IsAtTheStairs(floor);
                 float dx = (home ? X : feet.X) - _e5.X, dy = (home ? Y : feet.Y) - _e5.Y, far = Math.Max(1, MathF.Sqrt(dx * dx + dy * dy));
                 int hop = _e5.Age % HopLasts;
                 _e5.Z = hop < 26 ? 4 * 9 * (hop / 26f) * (1 - hop / 26f) : 0;

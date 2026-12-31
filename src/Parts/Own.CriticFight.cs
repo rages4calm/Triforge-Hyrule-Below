@@ -16,7 +16,8 @@ internal sealed partial class CriticFight : OwnFight, IWished
     private const int DirectsAt = 8, ReadsAt = 4;      // blows left when he begins to direct, and to read
     private const float HomeX = 256, HomeY = 276;
     private const int High = 80, Thrilled = 3;         // where his words begin; so many stars, and he claps
-    private const int Tells = 46, Plays = 80;          // frames in which he says what he wants, and in which he watches
+    private const int Plays = 80;                      // frames in which he watches whether it is done
+    private static int Tells => Fair(46, 56);          // and before, in which he says what he wants
 
     private enum Does { Walks, Calls, Flings, Sends, Watches, Notes, Fumes, Claps, Bows, Directs, Reads, Asks, Shows, Gasps, Weeps, Sniffs }
 
@@ -32,8 +33,8 @@ internal sealed partial class CriticFight : OwnFight, IWished
 
     private Does _does;
     private Wants _wants;
-    private int _lasts, _stars, _place, _said, _patience, _round, _lastWish;
-    private bool _hinted, _judged, _late;
+    private int _lasts, _stars, _place, _said, _calm, _round, _lastWish;      // _calm: frames since the last blow that counted
+    private bool _judged, _late;
     // while he watches
     private float _fromX, _fromY, _wasX, _wasY;
     private int _moved, _swings;
@@ -59,8 +60,8 @@ internal sealed partial class CriticFight : OwnFight, IWished
     {
         Leave();
         (X, Y) = (HomeX, HomeY);
-        (_stars, _place, _said, _patience, _round, _lastWish, _hurts, _rude) = (0, 0, 0, 0, 0, -1, 0, 0);
-        (_hinted, _judged, _late) = (false, false, Phase == 3);
+        (_stars, _place, _said, _calm, _round, _lastWish, _hurts, _rude) = (0, 0, 0, 0, 0, -1, 0, 0);
+        (_judged, _late) = (false, Phase == 3);
         Do(Does.Walks, 100);
     }
 
@@ -84,10 +85,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
         bool away = IsAtTheStairs(floor);
         MoveTricks(floor, feet);
         MoveGifts();
-        if (!away)
-        {
-            Hint();
-        }
+        _calm++;
         switch (_does)
         {
             case Does.Walks: Walk(floor, feet, away); break;
@@ -101,7 +99,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
             case Does.Reads: Read(floor, feet, away); break;
             case Does.Asks when Age >= _lasts: Do(Does.Shows); break;
             case Does.Shows: Show(floor, feet, away); break;
-            case Does.Gasps when Age >= _lasts: Do(Does.Weeps, 250); break;
+            case Does.Gasps when Age >= _lasts: Do(Does.Weeps, Fair(250, 300)); break;
         }
         OwnBulk.KeepOut(floor, X, Y, 34);
     }
@@ -111,7 +109,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
         if (_stars >= Thrilled && Phase < 3)
         {
             Hits = 0;
-            Do(Does.Claps, 250);
+            Do(Does.Claps, Fair(250, 300));
             Says(Phase == 1 ? "BRAVO! Encore!" : "Art! At last!", High, 100);
             Game.Sound.PlayEffect(SoundEffect.Secret);
             return;
@@ -168,7 +166,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
         {
             return;
         }
-        int warns = Again ? 40 : 47;
+        int warns = Again ? Fair(40, 50) : Fair(47, 58);
         switch (_does)
         {
             case Does.Calls:
@@ -225,6 +223,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
         _stars++;
         _gifts.Add(new Gift { X = Game.Link.X + 8 - Tower.Now.Here.ToWorldX(0), Y = Game.Link.Y - Tower.Now.Here.ToWorldY(0), Slot = _stars - 1 });
         Game.Sound.PlayEffect(SoundEffect.Chime);
+        WasRight(Tower.Now.Here, _gifts[^1].X, _gifts[^1].Y - 12);
         Do(Does.Notes, 36);
     }
 
@@ -281,7 +280,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
 
     protected override void Struck(Floor floor)
     {
-        (_patience, _hinted) = (0, false);
+        _calm = 0;
         for (int k = 0; k < 10; k++)
         {
             Motes.Add(X + Dice.Next(-16, 16), Y, 30, 3 * (Dice.NextSingle() - .5f), Dice.NextSingle() - .3f, 1.2f + Dice.NextSingle(), 44, 5, Ink, InkDark, true);
@@ -295,10 +294,14 @@ internal sealed partial class CriticFight : OwnFight, IWished
 
     protected override void Clinked(Floor floor)
     {
-        Game.Sound.PlayEffect(SoundEffect.Tink);
-        if (_does is Does.Walks or Does.Watches && _patience > 60)
+        if (_does is Does.Walks or Does.Watches && _calm > 60)
         {
+            // (it costs a star: every time on the hard climb, else every third time)
             _rude++;
+            if (_rude % Fair(1, 3) != 0)
+            {
+                return;
+            }
             Lose();
             Mutters(s_rude);
             if (_does == Does.Walks)
@@ -306,16 +309,6 @@ internal sealed partial class CriticFight : OwnFight, IWished
                 Do(Does.Fumes, 50);
             }
         }
-    }
-
-    private void Hint()
-    {
-        if (++_patience < 2400 || _hinted)
-        {
-            return;
-        }
-        (_hinted, _patience) = (true, 60);
-        Tower.Now.Announce(Phase switch { 1 => "The Reviewer likes a near miss. Gold is near enough.", 2 => "Kindly do as the Reviewer says. For once.", _ => _does == Does.Shows ? "The stars are his own. Do strike them off." : "There is a blank in the review. It is for you." });
     }
 
     // ---- two: he directs
@@ -373,7 +366,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
                 Drop(Tricks.Dart, feet.X, feet.Y - 2, 28);
             }
         }
-        if (_wants == Wants.Still && FightTools.Far(feet.X, feet.Y, _fromX, _fromY) > 5)
+        if (_wants == Wants.Still && FightTools.Far(feet.X, feet.Y, _fromX, _fromY) > Fair(5, 9))
         {
             Judge(false);
             return;
@@ -382,10 +375,10 @@ internal sealed partial class CriticFight : OwnFight, IWished
         {
             return;
         }
-        bool there = _wants is Wants.Left or Wants.LeftSwing ? feet.X < 208 : feet.X > 304;
+        bool there = _wants is Wants.Left or Wants.LeftSwing ? feet.X < Fair(208, 220) : feet.X > Fair(304, 292);
         Judge(!away && _wants switch
         {
-            Wants.Still => true, Wants.Run => _moved > 52, Wants.Left or Wants.Right => there, Wants.Swing => _swings >= 3, _ => there && _swings >= 1,
+            Wants.Still => true, Wants.Run => _moved > Fair(52, 40), Wants.Left or Wants.Right => there, Wants.Swing => _swings >= 3, _ => there && _swings >= 1,
         });
     }
 
