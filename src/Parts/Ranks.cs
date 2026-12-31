@@ -379,7 +379,7 @@ internal sealed partial class Ranks : Part
             return nothing with { Arrived = true, Why = root.GetProperty("why").GetString() switch
             {
                 "day" => "this PC's date is not today's",
-                "closed" => "that day's board is closed",
+                "closed" => "that day's board is closed", "old" => "this version of Hyrule Below is too old, please update it",
                 "banned" => "this player is not on the boards any more",
                 _ => "the server did not take it",
             } };

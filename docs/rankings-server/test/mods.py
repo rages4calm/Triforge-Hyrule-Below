@@ -38,7 +38,7 @@ try:
     a = adm("mods"); ok("Crono's list, the new one first", a.startswith("NEW   LimitBreak 1.0.0") and "players   2" in a and "fair  LivingWorld" in a, a); print(a)
     adm("fair", "limitbreak"); p = page(); ok("fair: they move over", "With other mods" not in p and "STRONG" in p); adm("unfair", "LimitBreak"); ok("and back", "With other mods" in page())
     adm("oldest", "1.4.1"); go = lambda v: post(do="start", key=secrets.token_hex(32), mode="rush", name="X", day=0, version=v, floor=0, frames=0)
-    ok("oldest: 1.4.0 is told to update", go("1.4.0") == (422, {"ok": False, "why": "please update to 1.4.1"})); ok("1.4.1 and 1.10.0 are not", go("1.4.1")[0] == 200 and go("1.10.0")[0] == 200); ok("one that has begun goes on", strong(97)[0] == 200)
+    ok("oldest: 1.4.0 is told to update", go("1.4.0") == (422, {"ok": False, "why": "old"})); ok("1.4.1 and 1.10.0 are not", go("1.4.1")[0] == 200 and go("1.10.0")[0] == 200); ok("one that has begun goes on", strong(97)[0] == 200)
     adm("oldest", "0"); ok("taken back", go("1.4.0")[0] == 200)
 finally:
     srv.kill(); srv.wait(); time.sleep(.3); shutil.rmtree(T, ignore_errors=True)

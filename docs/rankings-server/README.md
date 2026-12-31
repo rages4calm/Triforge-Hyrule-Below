@@ -7,7 +7,7 @@
 
 `mods` lists what the players who turned "Show my mods" on play with. A mod marked NEW is on no list yet: its climbs stand on the board "With other mods", and `fair ID` moves them to the ordinary one. The mod itself has the same list (`src/Parts/Ranks.Mods.cs`): bring both up to date with the next version.
 
-`oldest 1.4.1` refuses new climbs of older versions of the mod: 1.4.0 does not look at other mods at all. Its players read "Not ranked: please update to 1.4.1." Climbs that have begun go on; `oldest 0` takes it back.
+`oldest 1.4.1` refuses new climbs of older versions of the mod: 1.4.0 does not look at other mods at all. Its players read "Not ranked: the server did not take it."; from 1.4.1 on the mod says that it is too old and asks for the update. Climbs that have begun go on; `oldest 0` takes it back.
 
 **Order:** this server goes online before a version of the mod that has "Show my mods". The older server does not know `mods` and would put such a climb on the ordinary board.
 
