@@ -8,7 +8,7 @@ using Triforge.Api;
 namespace HyruleBelow;
 
 /// The online rankings: how far he came in a Tower of the day, how fast he was in a Boss rush, sent to the boards on
-/// carl-prewitt.com/mods. The only place in this mod that goes on the Internet, and it is OFF until the player turns it on
+/// carl-prewitt.com/mods. With TowerPost the only place in this mod that goes on the Internet, and it is OFF until the player turns it on
 /// (Options > Mods > Hyrule Below > Online rankings). What is sent stands in Message(), all of it: the name of the game file,
 /// a random key made up for this alone, and the result. Nothing is read of the player or his computer, nothing is loaded and
 /// run: of the answer only a ticket and two numbers are used.
@@ -224,12 +224,7 @@ internal sealed partial class Ranks : Part
             s_next = long.MaxValue;
             return;
         }
-        var book = Read();
-        if (book.Key == null)
-        {
-            book.Key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-            Write();
-        }
+        Key();
         var message = Message(climb, "start");
         message["mode"] = rush ? "rush" : "day";
         message["day"] = DayTower.Of(climb);
@@ -267,13 +262,25 @@ internal sealed partial class Ranks : Part
         Send(RunOf(climb), "result", tell, message);
     }
 
+    /// His random number, made up when it is needed for the first time. (For TowerPost, too.)
+    public static string Key()
+    {
+        var book = Read();
+        if (book.Key == null)
+        {
+            book.Key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+            Write();
+        }
+        return book.Key;
+    }
+
     // what every message has
     private static Dictionary<string, object> Message(Climb climb, string what) => new()
     {
         ["do"] = what, ["key"] = Read().Key, ["name"] = climb.Name, ["version"] = Version,
     };
 
-    private static readonly string Version = new HyruleBelowMod().Version.ToString(3);
+    public static readonly string Version = new HyruleBelowMod().Version.ToString(3);
 
     // ---- the answers, in the game's own time
 
