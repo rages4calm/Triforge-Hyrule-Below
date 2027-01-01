@@ -167,6 +167,7 @@ internal sealed class Tower
         Puzzles.On = Modes.Of(climb) == Mode.Puzzles;
         Storey.FirmChests = climb.Rules >= 3;
         Storey.SureChests = climb.Rules >= 4;
+        Specials.On = climb.Rules >= 5 && climb.Blue == null && Modes.Of(climb) != Mode.Rush;
         LootPlaces.Forget();
         Plans = new Plans(climb.Seed, s_looks, climb.Floor);
         Builder = new Builder(this);

@@ -10,7 +10,7 @@ internal sealed class Climb
     public const string Key = "tower";
 
     /// The rules the towers are made by now. Raised when the same name would give another tower than before.
-    public const int NewestRules = 4;
+    public const int NewestRules = 5;
 
     public int Version { get; set; } = 1;
     public int Rules { get; set; } = NewestRules;
@@ -44,6 +44,9 @@ internal sealed class Climb
 
     /// What a part wants to keep: a number by a name of its own ("shop.potion"). A part adds no property to this class.
     public Dictionary<string, int> Notes { get; set; } = new();
+
+    /// A tower somebody built, as its code (Blueprint.Code.cs); null: the hundred floors of the seed.
+    public string Blue { get; set; }
 
     /// The game file's own block (hearts, sword, items) as text, for the part that saves.
     public string Link { get; set; }

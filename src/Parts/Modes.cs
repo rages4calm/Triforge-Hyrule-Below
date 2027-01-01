@@ -18,6 +18,10 @@ internal enum Mode
     Day,
     /// Only the big bosses, one after the other, with a clock (BossRush).
     Rush,
+    /// He builds the floors, and others climb them (Landlord).
+    Landlord,
+    /// A tower somebody else built (GuestTower).
+    Guest,
 }
 
 internal static class Modes
@@ -72,6 +76,8 @@ internal static class Modes
         Mode.Hard => ("Hard climb", "More foes, fewer hearts"),
         Mode.Day => ("Tower of the day", "Everybody gets this one today"),
         Mode.Rush => ("Boss rush", "Every big boss, and a clock"),
+        Mode.Landlord => ("Landlord", "You do not climb it. You run it"),
+        Mode.Guest => ("A friend's tower", "Somebody built it. Good luck"),
         _ => ("Climb", "The tower as it was meant to be"),
     };
 
