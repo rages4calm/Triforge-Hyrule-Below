@@ -100,13 +100,28 @@ internal sealed partial class Ranks : Part
         })
         .Text("Sent: your file's name, floor, time, falls, losses, level, foes, gifts, boss times, the mod's version and a random player number. With Show my mods also your mods. Nothing else.")
         .Text("The boards: carl-prewitt.com/mods, Hyrule Below, Online rankings.")
-        .Button("Delete my results", Forget, "Takes everything of you off the boards, at once, and turns this off.", () => !s_busy && Read().Key != null);
+        .Button("Delete my results", Forget, "Takes everything of you off the boards, at once, with the towers you shared and your reviews, and turns this off.", () => !s_busy && Read().Key != null);
+
+    private const string NotDeleted = "Not deleted: the server did not answer. Try again later.";
 
     private static void Forget()
     {
         Kept.Set(Setting, s_on = false);
         s_status = "Deleting ...";
-        Send(null, "forget", false, new() { ["do"] = "forget", ["key"] = Read().Key });
+        string key = Read().Key;
+        s_busy = true;
+        // (the towers he shared and his reviews first: the key belongs to both, and is thrown away only after the second)
+        TowerPost.Forget(key, (_, why) =>
+        {
+            s_busy = false;
+            if (why != null && TowerPost.IsThere)
+            {
+                s_status = NotDeleted;
+                Tower.Say("RANKS: " + s_status);
+                return;
+            }
+            Send(null, "forget", false, new() { ["do"] = "forget", ["key"] = key });
+        });
     }
 
     // ---- the climb
@@ -286,6 +301,7 @@ internal sealed partial class Ranks : Part
 
     private void TakeAll()
     {
+        TowerPost.Take();
         while (s_answers.TryDequeue(out var answer))
         {
             Take(answer);
@@ -303,7 +319,7 @@ internal sealed partial class Ranks : Part
                 (book.Key, book.Runs) = (null, new());
                 Write();
             }
-            s_status = answer.Why == null && answer.Arrived ? "Deleted." : "Not deleted: the server did not answer. Try again later.";
+            s_status = answer.Why == null && answer.Arrived ? "Deleted." : NotDeleted;
             if (!s_on)
             {
                 Tower.Say("RANKS: " + s_status);

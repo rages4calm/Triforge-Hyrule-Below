@@ -33,6 +33,9 @@ internal static class TowerPost
     private static readonly ConcurrentQueue<Action> s_answers = new();
     private static HttpClient s_client;
 
+    /// There is a post office (a lab build has one only when it is told where).
+    public static bool IsThere => !string.IsNullOrEmpty(Address);
+
     /// A letter is on its way.
     public static bool IsBusy { get; private set; }
 
