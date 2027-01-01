@@ -159,10 +159,34 @@ internal sealed class Floor
         return true;
     }
 
-    /// The nearest place where he can stand (open: and walk away from).
+    /// The places (tiles as in StandTile) from which a way leads to the middle of its garden, with all its hedges grown.
+    /// (Behind the hedges at its sides is a ledge as long as the garden, and it leads nowhere.)
+    internal HashSet<int> Inside()
+    {
+        int start = (Entry.Y >> 3) * 64 + (Entry.X >> 3);
+        var inside = new HashSet<int> { start };
+        var next = new Queue<int>(inside);
+        var hedge = Storey.Solid;
+        while (next.TryDequeue(out int at))
+        {
+            foreach (int step in new[] { 1, -1, 64, -64 })
+            {
+                int t = at + step;
+                if (StandTile(t & 63, t >> 6) && !hedge.Contains(t) && !hedge.Contains(t + 1) && !hedge.Contains(t + 64) && !hedge.Contains(t + 65) && inside.Add(t))
+                {
+                    next.Enqueue(t);
+                }
+            }
+        }
+        return inside;
+    }
+
+    /// The nearest place where he can stand (open: and walk away from). In a garden never behind its hedge.
     public (int X, int Y) NearestStand(int x, int y, bool open = false)
     {
-        if (Stand(x, y) && !(open && Shut(x >> 3, y >> 3)))
+        var inside = IsGarden ? Inside() : null;
+        bool Bad(int tx, int ty) => inside != null ? !inside.Contains(ty * 64 + tx) : open && Shut(tx, ty);
+        if (Stand(x, y) && !Bad(x >> 3, y >> 3))
         {
             return (x, y);
         }
@@ -175,7 +199,7 @@ internal sealed class Floor
                 int dx = tx * 8 - x;
                 int dy = ty * 8 - y;
                 int far = dx * dx + dy * dy;
-                if (far < least && StandTile(tx, ty) && !(open && Shut(tx, ty)))
+                if (far < least && StandTile(tx, ty) && !Bad(tx, ty))
                 {
                     least = far;
                     best = (tx * 8, ty * 8);

@@ -329,6 +329,9 @@ internal sealed class Platform
         var storey = _floor.Storey;
         var level = _floor.Level;
         var (lx, ly) = _floor.LinkAt;
+        // on the ledge at its side: that side's hedge waits until he has come in, or he would be shut out
+        var inside = _floor.Inside();
+        bool isOut = !inside.Contains((ly + 8 >> 3) * 64 + (lx >> 3)) && !inside.Contains((ly + 15 >> 3) * 64 + (lx + 7 >> 3));
         foreach (int tile in storey.Lawn)
         {
             if (_grown.Contains(tile))
@@ -338,7 +341,7 @@ internal sealed class Platform
             int tx = tile % 64 * 8, ty = tile / 64 * 8;
             float far = Far(tx + 4, ty + 4);
             // no hedge grows over Link: grass, until he steps aside
-            bool wait = storey.Solid.Contains(tile) && Math.Abs(tx + 4 - (lx + 8)) < 30 && Math.Abs(ty + 4 - (ly + 16)) < 30;
+            bool wait = storey.Solid.Contains(tile) && Math.Abs(tx + 4 - (lx + 8)) < (isOut ? 64 : 30) && (isOut || Math.Abs(ty + 4 - (ly + 16)) < 30);
             if (tall > far + 30 && !wait)
             {
                 Copy(_garden, tile);

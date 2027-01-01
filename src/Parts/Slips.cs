@@ -4,7 +4,8 @@ namespace HyruleBelow;
 
 /// Nobody hangs at an edge for ever. At a hole the game pulls Link in, and after half a second it asks for no button any
 /// more. Where the hole is narrower than he is (the rim beside a bridge of clouds), he never falls and never gets away.
-/// So: the buttons come back, and who still hangs there a second later is set on firm ground.
+/// So: the buttons come back, and who still hangs there a second later is set on firm ground. So is who stands behind a
+/// garden's hedge.
 internal sealed class Slips : Part
 {
     private const int Slipping = 1, Falls = 2;       // the game's own numbers
@@ -24,6 +25,10 @@ internal sealed class Slips : Part
         if (m.link_player_handler_state != Slipping || m.player_near_pit_state >= Falls || m.main_module_index != 7 || m.submodule_index != 0)
         {
             _for = 0;
+            if (Tower.Frame % 60 == 0 && m.link_player_handler_state == 0 && m.main_module_index == 7 && m.submodule_index == 0)
+            {
+                FromTheLedge(floor);
+            }
             return;
         }
         _for++;
@@ -43,5 +48,25 @@ internal sealed class Slips : Part
             Tower.Say($"floor {floor.Number}: he hung at an edge at {lx},{ly}, now at {x},{y - 8}");
             _for = 0;
         }
+    }
+
+    // Behind a garden's hedge nobody gets any more, but a file from before 1.4.3 may have him there: no way leads back.
+    private void FromTheLedge(Floor floor)
+    {
+        var (lx, ly) = floor.LinkAt;
+        if (!floor.IsGarden || floor.Platform is { Grown: false } || !floor.Stand(lx, ly + 8))
+        {
+            return;
+        }
+        var (x, y) = floor.NearestStand(lx, ly + 8);
+        if ((x, y) == (lx, ly + 8))
+        {
+            return;
+        }
+        Game.Link.X = floor.ToWorldX(x);
+        Game.Link.Y = floor.ToWorldY(y - 8);
+        Tower.Part<Garden>().Puff(floor);
+        Tower.Announce("The gardener found you behind the hedge. You are not a hedge.");
+        Tower.Say($"floor {floor.Number}: he stood behind the hedge at {lx},{ly}, now at {x},{y - 8}");
     }
 }
