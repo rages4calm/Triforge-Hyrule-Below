@@ -268,9 +268,10 @@ internal sealed class LastLight : Trip
         {
             return;
         }
+        int wide = Math.Min(Scene.Width, 832), from = (Scene.Width - wide) / 2;   // (a wider picture is for those who stand far apart, not for this)
         for (int i = 0; i < Scene.Width; i++)
         {
-            float near = i / (float)Scene.Width, much = Math.Min(1, all * (.42f + .95f * near * near) + (all > .8f ? (all - .8f) * 2.6f : 0));
+            float near = Math.Clamp((i - from) / (float)wide, 0, 1), much = Math.Min(1, all * (.42f + .95f * near * near) + (all > .8f ? (all - .8f) * 2.6f : 0));
             int part = (int)(256 * much);
             uint light = LandView.Mix(0xff90d0ff, 0xffe8fcff, (int)(256 * all));   // (gold, then nearly white)
             for (int j = 0; j < Scene.Height; j++)

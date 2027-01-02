@@ -17,6 +17,18 @@ internal sealed class Scene
     public static int Top { get; private set; } = -8;
     private const int Strip = 32;
 
+    /// How wide the picture of several Links can get on this screen: it stands back to twice as much. 832 at 16:9, 1152 at 21:9.
+    /// (Only the columns that are seen are worked out, See: a wide picture costs its time while it is one.)
+    public static int Widest
+    {
+        get
+        {
+            int wide = 2 * (256 + 2 * Game.Graphics.View.Current.Sides);
+            // (at 16:9 the last ten pixels on each side never show; but a landlord stands back to the last one of them)
+            return wide <= 864 ? Tower.Now?.Part<Visitors>() is { IsOn: true } ? 864 : 832 : wide + Strip - 1 & ~(Strip - 1);
+        }
+    }
+
     // the tower's place on the land: beside the castle's front garden at the bottom, over the middle of Hyrule at the top
     private const float TowerX = 2048, HighTowerY = 2900;
     public const float LowTowerY = 1730;
@@ -103,7 +115,8 @@ internal sealed class Scene
             _seen = Game.World.View;
             _away = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
         }
-        (Width, Height, Left, Top) = many ? (864, 480, -304, -128) : (576, 256, -160, -8);
+        int widest = Widest;
+        (Width, Height, Left, Top) = many ? (widest, 480, 128 - widest / 2, -128) : (576, 256, -160, -8);
         if (_pixels.Length != Width * Height)
         {
             (_pixels, _part, _kind) = (new uint[Width * Height], new uint[Width * Strip], new byte[Width * Strip]);
@@ -302,7 +315,7 @@ internal sealed class Scene
             if (lawn || Many)
             {
                 Game.Graphics.DrawBackdropWorld(whole, 0, left + x, high + top);
-                if (!lawn && _seen.Width > 576 && Tower.Now?.Shown is { } floor)
+                if (!lawn && Tower.Now?.Shown is { } floor)
                 {
                     Beside(k, left + Left, high + top, floor.ToWorldX(0));
                 }
@@ -323,13 +336,19 @@ internal sealed class Scene
         Cost[1] = Stopwatch.GetTimestamp() - start;
     }
 
-    // One picture of several who stand far apart is wider than the game's map of a room: there it would show the room once
-    // more. left: where a row of the picture begins, room: the room, both world pixels.
+    // The game's map of a room is 512 pixels wide: where the picture of several reaches further past the room than its air, it
+    // would show the room once more. left: where a row of the picture begins, room: the room, both world pixels.
     private void Beside(int strip, int left, int y, int room)
     {
         const int air = 32, more = 16;
-        Piece(_seen.X - more, room - air);
-        Piece(room + 512 + air, _seen.X + _seen.Width + more);
+        if (_seen.X < room - air)
+        {
+            Piece(_seen.X - more, room - air);
+        }
+        if (_seen.X + _seen.Width > room + 512 + air)
+        {
+            Piece(room + 512 + air, _seen.X + _seen.Width + more);
+        }
 
         void Piece(int from, int to)
         {
