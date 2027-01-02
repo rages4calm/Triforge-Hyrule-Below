@@ -300,7 +300,7 @@ internal sealed partial class Hand
     private static void Shadow(Floor floor, float x, float y, float size)
     {
         var shadow = s_shadows[Math.Clamp((int)(size * 6), 0, 5)];
-        Game.Graphics.DrawWorldStanding(shadow, 0, floor.ToWorldX((int)x) - shadow.Width / 2, floor.ToWorldY((int)y) - shadow.Height / 2, floor.ToWorldY(0) + 2);
+        HandArt.Flat(shadow, floor.ToWorldX((int)x) - shadow.Width / 2, floor.ToWorldY((int)y) - shadow.Height / 2);
     }
 
     private void DrawThings(Floor floor)
@@ -353,7 +353,7 @@ internal sealed partial class Hand
                     Shadow(floor, thing.X, thing.Y, .5f);
                     if (thing.Age < LightFor - 90 || thing.Age % 8 < 5)
                     {
-                        Game.Graphics.DrawWorldStanding(HandArt.Glow[Tower.Frame / 7 % 3], 0, x - HandArt.Glow[0].Width / 2, y - 7 - HandArt.Glow[0].Height / 2, floor.ToWorldY(0) + 3);
+                        HandArt.Flat(HandArt.Glow[Tower.Frame / 7 % 3], x - HandArt.Glow[0].Width / 2, y - 7 - HandArt.Glow[0].Height / 2, true);
                     }
                     Game.Graphics.DrawWorldStanding(HandArt.Icons[(int)HandAct.Light], 0, x - 8, y - 15, y);
                     break;

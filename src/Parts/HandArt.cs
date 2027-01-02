@@ -15,7 +15,7 @@ internal static class HandArt
     private static readonly uint s_line = GardenArt.C(44, 28, 24), s_shade = GardenArt.C(196, 164, 132), s_mid = GardenArt.C(240, 222, 190), s_light = GardenArt.C(255, 250, 232), s_soft = GardenArt.C(150, 112, 88);
     private static readonly uint s_brass = GardenArt.C(232, 184, 72), s_shine = GardenArt.C(255, 232, 140), s_dull = GardenArt.C(152, 104, 40);
 
-    private static readonly Dictionary<(int Pose, uint Color, bool Faint), ModImage> s_gloves = new();
+    private static readonly Dictionary<(int Pose, uint Color), ModImage> s_gloves = new();
 
     /// How the hand looks while it does this.
     public static int PoseOf(HandAct act) => act switch
@@ -105,18 +105,37 @@ internal static class HandArt
         return pad.Image();
     }
 
-    private static ModImage Of(int pose, uint color, bool faint)
+    private static ModImage Of(int pose, uint color)
     {
-        if (!s_gloves.TryGetValue((pose, color, faint), out var glove))
+        if (!s_gloves.TryGetValue((pose, color), out var glove))
         {
-            glove = faint ? Faint(Of(pose, color, false), 92) : Make(pose, color);
-            s_gloves[(pose, color, faint)] = glove;
+            s_gloves[(pose, color)] = glove = Make(pose, color);
         }
         return glove;
     }
 
-    /// The same picture, seen so strong (of 255).
-    public static ModImage Faint(ModImage image, uint alpha) => new(image.Width, image.Height, image.GetPixels().Select(c => c >> 24 == 0 ? 0 : c & 0xffffff | alpha << 24).ToArray());
+    // (pictures are half transparent only with a style)
+    private static readonly PictureStyle s_flat = new() { Stands = true, FootY = -600 }, s_through = new() { InFront = true, Priority = 3, Opacity = .4 };
+
+    /// It lies on the floor: under everybody, and see-through where the picture is.
+    public static void Flat(ModImage image, int x, int y, bool shines = false)
+    {
+        s_flat.Adds = shines;
+        Game.Graphics.DrawWorld(image, 0, x, y, s_flat);
+    }
+
+    // over everybody; faint: one sees through it
+    private static void Over(ModImage image, int x, int y, bool faint)
+    {
+        if (faint)
+        {
+            Game.Graphics.DrawWorld(image, 0, x, y, s_through);
+        }
+        else
+        {
+            Game.Graphics.DrawWorldInFront(image, 0, x, y, 3);
+        }
+    }
 
     // where its finger ends in the picture
     private static (int X, int Y) Tip(int pose) => pose switch { Open => (16, 39), Points => (13, 39), Pinch => (15, 37), _ => (16, 36) };
@@ -125,7 +144,7 @@ internal static class HandArt
     public static void Glove(Floor floor, float x, float y, int pose, int since, uint color, HandAct act, bool holds)
     {
         int wx = floor.ToWorldX((int)x), wy = floor.ToWorldY((int)y);
-        Game.Graphics.DrawWorldStanding(s_shadow, 0, wx - s_shadow.Width / 2, wy - s_shadow.Height / 2, floor.ToWorldY(0));
+        Flat(s_shadow, wx - s_shadow.Width / 2, wy - s_shadow.Height / 2);
         // down for a moment as it does something, and a slow up and down else
         int up = High + (since < 10 ? since < 4 ? -since * 2 : -8 + (since - 4) * 4 / 3 : (Tower.Now.Frame / 20 & 3) is 1 or 2 ? 1 : 0);
         var (tipX, tipY) = Tip(pose);
@@ -133,9 +152,9 @@ internal static class HandArt
         bool faint = Crew.Standing.Any(one => Under(one.X, one.Y, 16, 24)) || Game.Actors.Sprites.Any(s => s.Kind is ActorKind.Enemy or ActorKind.Boss && Under(s.X, s.Y - s.Z, 16, 18));
         if (holds && pose == Pinch || since < 4 && PoseOf(act) == Pinch)
         {
-            Game.Graphics.DrawWorldInFront(faint ? s_faint[(int)act] : Icons[(int)act], 0, wx - 8, wy - up - 3, 3);
+            Over(Icons[(int)act], wx - 8, wy - up - 3, faint);
         }
-        Game.Graphics.DrawWorldInFront(Of(pose, color, faint), 0, left, top, 3);
+        Over(Of(pose, color), left, top, faint);
 
         bool Under(int ax, int ay, int w, int h) => ax < left + W - 3 && ax + w > left + 3 && ay < top + H && ay + h > top + 2;
     }
@@ -247,6 +266,7 @@ internal static class HandArt
         't' => GardenArt.C(216, 168, 96),
         'T' => GardenArt.C(168, 112, 56),
         'n' => GardenArt.C(112, 64, 32),
+        'v' => s_mid,
         _ => 0,
     };
 
@@ -473,8 +493,6 @@ internal static class HandArt
             "................"),
     ];
 
-    private static readonly ModImage[] s_faint = [.. Icons.Select(i => Faint(i, 92))];
-
     /// Pieces of a pot.
     public static readonly ModImage[] Shards =
     [
@@ -483,6 +501,25 @@ internal static class HandArt
         Drawn("..##", ".#q#", "#oO#", "###."),
         Drawn(".#.", "#r#", "#L#", ".#."),
     ];
+
+    /// The glove as a small sign.
+    public static readonly ModImage Small = Drawn(
+            "................",
+            "....########....",
+            "....#rrrrrr#....",
+            "....#rryyrr#....",
+            "....########....",
+            "...#wwwwwwwv#...",
+            "..#wwwwwwwwvv#..",
+            ".#wwwwwvwvwvv#..",
+            "#vwwwwwvwvwvv#..",
+            "#vvwwwwwwwvvv#..",
+            ".##vwwwvvvvv#...",
+            "...#wwv#####....",
+            "...#wwv#........",
+            "...#wvv#........",
+            "....###.........",
+            "................");
 
     /// The cog over a machine, turning.
     public static readonly ModImage[] Cogs = [Icons[(int)HandAct.Machine], Turned(Icons[(int)HandAct.Machine])];

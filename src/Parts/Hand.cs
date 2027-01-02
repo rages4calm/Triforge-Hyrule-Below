@@ -44,15 +44,6 @@ internal sealed partial class Hand : Part
         Departs(floor, way);
     }
 
-    public override void Resume(Floor floor)
-    {
-        if (_on == floor)
-        {
-            Repaint(floor);
-        }
-        Back(floor);
-    }
-
     public override void Frame(Floor floor)
     {
         Work(floor);

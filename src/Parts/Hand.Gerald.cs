@@ -187,17 +187,23 @@ internal sealed partial class Hand
             {
                 return false;
             }
+            // (never over an edge: where there is no floor to step on he lets them through)
+            int px = dx < 0 ? -2 : 2, py = dy < 0 ? -2 : 2;
+            bool sideways = Math.Abs(dx) * 12 > Math.Abs(dy) * 15;
             var m = Game.Memory;
-            if (Math.Abs(dx) * 12 > Math.Abs(dy) * 15)
+            if (sideways && IsFirm(floor, lx + px * 5, ly) || !sideways && !IsFirm(floor, lx, ly + py * 5) && IsFirm(floor, lx + px * 5, ly))
             {
-                m.drag_player_x = (ushort)(short)((short)m.drag_player_x + (dx < 0 ? -2 : 2));
+                m.drag_player_x = (ushort)(short)((short)m.drag_player_x + px);
             }
-            else
+            else if (IsFirm(floor, lx, ly + py * 5))
             {
-                m.drag_player_y = (ushort)(short)((short)m.drag_player_y + (dy < 0 ? -2 : 2));
+                m.drag_player_y = (ushort)(short)((short)m.drag_player_y + py);
             }
             return true;
         }
+
+        // all of Link's feet are on the floor there
+        private static bool IsFirm(Floor floor, int x, int y) => !Foes.IsOpen(floor, x + 2, y + 12) && !Foes.IsOpen(floor, x + 13, y + 12) && !Foes.IsOpen(floor, x + 2, y + 23) && !Foes.IsOpen(floor, x + 13, y + 23);
 
         public void Draw(Floor floor)
         {
