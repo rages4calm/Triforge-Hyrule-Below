@@ -1,7 +1,7 @@
 namespace HyruleBelow;
 
 /// What kind of guest climbs there. (In this order in the saved climbs: new ones at the end.)
-internal enum TemperKind { Tourist, Hero, Hurried, Collector, Scholar, Unlucky, Critic, Reader }
+internal enum TemperKind { Tourist, Hero, Hurried, Collector, Scholar, Unlucky, Critic, Reader, Pupil }
 
 /// How a guest plays: numbers only, what he does with them is in Brain.
 internal sealed class Temper
@@ -60,6 +60,7 @@ internal sealed class Temper
         new() { Kind = TemperKind.Unlucky, Name = "unlucky", React = 20, Courage = .5f, Skill = .15f, Care = 0, Stops = 1100, Looks = 36, Chests = 70, Pots = 30, Patience = 3800, Wits = 30, Hearts = 4, Purse = (60, 150), Color = 0xff8ab0a0 },
         new() { Kind = TemperKind.Critic, Name = "critic", React = 11, Courage = .45f, Skill = .65f, Care = 1.3f, Stops = 360, Looks = 70, Chests = 50, Pots = 4, Patience = 2800, Wits = 70, Hearts = 4, Purse = (100, 180), Color = 0xff302828, Weight = 3 },
         new() { Kind = TemperKind.Reader, Name = "read about it", React = 15, Courage = .45f, Skill = .5f, Care = 1, Stops = 700, Looks = 50, Chests = 75, Pots = 15, Patience = 3600, Wits = 80, Hearts = 4, Purse = (60, 150), Color = 0xffd8a050 },
+        new() { Kind = TemperKind.Pupil, Name = "pupil", React = 7, Courage = .7f, Skill = .4f, Care = .1f, Stops = 700, Looks = 26, Chests = 90, Pots = 70, Patience = 2600, Wits = 45, Hearts = 4, Purse = (40, 90), Color = 0xff58a830 },
     ];
 
     public static Temper Of(TemperKind kind) => s_all[(int)kind];

@@ -43,7 +43,7 @@ internal sealed partial class Landlord
 
     private void BeginLook()
     {
-        (_eye, _near, _fast, _zoomed) = (null, false, 0, -1);
+        (_eye, _near, _fast, _zoomed, _far) = (null, false, 0, -1, false);
         _pointWas = (_pointX, _pointY);
         _slips.Clear();
         Tower.Part<Hud>().IsShown = false;
@@ -64,12 +64,18 @@ internal sealed partial class Landlord
 
     private void Follow(Visit who) => _eye = who;
 
+    private bool _far;             // the whole floor is seen: it stays so on the stairs and in a fall
+    private (int X, int Y) _middle;
+
+    // the middle of the room the first Link is in, whatever happens to him there
+    private static (int X, int Y) Middle => ((Game.Link.X & ~511) + 256, (Game.Link.Y & ~511) + 240);
+
     // the place of the world the camera looks at
     private (int X, int Y)? Where()
     {
-        if (Tower.Here is not { } floor || !_near && floor.Number > 0)
+        if (_far || Tower.Here is not { })
         {
-            return Tower.Here is { } whole ? (whole.ToWorldX(256), whole.ToWorldY(240)) : null;
+            return _far ? Middle : null;
         }
         return _eye != null && Visitors.LinkOf(_eye) is { } one ? (one.X + 8, one.Y + 12) : null;
     }
@@ -80,20 +86,32 @@ internal sealed partial class Landlord
         {
             _eye = Visitors.Here.Count > 0 ? Visitors.Here[0] : _eye;
         }
-        int now = Tower.Here is not { } floor || Tower.Riding ? -2 : floor.Number * 2 + (_near ? 1 : 0);
+        if (Tower.Here is not { } floor || Tower.Riding)
+        {
+            // (the next floor is another room of the world: it is there at once, and nothing of the picture moves)
+            if (_far && _middle != Middle)
+            {
+                _middle = Middle;
+                Game.Camera.ZoomOn(_middle.X, _middle.Y, 1);
+            }
+            return;
+        }
+        int now = floor.Number == 0 ? 0 : _near ? 1 : 2 + floor.Number;
         if (now == _zoomed)
         {
             return;
         }
-        _zoomed = now;
-        bool far = now >= 2 && !_near;
-        Game.Camera.ZoomTo(far ? .55 : 1, far ? 40 : 24);
-        if (far)
+        bool was = _far;
+        (_zoomed, _far) = (now, now >= 2);
+        if (_far)
         {
-            Game.Camera.ZoomOn(Tower.Here.ToWorldX(256), Tower.Here.ToWorldY(240), 40);
+            _middle = Middle;
+            Game.Camera.ZoomTo(.55, was ? 1 : 40);
+            Game.Camera.ZoomOn(_middle.X, _middle.Y, was ? 1 : 40);
         }
-        else
+        else if (was || now == 0)
         {
+            Game.Camera.ZoomTo(1, 24);
             Game.Camera.ZoomOnFollowed(24);
         }
     }
@@ -156,6 +174,7 @@ internal sealed partial class Landlord
         {
             Keys();
         }
+        _said_.Clear();
         if (Tower.Here is { } floor && !Tower.Riding)
         {
             foreach (var who in Visitors.Here)
@@ -182,12 +201,15 @@ internal sealed partial class Landlord
 
     private static void Draw(ModImage picture, int x, int y) => Game.Graphics.DrawBesideHud(picture, 0, x, y);
 
+    // who says something keeps clear of what the others say
+    private readonly List<(int X, int Y, int Wide, int High)> _said_ = new();
+
     // his name, or what he thinks
     private void Over(Visit who)
     {
-        if (Visitors.LinkOf(who) is not { } one || one.FellBelow)
+        if (Visitors.LinkOf(who) is not { } one || one.FellBelow || Tower.Here is not { } floor || one.X - floor.ToWorldX(0) is < -8 or > 520 || one.Y - floor.ToWorldY(0) is < -8 or > 520)
         {
-            return;
+            return;   // (or he is not through the door yet)
         }
         int sides = Game.Graphics.View.Current.Sides;
         var (x, y) = OnScreen(one.X + 8, one.Y - 4);
@@ -195,7 +217,16 @@ internal sealed partial class Landlord
         {
             var words = GeraldArt.Bubble(who.Says, false);
             int left = Math.Clamp(x - words.Width / 2, 4 - sides, 252 + sides - words.Width);
-            Draw(words, left, Math.Max(30, y - words.Height));
+            int top = Math.Max(30, y - words.Height);
+            foreach (var (bx, by, wide, high) in _said_)
+            {
+                if (left < bx + wide && bx < left + words.Width && top < by + high && by < top + words.Height)
+                {
+                    top = by >= 30 + words.Height ? by - words.Height : by + high;
+                }
+            }
+            _said_.Add((left, top, words.Width, words.Height));
+            Draw(words, left, top);
         }
         else if (who == _eye && !_near)
         {
@@ -284,7 +315,7 @@ internal sealed partial class Landlord
         {
             wide = Math.Max(wide, names[k].Width + here[k].Hearts / 8 * 7 + 20);
         }
-        int high = 19 + here.Count * 12;
+        int high = 22 + here.Count * 12;
         var px = Pixels.Plate(wide, high, 0xff281810);
         Pixels.Lay(px, wide, title, 6, 4);
         Pixels.Lay(px, wide, rest, wide - 6 - rest.Width, 4);

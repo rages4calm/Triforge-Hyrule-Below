@@ -243,9 +243,14 @@ internal sealed partial class Brain
             {
                 continue;
             }
+            if (IsTaken(1 + i))
+            {
+                continue;
+            }
             var (x, y) = floor.Storey.Chests[i];
             if (Press(floor, x, y, true) is { } keys)
             {
+                Claim(1 + i);
                 return keys;
             }
             _skip |= 1u << i;
@@ -292,7 +297,7 @@ internal sealed partial class Brain
         {
             var (x, y) = floor.Storey.Pots[i];
             int far = Math.Abs(x - _tx) + Math.Abs(y - _ty);
-            if (((_skip >> 8 + i & 1) == 0 || hurt && far < 24) && (_given >> i & 1) == 0 && far < least && IsPotThere(x, y))
+            if (((_skip >> 8 + i & 1) == 0 || hurt && far < 24) && (_given >> i & 1) == 0 && far < least && IsPotThere(x, y) && !IsTaken(9 + i))
             {
                 (best, least) = (i, far);
             }
@@ -307,6 +312,7 @@ internal sealed partial class Brain
             _given |= 1u << best;
             return null;
         }
+        Claim(9 + best);
         if (keys == Act)
         {
             _held2 = 40;
@@ -315,6 +321,20 @@ internal sealed partial class Brain
     }
 
     private uint _given;
+
+    private void Claim(int what) => Sight.Claims[Seat & 3] = (what, Tower.Frame);
+
+    private bool IsTaken(int what)
+    {
+        for (int k = 0; k < Sight.Claims.Length; k++)
+        {
+            if (k != (Seat & 3) && Sight.Claims[k].What == what && Tower.Frame - Sight.Claims[k].When is >= 0 and < 20)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private static bool Ground(Floor floor) => floor.Storey.Pots.Count > 0;
 

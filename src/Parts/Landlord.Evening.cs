@@ -32,6 +32,11 @@ internal sealed partial class Landlord
         if (House.Last is { } night)
         {
             sheets.Add(SumSheet(night));
+            sheets.Add(TownSheet());
+            if (House.Notes.GetValueOrDefault("won") == House.Day && ends)
+            {
+                sheets.AddRange(WonSheets());
+            }
         }
         if (sheets.Count == 0)
         {
@@ -75,6 +80,7 @@ internal sealed partial class Landlord
     private void NextMorning()
     {
         House.Day++;
+        Comes();
         To(Phase.Morning);
         (_talk, _talkFor) = (0, 0);
         Tower.SaveSoon();
@@ -143,9 +149,9 @@ internal sealed partial class Landlord
         Row("At the door", night.Door);
         Row("On the floors", night.Tolls);
         Row("Machines and beds", night.Things);
-        if (night.Extra != 0)
+        foreach (var (what, rupees) in night.Others)
         {
-            Row(night.ExtraFor ?? "Other", night.Extra);
+            Row(what, rupees);
         }
         Row("In the chests", -night.Chests);
         Row("Wages", -night.Wages);
@@ -157,7 +163,7 @@ internal sealed partial class Landlord
         y += 4;
         pad.Put(GeraldArt.Ink($"Today: {Stars(night.Today)} stars. The house: {Stars(night.After)}{(night.After > night.Before ? " (up)" : night.After < night.Before ? " (down)" : "")}"), 12, y);
         y += 15;
-        foreach (string row in GeraldArt.Rows(Gerald(night), SheetWide - 50))
+        foreach (string row in GeraldArt.Rows(_said ?? Gerald(night), SheetWide - 50))
         {
             pad.Put(GeraldArt.Ink(row, s_violet), 32, y);
             y += 12;
@@ -165,12 +171,6 @@ internal sealed partial class Landlord
         if (GeraldArt.Him() is { } him)
         {
             pad.Put(him.Head, 12, y - 20);
-        }
-        y += 3;
-        foreach (string row in GeraldArt.Rows(_hortensia ?? "", SheetWide - 26))
-        {
-            pad.Put(GeraldArt.Ink(row), 12, y);
-            y += 12;
         }
         return pad.Image();
 

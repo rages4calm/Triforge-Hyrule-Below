@@ -137,7 +137,7 @@ internal static class Machine
     {
         const int top = 16, bottom = 472;
         // (one picture of several who stand far apart is wider than that: as far as it reaches)
-        int left = Scene.Wide ? Math.Clamp((Game.World.View.Width - 512) / 2 + 8, 32, 160) : 32, right = 512 - left;
+        int left = Scene.Wide ? Math.Clamp((Game.World.View.Width - 512) / 2 + 8, 32, 184) : 32, right = 512 - left;
         var m = Game.Memory;
         int bx = floor.ToWorldX(0);
         int by = floor.ToWorldY(0);

@@ -29,7 +29,15 @@ internal sealed class House
     /// How Hortensia's house stands, in hundredths of a star.
     public int Rival { get; set; } = 320;
 
+    /// What is special about this day, and what he says to it.
+    public Happening Today { get; set; }
+    public int Answer { get; set; }
+
+    /// best: the most hundredths of a star so far; rise: the last day of the higher wages; won: the day Hortensia sold.
     public Dictionary<string, int> Notes { get; set; } = new();
+
+    /// Hortensia's house is his, too.
+    public bool IsWon => Notes.ContainsKey("won");
 }
 
 /// One review.
@@ -51,8 +59,9 @@ internal sealed class Night
     public int Door { get; set; }
     public int Tolls { get; set; }
     public int Things { get; set; }
-    public int Extra { get; set; }
-    public string ExtraFor { get; set; }
+
+    /// What else came in or went out, and for what.
+    public Dictionary<string, int> Others { get; set; } = new();
     public int Wages { get; set; }
     public int Chests { get; set; }
 
@@ -61,5 +70,5 @@ internal sealed class Night
     public int Before { get; set; }
     public int After { get; set; }
 
-    public int Total => Door + Tolls + Things + Extra - Wages - Chests;
+    public int Total => Door + Tolls + Things + Others.Values.Sum() - Wages - Chests;
 }

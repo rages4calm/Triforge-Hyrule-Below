@@ -12,6 +12,10 @@ internal static class Guests
         "Cleo", "Mr. Ash", "Dora", "Finn", "Mrs. Oak", "Waldo", "Zelma", "Basil", "Greta", "Mr. Still", "Nora", "Rufus",
     ];
 
+    private static readonly string[] s_pupils = ["Bo", "Ida", "Tim", "Little Oak", "Flo", "Max", "Lotte", "Ben", "Wim", "Ella", "Small Ed", "Pia"];
+
+    public const string Furst = "H. Furst";
+
     // what each of them wears: two of one tour never wear the same
     private static PlayerColor ColorOf(TemperKind kind) => kind switch
     {
@@ -22,23 +26,30 @@ internal static class Guests
     public static List<Visit> Of(ulong seed, House house, int floors, int crowd = -1)
     {
         var dice = new Rng(seed, 900 + house.Day, Rng.Purpose("guests"));
-        int count = crowd >= 0 ? crowd : HouseBooks.Crowd(house.Day, house.Said, floors, house.Door), most = HouseBooks.Most(house.Day, house.Said, floors);
+        int count = crowd >= 0 ? crowd : Events.Crowd(house, floors), most = HouseBooks.Most(house.Day, house.Said, floors);
         var all = new List<Visit>();
         var names = new HashSet<string>();
         for (int tour = 0; all.Count < count; tour++)
         {
             // (the very first guest comes alone: then there is one to look at)
-            int together = tour == 0 && house.Day == 1 ? 1 : dice.Range(1, most);
+            bool school = house.Today == Happening.School && tour < 2;
+            int together = school ? 4 : tour == 0 && house.Day == 1 ? 1 : dice.Range(1, most);
             var colors = new HashSet<PlayerColor>();
             for (int k = 0; k < together && all.Count < count; k++)
             {
-                var kind = KindOf(house, dice, tour == 0 && k == 0);
+                // (the class: a teacher, and seven who are not)
+                bool boss = k == 0 && tour == 0;
+                var kind = school ? boss ? TemperKind.Scholar : TemperKind.Pupil : KindOf(house, dice, boss);
                 string name;
                 do
                 {
-                    name = dice.Of(s_names);
+                    name = kind == TemperKind.Pupil ? dice.Of(s_pupils) : school ? "Miss Ink" : dice.Of(s_names);
                 }
                 while (!names.Add(name));
+                if (house.IsWon && boss && !school && house.Day % 5 == 0)
+                {
+                    (name, kind) = (Furst, TemperKind.Hurried);   // (she wants to see what he does with her house)
+                }
                 var color = ColorOf(kind);
                 while (!colors.Add(color))
                 {

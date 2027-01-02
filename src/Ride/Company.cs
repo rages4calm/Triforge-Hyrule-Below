@@ -18,6 +18,7 @@ internal static class Company
     /// This is the one place for it. (The game cannot do it yet: until then the scenes are drawn where all of them look.)
     public static void OnePicture(bool on)
     {
+        on &= Tower.Now?.Part<Visitors>() is not { IsOn: true };   // (a landlord sees the whole floor from far away, on the stairs too)
         if (on != IsOnePicture)
         {
             Game.Players.ShareOnePicture = IsOnePicture = on;

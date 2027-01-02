@@ -16,7 +16,10 @@ internal sealed partial class Landlord
     ];
 
     private bool _near_;           // he stands before the desk
+    private enum Row { Open, Plans, Walk, Door, Event, Said }
+
     private string[] _lines;       // the desk's list is open
+    private readonly List<Row> _rows = new();
     private int _line, _floor = 1, _age, _talk, _talkFor;
     private string _no;            // why not
     private IDisposable _listening;
@@ -126,18 +129,27 @@ internal sealed partial class Landlord
     private void Fill()
     {
         _floor = Math.Clamp(_floor, 1, Math.Max(1, Tower.Blue.Floors.Count));
-        var lines = new List<string>
+        var lines = new List<string>();
+        _rows.Clear();
+        Add(Row.Open, "Open the doors");
+        Add(Row.Plans, $"Plans: < floor {_floor} >");
+        Add(Row.Walk, $"Walk there: < floor {_floor} >");
+        Add(Row.Door, House.Door == 0 ? "At the door: < free >" : $"At the door: < {House.Door} rupees >");
+        if (House.Today != Happening.None)
         {
-            "Open the doors",
-            $"Plans: < floor {_floor} >",
-            $"Walk there: < floor {_floor} >",
-            House.Door == 0 ? "At the door: < free >" : $"At the door: < {House.Door} rupees >",
-        };
+            Add(Row.Event, $"{Events.Question(House.Today)}: < {Events.Answers(House.Today)[House.Answer]} >");
+        }
         if (House.Book.Count > 0)
         {
-            lines.Add("What they said");
+            Add(Row.Said, "What they said");
         }
         _lines = [.. lines];
+
+        void Add(Row row, string line)
+        {
+            _rows.Add(row);
+            lines.Add(line);
+        }
     }
 
     private void PageKeys(Buttons pressed)
@@ -157,7 +169,8 @@ internal sealed partial class Landlord
             (_line, _no) = ((_line + step + _lines.Length) % _lines.Length, null);
             Game.Sound.PlayEffect(SoundEffect.MenuCursor);
         }
-        if (side != 0 && _line is 1 or 2)
+        var row = _rows[_line];
+        if (side != 0 && row is Row.Plans or Row.Walk)
         {
             _floor += side;
             int most = Math.Max(1, Tower.Blue.Floors.Count);
@@ -165,7 +178,13 @@ internal sealed partial class Landlord
             Game.Sound.PlayEffect(SoundEffect.MenuCursor);
             Fill();
         }
-        else if (side != 0 && _line == 3)
+        else if (side != 0 && row == Row.Event)
+        {
+            House.Answer = 1 - House.Answer;
+            Game.Sound.PlayEffect(SoundEffect.MenuCursor);
+            Fill();
+        }
+        else if (side != 0 && row == Row.Door)
         {
             int at = Array.FindIndex(HouseBooks.Doors, d => d >= House.Door);
             House.Door = HouseBooks.Doors[Math.Clamp(at + side, 0, HouseBooks.Doors.Length - 1)];
@@ -187,21 +206,21 @@ internal sealed partial class Landlord
 
     private void Chosen()
     {
-        switch (_line)
+        switch (_rows[_line])
         {
-            case 0:
+            case Row.Open:
                 _no = OpenDoors();
                 Game.Sound.PlayEffect(_no == null ? SoundEffect.SwordShine : SoundEffect.Error);
                 break;
-            case 1:
+            case Row.Plans:
                 Plans(_floor);
                 break;
-            case 2 when _floor <= Tower.Blue.Floors.Count:
+            case Row.Walk when _floor <= Tower.Blue.Floors.Count:
                 int to = _floor;
                 ClosePages();
                 Tower.Go(to, Tower.Now[to].Entry.X, Tower.Now[to].Entry.Y);
                 break;
-            case 4:
+            case Row.Said:
                 OpenSheets(false);
                 break;
             default:
@@ -238,6 +257,9 @@ internal sealed partial class Landlord
         {
             return;
         }
+        DrawHers(floor);
+        DrawAudit(floor);
+        DrawPaper();
         int x = floor.ToWorldX(DeskX), y = floor.ToWorldY(DeskY), foot = y + s_desk.Height;
         if (GeraldArt.Whole() is { } him)
         {
@@ -257,7 +279,7 @@ internal sealed partial class Landlord
         }
     }
 
-    private string Says() => _phase != Phase.Morning ? null : House.Day == 1 ? _talk < s_keys.Length && !House.Notes.ContainsKey("keys") ? s_keys[_talk] : null : _since is > 40 and < 340 ? Hello() : null;
+    private string Says() => _phase != Phase.Morning || _atHers ? null : House.Day == 1 ? _talk < s_keys.Length && !House.Notes.ContainsKey("keys") ? s_keys[_talk] : null : _since is > 40 and < 340 ? Events.Morning(House.Today) ?? Hello() : null;
 
     // a desk from above and before: papers, an ink pot, the big plan
     private static readonly ModImage s_desk = MakeDesk();
@@ -278,7 +300,8 @@ internal sealed partial class Landlord
         var list = Cached($"desk{title}{_line}{string.Join("|", _lines)}", () => GardenArt.List(title, _lines, _line));
         int y = 60;
         Draw(list, 128 - list.Width / 2, y);
-        string foot = _no ?? (_line == 0 ? People() : _line == 1 ? Tower.Blue.Floors.Count < House.Room ? $"Room for {House.Room} floors" : "More room with more stars" : null);
+        var on = _rows[_line];
+        string foot = _no ?? (on is Row.Open or Row.Door ? People() : on == Row.Event ? Events.Morning(House.Today) : on == Row.Plans ? Tower.Blue.Floors.Count < House.Room ? $"Room for {House.Room} floors" : "More room with more stars" : null);
         if (foot != null)
         {
             int k = 0;
@@ -292,7 +315,7 @@ internal sealed partial class Landlord
 
     private string People()
     {
-        int want = HouseBooks.Crowd(House.Day, House.Said, Tower.Blue.Floors.Count, House.Door);
+        int want = Events.Crowd(House, Tower.Blue.Floors.Count);
         return want == 1 ? "One guest is waiting" : $"{want} guests are waiting";
     }
 

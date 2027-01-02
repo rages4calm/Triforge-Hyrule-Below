@@ -25,6 +25,8 @@ internal sealed class Visit
     public string FaintedBy;
     public int Waited;        // frames in which he did not know on
     public int Helped, Teased;   // by the landlord's hand
+    public int Umbrella;      // 1: lent to him, 2: sold
+    public bool Strikes;      // nobody was at work
     public int Stones, Stars_, Belts;   // stones that broke under him...
     public Leaves How;
     public int Floors;        // so many were open
@@ -34,6 +36,9 @@ internal sealed class Visit
     // ---- while he is here
     public string Says;       // what stands over him
     public int SaysFor;       // frames
+    public string Later;      // what he wants to say, when the others are through
+    public int LaterFor;      // for so long it is still worth it
+    public string Said;       // the last one
     public int Quiet;         // so long he says nothing new
     public int HurtTold;
     public int Before;        // so long he has stood before a thing
@@ -74,7 +79,16 @@ internal sealed class Visit
     {
         if (words != null)
         {
-            (Says, SaysFor, Quiet) = (words, frames, 420);
+            (Says, Said, SaysFor, Quiet, Later) = (words, words, frames, 420, null);
+        }
+    }
+
+    /// When nobody else talks; after a while he keeps it to himself.
+    public void Wants(string words)
+    {
+        if (words != null)
+        {
+            (Later, LaterFor) = (words, 360);
         }
     }
 

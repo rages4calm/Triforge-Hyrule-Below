@@ -30,9 +30,15 @@ internal sealed partial class Landlord
     private void Rivals()
     {
         var house = House;
+        house.Notes["best.was"] = Math.Max(300, house.Notes.GetValueOrDefault("best"));
         house.Notes["best"] = Math.Max(house.Notes.GetValueOrDefault("best"), house.Said);
         var dice = new Rng(Tower.Climb.Seed, 2000 + house.Day, Rng.Purpose("hortensia"));
         house.Rival = Math.Clamp(house.Rival + dice.Range(-14, 16), 220, 470);
+        if (house.IsWon)
+        {
+            _hortensia = dice.Of(["The annex did well today. Nobody leaned on it.", "The annex lost a floor in the wind. We have taped it on again.", "Somebody ate a piece of the annex. He says it was dry."]);
+            return;
+        }
         bool ahead = house.Said > house.Rival;
         string[] lines = ahead ? ["She looks over at us a lot.", "She painted her door in our colour.", "She says our lawn is hers. It is not."] : ["She has new curtains.", "She waves. It is not a friendly wave.", "There is a queue. She put it there herself."];
         _hortensia = $"Hortensia's house: {Stars(house.Rival)} stars. {dice.Of(lines)}";

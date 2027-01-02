@@ -9,22 +9,36 @@ internal static class Opinion
     public static bool IsDear(TemperKind kind, int door, int floors, int said) =>
         door > HouseBooks.Fair(floors, said) * (kind switch { TemperKind.Tourist or TemperKind.Critic => 2.2f, TemperKind.Hurried => 2.6f, TemperKind.Collector => 1.4f, _ => 1.8f });
 
-    public static (int Stars, string Text) Of(Visit v, BlueFloor[] house, int said, Rng dice)
+    public static (int Stars, string Text) Of(Visit v, BlueFloor[] house, int said, Rng dice, HashSet<string> written = null)
     {
+        written ??= new();
         var points = Points(v, house, said).ToList();
         float sum = 2.9f + points.Sum(p => p.Stars);
         int stars = Math.Clamp((int)MathF.Round(sum), 1, 5);
+        if (v.Name == Guests.Furst)
+        {
+            return (Math.Min(stars, 4), dice.Of(["I was faster in mine. It was lower. Nobody asks that.", "Four stars would be five if it were mine. It was mine.", "The cardboard was better before.", "I held the record here. I hold it now. I was alone."]));
+        }
         // what weighs most is said; what goes against the rest of it only when it weighs a lot
         var told = new List<string>();
         foreach (var point in points.Where(p => p.Words.Length > 0).OrderByDescending(p => p.Weight + dice.Below(3)).Take(2))
         {
-            told.Add(string.Format(dice.Of(point.Words), v.FellFrom, v.HurtBy ?? "somebody", v.FaintedBy ?? "somebody", v.Top, v.Falls, v.Door, v.Chests, v.Beaten));
+            told.Add(string.Format(New(point.Words), v.FellFrom, v.HurtBy ?? "somebody", v.FaintedBy ?? "somebody", v.Top, v.Falls, v.Door, v.Chests, v.Beaten));
         }
         if (told.Count < 2 && dice.Chance(60) || told.Count == 0)
         {
-            told.Add(dice.Of(Ends(v.Kind, stars)));
+            told.Add(New(Ends(v.Kind, stars)));
         }
         return (stars, string.Join(" ", told));
+
+        // (one that is not in today's book yet, as long as there is one)
+        string New(string[] words)
+        {
+            int first = dice.Below(words.Length);
+            string chosen = Enumerable.Range(0, words.Length).Select(k => words[(first + k) % words.Length]).FirstOrDefault(w => !written.Contains(w)) ?? words[first];
+            written.Add(chosen);
+            return chosen;
+        }
     }
 
     // {0} floor he fell from, {1} who hurt him most, {2} who had him, {3} his highest floor, {4} falls, {5} the price, {6} chests, {7} foes beaten
@@ -39,7 +53,7 @@ internal static class Opinion
         switch (v.How)
         {
             case Leaves.Roof:
-                yield return new(1.1f, 4, "roof", "Got to the top. Nobody clapped. I did.", "The roof is real. I stood on it.", "All the way up. Then there was a flag. Nice flag.", "I touched the flag. Is that allowed?");
+                yield return new(1.1f, 4, "roof", "Got to the top. Nobody clapped. I did.", "The roof is real. I stood on it.", "All the way up. Then there was a flag. Nice flag.", "I touched the flag. Is that allowed?", "The roof. It is where the house stops. Good idea.", "Top floor. I waved. A bird looked away.", "Went up, was up, came down. It works.");
                 break;
             case Leaves.Fainted:
                 yield return new(kind == TemperKind.Hero ? -.6f : kind == TemperKind.Unlucky ? -.5f : -1.2f, 9, "faint",
@@ -69,8 +83,28 @@ internal static class Opinion
             yield return new(.5f, 4, "tall", "{3} floors. My knees want a word with the builder.", "So high that I could see the next review coming.", "I went up before lunch. It is Thursday now.");
         }
 
+        // ---- the day it was
+        if (v.Umbrella > 0)
+        {
+            yield return v.Umbrella == 1 ? new(.15f, 3, "rain", "They lent me an umbrella. I still have it. Don't tell.", "It rained. They had umbrellas. That is all I ask.")
+                : new(-.35f, 5, "rain", "Bought an umbrella to walk in through a door.", "The umbrella costs extra. The rain was free.");
+        }
+        if (v.Strikes)
+        {
+            yield return kind == TemperKind.Hero ? new(-.3f, 9, "strike", "I challenged a strike poster. It won.", "All opponents were on strike. I support them. I am also bored.")
+                : new(.1f, 5, "strike", "They were on strike. Best service so far.", "Nobody bit me. They were all in the canteen.");
+        }
+        if (kind == TemperKind.Pupil)
+        {
+            yield return v.Falls > 0 ? new(.5f + .3f * Math.Min(3, v.Falls), 9, "pupil", "I fell {4} times!! Tim only once!!", "The hole is the best. The rest is stairs.", "You can FALL there. For free. Mama has to come too.")
+                : v.Chests > 0 ? new(.6f, 7, "pupil", "I found a chest. It is mine. It is under my bed.", "There was treasure and Miss Ink said no.") : new(-.4f, 6, "pupil", "There was a lot of stairs. We have stairs at school.", "It was ok. I wanted to fall. I was not allowed.");
+        }
+
         // ---- holes
-        if (v.SameHole > 0)
+        if (kind == TemperKind.Pupil)
+        {
+        }
+        else if (v.SameHole > 0)
         {
             yield return new(kind == TemperKind.Unlucky ? .1f : -.3f, 9, "hole", "Fell into the same hole twice. The hole was polite.", "Floor {0} has a hole. I went back to check. It does.", "The hole on floor {0} knows my name now.");
         }
@@ -80,7 +114,10 @@ internal static class Opinion
         }
 
         // ---- the price
-        if (v.Door == 0 && v.Top > 0)
+        if (kind == TemperKind.Pupil)
+        {
+        }
+        else if (v.Door == 0 && v.Top > 0)
         {
             yield return new(.4f, 3, "price", "It costs nothing. So I expected nothing. Fair.", "Free entry. I looked for the trick. There were several.");
         }
@@ -100,7 +137,7 @@ internal static class Opinion
         }
         if (kind == TemperKind.Hero)
         {
-            yield return v.Beaten >= 2 + v.Top ? new(1f, 6, "fights", "{7} opponents. Two of them deserved it.", "Good fights. The furniture held.", "{7} beaten. I would do it again. They would not.")
+            yield return v.Strikes ? new(0, 0, "fights") : v.Beaten >= 2 + v.Top / 2 ? new(1f, 6, "fights", "{7} opponents. Two of them deserved it.", "Good fights. The furniture held.", "{7} beaten. I would do it again. They would not.")
                 : new(-.7f, 6, "fights", "I came to fight. I climbed stairs.", "Nobody attacked me properly. Poor service.");
         }
         if (v.Hurt == 0 && v.Top > 2 && kind is TemperKind.Tourist or TemperKind.Critic)
@@ -189,6 +226,7 @@ internal static class Opinion
 
     private static string[] Ends(TemperKind kind, int stars) => kind switch
     {
+        TemperKind.Pupil => ["Good.", "I am seven.", "The end."],
         TemperKind.Tourist => ["Will show pictures.", "My feet say one star less.", "The postcards are missing."],
         TemperKind.Hero => ["I left my name on a wall. Sorry.", "Ask for me if it gets worse."],
         TemperKind.Hurried => ["Bye.", "No time for more words."],

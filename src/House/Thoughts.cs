@@ -11,6 +11,7 @@ internal static class Thoughts
         TemperKind.Collector => One(dice, "I heard there are pots.", "Big pockets. Just in case."),
         TemperKind.Scholar => One(dice, "Built by whom? When? Why?", "I have read the door. Twice."),
         TemperKind.Unlucky => One(dice, "I stepped on my hat.", "It is not going to rain. Right?"),
+        TemperKind.Pupil => One(dice, "First! I am FIRST!", "Is there a hole? I want the hole.", "I have to go. Never mind."),
         TemperKind.Critic => One(dice, "I will be fair. At first.", "The lawn: short. Like my patience."),
         _ => One(dice, "So this is it. It looked bigger.", $"The paper says {house.Said / 100}.{house.Said / 10 % 10} stars."),
     };
@@ -35,6 +36,7 @@ internal static class Thoughts
                 TemperKind.Collector => blue.Things.Exists(t => t.What == Thing.Chest) ? "A chest. MINE." : blue.Things.Exists(t => t.What == Thing.Pot) ? "Pots. So many pots." : "Nothing? Not even a pot?",
                 TemperKind.Scholar => blue.Goal is Goal.Lamps or Goal.Switch ? "Ah. A question." : "Hm. And what is asked?",
                 TemperKind.Unlucky => blue.Squares.Contains(Ground.Hole) ? "I see the hole. I SEE it." : "Something will happen. I know.",
+                TemperKind.Pupil => blue.Squares.Contains(Ground.Hole) ? "A HOLE! Everybody! A hole!" : One(dice, "What does this do? Oops.", "Are we there?", "He pushed me!"),
                 TemperKind.Critic => One(dice, "Who chose this carpet?", "Hm.", "I write that down."),
                 _ => One(dice, "The paper did not mention this.", "Page two was about this floor."),
             };
@@ -48,7 +50,7 @@ internal static class Thoughts
         };
     }
 
-    public static string Fell(Visit v, Dice dice) => v.SameHole > 0 ? One(dice, "The SAME hole.", "Hello again, hole.", "We have to stop meeting like this.") : v.Kind == TemperKind.Unlucky ? One(dice, "There it is.", "I knew it. I knew it.") : One(dice, "That was not the stairs.", "Nobody saw that.", "I was here before. Hello.", "Down. Good. Also a direction.");
+    public static string Fell(Visit v, Dice dice) => v.Kind == TemperKind.Pupil ? One(dice, "AGAIN!", "Wheee.", "Did you see that? Did you?", "I was faster than you!") : v.SameHole > 0 ? One(dice, "The SAME hole.", "Hello again, hole.", "We have to stop meeting like this.") : v.Kind == TemperKind.Unlucky ? One(dice, "There it is.", "I knew it. I knew it.") : One(dice, "That was not the stairs.", "Nobody saw that.", "I was here before. Hello.", "Down. Good. Also a direction.");
 
     public static string Hurts(Visit v, string who, Dice dice) => v.Kind == TemperKind.Hero ? One(dice, "Ha! Again!", "That tickled.") : One(dice, "Ow.", $"{who} bit me. I think.", "I am a GUEST.", "Is that in the price?");
 

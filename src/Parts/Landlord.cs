@@ -55,6 +55,10 @@ internal sealed partial class Landlord : Part
         {
             return;
         }
+        if (House.Today == Happening.None)
+        {
+            Comes();
+        }
         To(Phase.Morning);
         Game.Link.Rupees = _gave = Shown;
         Arm();
@@ -82,6 +86,7 @@ internal sealed partial class Landlord : Part
             EndDay();
         }
         ClosePages();
+        SkyBack();
         _phase = Phase.None;
         _keptClimb = null;
         _keptBlock = null;
@@ -100,6 +105,7 @@ internal sealed partial class Landlord : Part
             return;
         }
         SetDesk(floor);
+        SetHers(floor);
         switch (_phase)
         {
             case Phase.Morning:
@@ -135,6 +141,7 @@ internal sealed partial class Landlord : Part
             return;
         }
         Purse();
+        Sky();
         Look();
     }
 

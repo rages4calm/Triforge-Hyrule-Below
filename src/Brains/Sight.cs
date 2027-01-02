@@ -36,6 +36,9 @@ internal static class Sight
     /// Where it is better not to walk: round a bar of fire, a dog on its chain (tile + 4096 * radius in tiles).
     public static readonly List<int> Zones = new();
 
+    /// What each of those who play here goes for (chests 1-8, pots from 9 on), and when he said so: nobody runs for what another one is at.
+    public static readonly (int What, int When)[] Claims = new (int, int)[Crew.Most];
+
     private static int s_frame = -1;
     private static Floor s_floor;
     private static readonly int[] s_seen = new int[64];   // by slot: since when it is there

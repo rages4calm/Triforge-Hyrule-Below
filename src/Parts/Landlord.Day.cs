@@ -13,6 +13,8 @@ internal sealed partial class Landlord
     private int _open;                     // so many floors the inspector lets them onto
     private Night _night;
     private bool _close;                   // no more tours
+    private readonly HashSet<string> _written = new();   // the sentences of today: nobody writes what somebody else has written
+    private Blueprint _dayHouse;           // what they climb: his house, or the same without staff
 
     public IReadOnlyList<Visit> Waiting => _guests.Where(v => v.Tour > _tour).ToList();
 
@@ -42,8 +44,12 @@ internal sealed partial class Landlord
         ClosePages();
         _keptClimb = Tower.Climb.ToText();
         _keptBlock = Block.OfGame();
+        bool empty = House.Today == Happening.Strike && House.Answer == 1;
+        _dayHouse = empty ? Events.Empty(Tower.Blue) : Tower.Blue;
         _guests = Guests.Of(Tower.Climb.Seed, House, _open);
+        BeginEvent();
         _gone = new();
+        _written.Clear();
         _night = new Night { Day = House.Day, Before = House.Said };
         (_tour, _tourFor, _empty, _close) = (-1, 0, 0, false);
         Visitors.Happened += Happens;
@@ -72,10 +78,10 @@ internal sealed partial class Landlord
     }
 
     // everything in the house is as on the first day: foes, chests, locks
-    private static void Fresh()
+    private void Fresh()
     {
         var climb = Tower.Climb;
-        Tower.AllNew();
+        Tower.AllNew(_dayHouse);
         climb.Purse = null;
         foreach (string key in climb.Notes.Keys.Where(k => k.StartsWith("crew.") || k.StartsWith("blue.")).ToList())
         {
@@ -99,7 +105,7 @@ internal sealed partial class Landlord
             foreach (var who in tour)
             {
                 who.Floors = _open;
-                who.Say(Thoughts.Lawn(who, House, _open, House.Door, who.Dice), 130);
+                who.Wants(Thoughts.Lawn(who, House, _open, House.Door, who.Dice));
             }
             Visitors.Bring(tour);
             House.Guests += tour.Count;
@@ -111,11 +117,11 @@ internal sealed partial class Landlord
         {
             if (way is Way.Hole or Way.Thrown)
             {
-                who.Say(Thoughts.Fell(who, who.Dice));
+                who.Wants(Thoughts.Fell(who, who.Dice));
             }
             else if (way is Way.Stairs or Way.Door && floor.Number > 0 && who.Top == floor.Number && who.Says == null)
             {
-                who.Say(Thoughts.Floor(who, floor, who.Dice));
+                who.Wants(Thoughts.Floor(who, floor, who.Dice));
             }
         }
         _roof = 0;
@@ -173,7 +179,26 @@ internal sealed partial class Landlord
         {
             who.Says = null;
         }
-        if (who.Quiet > 0)
+        if (who.Later != null)
+        {
+            // one after the other, and nobody says what somebody has just said
+            int talks = 0;
+            bool same = false;
+            foreach (var other in Visitors.Here)
+            {
+                talks += other.Says != null ? 1 : 0;
+                same |= other != who && (other.Says == who.Later || other.Said == who.Later);
+            }
+            if (same || --who.LaterFor <= 0)
+            {
+                who.Later = null;
+            }
+            else if (talks == 0 || talks == 1 && who.LaterFor < 260)
+            {
+                who.Say(who.Later, 120);
+            }
+        }
+        if (who.Quiet > 0 || who.Later != null)
         {
             who.Quiet--;
             return;
@@ -181,7 +206,7 @@ internal sealed partial class Landlord
         var brain = who.Brain;
         if (brain.Now == Brain.Doing.Lost || brain.Now == Brain.Doing.Goal && brain.Age > 1500)
         {
-            who.Say(Thoughts.Lost(who, who.Dice));
+            who.Wants(Thoughts.Lost(who, who.Dice));
         }
         else if (who.Hurt > who.HurtTold + 7)
         {
@@ -198,7 +223,7 @@ internal sealed partial class Landlord
         {
             case "higher" when number == 1:
                 // the door: it is paid inside
-                int door = House.Door;
+                int door = Events.DoorOf(House, who.Kind);
                 bool dear = Opinion.IsDear(who.Kind, door, _open, House.Said);
                 who.Door = door;
                 if (!who.Pays(door))
@@ -207,9 +232,10 @@ internal sealed partial class Landlord
                     Visitors.Goes(who, Leaves.Broke);
                     return;
                 }
-                who.Say(Thoughts.AtDoor(who, door, dear, who.Dice));
+                who.Wants(Thoughts.AtDoor(who, door, dear, who.Dice));
                 _night.Door += door;
                 Gets(who, door);
+                Umbrella(who);
                 break;
             case "higher" when number > 1 && number <= _open:
                 if (!who.Pays(HouseBooks.Toll))
@@ -270,7 +296,7 @@ internal sealed partial class Landlord
     {
         _gone.Add(who);
         int weight = who.Temper.Weight;
-        var (stars, text) = Opinion.Of(who, Tower.Blue.Floors.Take(_open).ToArray(), House.Said, new Rng(Tower.Climb.Seed, House.Day * 64 + _gone.Count, Rng.Purpose("opinion")));
+        var (stars, text) = Opinion.Of(who, Tower.Blue.Floors.Take(_open).ToArray(), House.Said, new Rng(Tower.Climb.Seed, House.Day * 64 + _gone.Count, Rng.Purpose("opinion")), _written);
         (who.Stars, who.Review) = (stars, text);
         House.Said = HouseBooks.After(House.Said, House.Reviews, stars, weight);
         House.Reviews++;
@@ -292,6 +318,8 @@ internal sealed partial class Landlord
         var (climb, kept) = (Tower.Climb, Climb.FromText(_keptClimb));
         (climb.Level, climb.Xp, climb.Floors, climb.Notes, climb.Gifts, climb.Highest, climb.Garden, climb.Falls, climb.Losses, climb.Foes, climb.Purse) =
             (kept.Level, kept.Xp, kept.Floors, kept.Notes, kept.Gifts, kept.Highest, kept.Garden, kept.Falls, kept.Losses, kept.Foes, kept.Purse);
+        Tower.AllNew(Blueprint.FromCode(kept.Blue, out _));
+        climb.Floors = kept.Floors;
         Block.ToGame(_keptBlock);
         (_keptClimb, _keptBlock) = (null, null);
         if (_phase != Phase.Closes)
@@ -300,11 +328,15 @@ internal sealed partial class Landlord
             return;
         }
         var house = climb.House;
-        _night.Wages = BuildItems.WageOf(Tower.Blue);
+        _night.Wages = Events.Wages(house, BuildItems.WageOf(Tower.Blue));
         _night.After = house.Said;
         int stars = _gone.Sum(v => v.Stars * v.Temper.Weight), count = _gone.Sum(v => v.Temper.Weight);
         _night.Today = count == 0 ? house.Said : stars * 100 / count;
-        house.Till = Math.Max(0, house.Till - _night.Wages);
+        house.Till -= _night.Wages;
+        house.Notes["falls"] = house.Notes.GetValueOrDefault("falls") + _gone.Sum(v => v.Falls);
+        house.Notes["fainted"] = house.Notes.GetValueOrDefault("fainted") + _gone.Count(v => v.How == Leaves.Fainted);
+        EndEvent(Tower.Blue.Floors.Count);
+        house.Till = Math.Max(0, house.Till);
         house.Last = _night;
         house.Book = _gone.Select(v => new Told { Name = v.Name, Kind = (int)v.Kind, Color = v.Color, Stars = v.Stars, Paid = v.Spent, Text = v.Review }).ToList();
         house.Room = Math.Max(house.Room, HouseBooks.Room(house.Said, house.Guests));

@@ -4,7 +4,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// A landlord's days (HB_MODE=7 HB_FLOOR=0): HB_HOUSE=n plays n days: it opens the doors by the desk, looks on, and reads the evening.
-/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSETELL=n: who is where, every n frames. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
+/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSEEVENT=n, HB_HOUSEANSWER=0/1: what that day brings (Happening) and what he says to it. HB_HOUSEFLOORS=n: it has so many floors, those of HB_HOUSEOF=small/every/cruel again and again. HB_HOUSEFAR=y: the lawn from far away, in the morning. HB_HOUSETELL=n: who is where, every n frames. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
 /// with HB_BUILT it has those floors. HB_HOUSEKEYS=frame:buttons,...: what the landlord presses (each for 4 frames).
 internal sealed class HouseTest : Part
 {
@@ -14,6 +14,7 @@ internal sealed class HouseTest : Part
 #pragma warning restore CA2255
 
     private int _evenings, _wait;
+    private bool _grown;
     private Landlord.Phase _was;
 
     public override void Begin(bool resumed)
@@ -25,6 +26,8 @@ internal sealed class HouseTest : Part
         house.Said = Lab.Number("HOUSESTARS", house.Said);
         house.Day = Lab.Number("HOUSEDAY", house.Day);
         house.Till = Lab.Number("HOUSETILL", house.Till);
+        house.Today = (Happening)Lab.Number("HOUSEEVENT", (int)house.Today);
+        house.Answer = Lab.Number("HOUSEANSWER", 0);
         house.Reviews = house.Day > 1 ? house.Day * 4 : 0;
     }
 
@@ -44,6 +47,21 @@ internal sealed class HouseTest : Part
             }
         }
         _wait++;
+        if (Lab.Number("HOUSEFLOORS", 0) is > 0 and var floors && !_grown && Tower.Here != null)
+        {
+            _grown = true;
+            var (blue, from) = (Tower.Blue.Copy(), Blueprints.Of(Lab.Text("HOUSEOF") is { Length: > 0 } name ? name : "small"));
+            while (blue.Floors.Count < floors)
+            {
+                blue.Floors.Add(from.Floors[blue.Floors.Count % from.Floors.Count].Copy());
+            }
+            Tower.Rebuild(blue);
+        }
+        if (Lab.Has("HOUSEFAR") && lord.Now == Landlord.Phase.Morning && Tower.Here is { } lawn)
+        {
+            Game.Camera.ZoomTo(.55, 1);
+            Game.Camera.ZoomOn(lawn.ToWorldX(256), lawn.ToWorldY(Lab.Number("HOUSEFAR", 256)), 1);
+        }
         if (_evenings == 0 && lord.Now == Landlord.Phase.Morning && _wait < Lab.Number("HOUSEWAIT", 0))
         {
             return;   // (HB_KEYS)
@@ -72,7 +90,7 @@ internal sealed class HouseTest : Part
         if (Lab.Number("HOUSETELL", 0) is > 0 and var every && Tower.Frame % every == 0 && lord.IsDay)
         {
             var guests = Tower.Part<Visitors>();
-            Tower.Say($"  {Tower.Frame}: floor {Tower.Here?.Number}, " + string.Join("; ", guests.Here.Select(v => $"{v.Name} {guests.LinkOf(v)?.X - Tower.Here?.ToWorldX(0)},{guests.LinkOf(v)?.Y - Tower.Here?.ToWorldY(0)} {v.Brain.Now} hearts {guests.LinkOf(v)?.Health} purse {v.Purse} says {v.Says}")) + $", view {Game.World.View.X},{Game.World.View.Y} {Game.World.View.Width}x{Game.World.View.Height}, zoom {Game.Camera.Zoom:F2} (far {Game.Camera.FarthestZoom:F2}), scene {Scene.Width}x{Scene.Height} from {Tower.Scene.View.From} to {Tower.Scene.View.To}");
+            Tower.Say($"  {Tower.Frame}: floor {Tower.Here?.Number}, " + string.Join("; ", guests.Here.Select(v => $"{v.Name} {guests.LinkOf(v)?.X - Tower.Here?.ToWorldX(0)},{guests.LinkOf(v)?.Y - Tower.Here?.ToWorldY(0)} {v.Brain.Now} hearts {guests.LinkOf(v)?.Health} purse {v.Purse} says {v.Says}")) + $", view {Game.World.View.X},{Game.World.View.Y} {Game.World.View.Width}x{Game.World.View.Height}, zoom {Game.Camera.Zoom:F2}, shown {Game.Camera.ShownZoom:F2} (far {Game.Camera.FarthestZoom:F2}), riding {Tower.Riding}, playing {Tower.Playing}, one {Company.IsOnePicture}, camera {Game.Camera.X},{Game.Camera.Y}, scene {Scene.Width}x{Scene.Height} from {Tower.Scene.View.From} to {Tower.Scene.View.To}");
         }
     }
 }

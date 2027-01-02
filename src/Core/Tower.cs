@@ -206,7 +206,7 @@ internal sealed class Tower
     }
 
     /// Every floor as if nobody had ever been there (the next guests of a landlord's house). Somebody has to go somewhere next (Go).
-    internal void AllNew()
+    internal void AllNew(Blueprint blue = null)
     {
         if (Here is { } here)
         {
@@ -222,6 +222,12 @@ internal sealed class Tower
             }
         }
         Climb.Floors.Clear();
+        if (blue != null)
+        {
+            (Climb.Blue, Blue) = (blue.ToCode(), blue);
+            Plans.Stop();
+            Plans = new Plans(blue, 0);
+        }
     }
 
     /// The built tower was changed (the building page), or it is another one now: every floor that is not as it was is made

@@ -375,16 +375,32 @@ internal sealed partial class Brain
     // somebody with time walks to where there is something to see: an edge with air behind it, once on a floor
     private int _view = -1, _viewFor;
 
-    private int? View(Floor floor)
+    // the top: to the flag first, then from one side to the other, as long as they let him
+    private int Roof(Floor floor)
     {
-        if (_view == -2 || Temper.Looks < 50)
+        if (_view == -1 && _wonders == 0)
+        {
+            _wonders = 1;
+            (_view, _viewFor) = ((GuestTower.PoleY + 24 + Seat * 8 >> 3) * 64 + (GuestTower.PoleX - 12 + Seat * 8 >> 3), 50);
+        }
+        else if (_view == -2)
+        {
+            _view = -1;
+        }
+        _progress = 0;
+        return View(floor, true) ?? 0;
+    }
+
+    private int? View(Floor floor, bool always = false)
+    {
+        if (_view == -2 || Temper.Looks < 50 && !always)
         {
             return null;
         }
         if (_view == -1)
         {
             _view = -2;
-            if (_dice.Next(100) < (Kind == TemperKind.Tourist ? 85 : 40))
+            if (always || _dice.Next(100) < (Kind == TemperKind.Tourist ? 85 : 40))
             {
                 // one of a few places taken by chance: three tiles from open air, and firm
                 for (int n = 0; n < 60 && _view < 0; n++)

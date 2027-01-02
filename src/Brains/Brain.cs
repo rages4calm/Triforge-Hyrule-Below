@@ -216,6 +216,11 @@ internal sealed partial class Brain
         {
             return fights;
         }
+        if (floor.IsCalmRoof)
+        {
+            Now = Doing.Looks;
+            return Roof(floor);
+        }
         if (Errand(floor) is { } errand)
         {
             return errand;

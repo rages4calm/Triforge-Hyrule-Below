@@ -56,23 +56,41 @@ internal sealed class YearsTest : Part
                 house.Till -= price;
                 blue.Floors.Add(next);
             }
+            house.Today = Events.Of(seed, house, house.Day, BuildItems.WageOf(blue));
+            house.Answer = dice.Below(2);
             int fair = HouseBooks.Fair(blue.Floors.Count, house.Said);
             house.Door = how switch { "dear" => 50, "free" => 0, _ => HouseBooks.Doors.Last(d => d <= fair) };
             // ---- the day
-            int before = house.Said, till = house.Till, wages = BuildItems.WageOf(blue);
+            int before = house.Said, till = house.Till, wages;
+            if (house.Today == Happening.Strike && house.Answer == 0)
+            {
+                house.Notes["rise"] = house.Day + 6;
+            }
+            wages = Events.Wages(house, BuildItems.WageOf(blue));
+            var visited = house.Today == Happening.Strike && house.Answer == 1 ? Events.Empty(blue) : blue;
             var night = new Night { Day = house.Day };
             var all = Guests.Of(seed, house, blue.Floors.Count);
             string tops = "";
             foreach (var v in all)
             {
-                Climb(v, blue, house, night, dice);
+                v.Strikes = visited != blue;
+                Climb(v, visited, house, night, dice);
                 var (stars, _) = Opinion.Of(v, blue.Floors.ToArray(), house.Said, new Rng(seed, house.Day * 64 + night.Guests, Rng.Purpose("opinion")));
                 house.Said = HouseBooks.After(house.Said, house.Reviews++, stars, v.Temper.Weight);
                 house.Guests++;
                 night.Guests++;
                 tops += $" {v.Temper.Name[0]}{v.Top}:{stars}";
             }
-            house.Till = Math.Max(0, house.Till + night.Door + night.Tolls + night.Things - night.Chests - wages);
+            house.Till += night.Door + night.Tolls + night.Things + night.Others.Values.Sum() - night.Chests - wages + (won > 0 ? 30 + blue.Floors.Count * 3 : 0);
+            if (house.Today == Happening.Audit)
+            {
+                house.Till -= Events.Audit(seed, house, blue.Floors.Exists(f => f.Things.Exists(t => t.What == Thing.Vending))).Takes;
+            }
+            else if (house.Today == Happening.Coupons)
+            {
+                house.Rival = Math.Clamp(house.Rival + (house.Answer == 0 ? 12 : -10), 220, 470);
+            }
+            house.Till = Math.Max(0, house.Till);
             broke += house.Till == 0 ? 1 : 0;
             house.Room = Math.Max(house.Room, HouseBooks.Room(house.Said, house.Guests));
             if (won == 0 && blue.Floors.Count >= Blueprint.MostFloors && house.Said >= HouseBooks.Five)
@@ -81,7 +99,7 @@ internal sealed class YearsTest : Part
             }
             if (Lab.Has("YEARTELL") || house.Day is 1 or 2 or 3 or 5 or 8 or 12 or 16 or 20 or 25 or 30 or 40 or 50 || house.Day == days)
             {
-                Tower.Say($"YEARS {how,-5} day {house.Day,2}: {blue.Floors.Count,2} floors (room {house.Room,2}), door {house.Door,2}, {night.Guests,2} guests: +{night.Door} +{night.Tolls} +{night.Things} -{night.Chests} -{wages} = {house.Till - till,4}, till {house.Till,5}, stars {before} > {house.Said}{(Lab.Has("YEARTELL") ? tops : "")}");
+                Tower.Say($"YEARS {how,-5} day {house.Day,2}: {blue.Floors.Count,2} floors (room {house.Room,2}), door {house.Door,2}, {night.Guests,2} guests{(house.Today == Happening.None ? "" : $" ({house.Today} {house.Answer})")}: +{night.Door} +{night.Tolls} +{night.Things} -{night.Chests} -{wages} = {house.Till - till,4}, till {house.Till,5}, stars {before} > {house.Said}{(Lab.Has("YEARTELL") ? tops : "")}");
             }
         }
         Tower.Say($"YEARS {how}: won on day {won}, {broke} days without a rupee");
@@ -95,9 +113,15 @@ internal sealed class YearsTest : Part
             v.How = Leaves.Broke;
             return;
         }
-        v.Pays(house.Door);
-        v.Door = house.Door;
-        night.Door += house.Door;
+        int door = Events.DoorOf(house, v.Kind);
+        v.Pays(door);
+        v.Door = door;
+        night.Door += door;
+        if (house.Today == Happening.Rain && (house.Answer == 0 || v.Pays(Events.Umbrella)))
+        {
+            v.Umbrella = house.Answer + 1;
+            night.Others["Umbrellas"] = night.Others.GetValueOrDefault("Umbrellas") + (house.Answer == 0 ? -1 : Events.Umbrella);
+        }
         v.How = Leaves.None;
         for (int n = 1; n <= blue.Floors.Count + 1 && v.How == Leaves.None; n++)
         {
