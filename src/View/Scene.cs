@@ -24,8 +24,8 @@ internal sealed class Scene
         get
         {
             int wide = 2 * (256 + 2 * Game.Graphics.View.Current.Sides);
-            // (at 16:9 the last ten pixels on each side never show; but a landlord stands back to the last one of them)
-            return wide <= 864 ? Tower.Now?.Part<Visitors>() is { IsOn: true } ? 864 : 832 : wide + Strip - 1 & ~(Strip - 1);
+            // (at 16:9 the last ten pixels on each side show only to one who watches from afar: a landlord, or the tower's hand)
+            return wide <= 864 ? s_afar || Tower.Now?.Part<Visitors>() is { IsOn: true } ? 864 : 832 : wide + Strip - 1 & ~(Strip - 1);
         }
     }
 
@@ -52,6 +52,8 @@ internal sealed class Scene
     private byte[] _kind = new byte[576 * Strip];
     private int _shift;
     private bool _stands;              // the picture lies under the floor they stand on (else it is a ride's)
+    private int _apart;                // frames since each of them has a picture of his own again
+    private static bool s_afar;        // one of them has a picture of his own that stands back (the tower's hand)
     private (int X, int Y, int Width, int Height) _seen;   // of several Links: all that is seen of the room, world pixels
     private (int X, int Y) _before;   // the game's camera when that was seen
     private (int X, int Y) _away;     // the middle of it from the game's camera
@@ -113,13 +115,30 @@ internal sealed class Scene
         if (many)
         {
             _seen = Game.World.View;
+            _apart = Company.IsOnePicture ? 0 : _apart + 1;
+            if (_apart is > 0 and < 5 && !Game.Players.InOnePicture && Tower.Now is { Shown: { } floor } tower && tower.Part<Hand>().IsAfar)
+            {
+                Opens(floor);
+            }
+            s_afar = _seen.Width > 640 && !Game.Players.InOnePicture;
             _away = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
         }
-        int widest = Widest;
-        (Width, Height, Left, Top) = many ? (widest, 480, 128 - widest / 2, -128) : (576, 256, -160, -8);
+        int widest = Widest, high = Game.Players.InOnePicture ? 480 : 576;   // (each with a picture of his own: one is at the upper wall, one at the lower)
+        (Width, Height, Left, Top) = many ? (widest, high, 128 - widest / 2, 112 - high / 2) : (576, 256, -160, -8);
         if (_pixels.Length != Width * Height)
         {
             (_pixels, _part, _kind) = (new uint[Width * Height], new uint[Width * Strip], new byte[Width * Strip]);
+        }
+    }
+
+    // A ride is over, and one of them watches from afar again: at once, a frame before the game says how much that is.
+    private void Opens(Floor floor)
+    {
+        int wide = 2 * (256 + 2 * Game.Graphics.View.Current.Sides), high = 480;
+        if (_seen.Width < wide * 7 / 8 || _seen.Height < high * 7 / 8)
+        {
+            int y = Math.Clamp(_seen.Y + _seen.Height / 2 - high / 2, floor.ToWorldY(-40), floor.ToWorldY(48));
+            _seen = (floor.ToWorldX(256) - wide / 2, y, wide, high);
         }
     }
 

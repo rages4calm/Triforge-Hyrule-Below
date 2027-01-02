@@ -28,6 +28,9 @@ internal sealed partial class Hand
     /// He sits in the chair, or is the tower: nobody helps him up.
     public bool Has(int who) => _seat == who && _seat >= 0;
 
+    /// One of them watches from the chair, or as the tower: with a picture of his own he sees twice as far.
+    public bool IsAfar => _seat >= 0 && _out;
+
     private static bool Rests(Floor floor) => floor.Number == 0 || Garden.StandsOn(floor);
 
     private static int Persons() => Crew.All.Count(p => !p.IsComputer);
@@ -56,8 +59,26 @@ internal sealed partial class Hand
     {
         (_seat, _out, _rules, _sitter) = (-1, false, false, null);
         Game.Players.SpectatorControls = true;
+        SeesAll(-1);
         Away(Tower.Here);
         _part.Shown = false;
+    }
+
+    /// Whoever is the tower sees the whole floor, where everybody has a picture of his own; the others' are as near as ever.
+    /// (In one picture for all it counts for nothing, the game sees to that. It goes there by itself, and is kept in a saved state.)
+    private static void SeesAll(int who)
+    {
+#if LAB
+        who = Lab.Lab.Has("NEAR") ? -1 : who;
+#endif
+        for (int k = 0; k < Crew.Count; k++)
+        {
+            float zoom = k == who ? .5f : 1;
+            if (Crew.All[k].ViewZoom != zoom)
+            {
+                Crew.All[k].ViewZoom = zoom;
+            }
+        }
     }
 
     // ---- he sits down and gets up
@@ -116,6 +137,7 @@ internal sealed partial class Hand
         }
         (_seat, _out, _rules, _sitter) = (-1, false, false, null);
         Game.Players.SpectatorControls = true;
+        SeesAll(-1);
         if (who >= Crew.Count)
         {
             return;
@@ -255,6 +277,12 @@ internal sealed partial class Hand
         }
         _lost = 0;
         _told++;
+        SeesAll(_seat);
+        if (!Game.Players.InOnePicture)
+        {
+            int wide = 2 * (256 + 2 * Game.Graphics.View.Current.Sides);   // (his camera may go as far as that needs, the others' not)
+            one.Do(_ => Machine.OpenSides(floor, wide));
+        }
         Buttons held = Tower.HeldBy(_seat), pressed = Tower.PressedBy(_seat);
         if (Rests(floor))
         {
@@ -293,7 +321,7 @@ internal sealed partial class Hand
     // the ways again. (A mouse that only lies there says nothing. It is kept in a replay as the buttons are.)
     private bool ByMouse(Floor floor, Buttons held, Buttons pressed)
     {
-        if (_seat != 0 || Crew.All.Any(p => p.Device == PlayerDevice.Elsewhere) || Game.Players.HaveViews)
+        if (_seat != 0 || Crew.All.Any(p => p.Device == PlayerDevice.Elsewhere))
         {
             return false;
         }
@@ -317,14 +345,39 @@ internal sealed partial class Hand
             return false;
         }
         pressed |= (mouse.Left.IsPressed ? Buttons.A : 0) | (mouse.Right.IsPressed || mouse.Wheel < 0 ? Buttons.R : 0) | (mouse.Wheel > 0 ? Buttons.L : 0);
-        _tower.FrameAt(floor, mouse.X - floor.ToWorldX(0), mouse.Y - floor.ToWorldY(0), pressed);
+        var (x, y) = Under(floor, at.PictureX, at.PictureY);
+        _tower.FrameAt(floor, x, y, pressed);
         return true;
     }
 
-    /// The hand reaches as far as the climbers see in the old picture: around all of them who stand. (Never what is seen on this
-    /// screen: a replay on another one has to come out the same.)
+    // What lies under the mouse, room pixels. (Game.Mouse.X and Y are right only while the picture is as near as ever.)
+    private (float X, float Y) Under(Floor floor, float x, float y)
+    {
+        var view = Game.Graphics.View.Current;
+        int wide = 256 + 2 * view.Sides, high = view.Taller ? 240 : 224;
+        (x, y) = (x - 128, y - high / 2);
+        if (!Game.Players.InOnePicture)
+        {
+            // it goes over the whole window there, and his part of it shows all of the floor: so the window is the floor
+            var (left, top, across, down) = _tower.Within;
+            float much = Math.Max(across / (float)wide, down / (float)high);
+            return (left + across / 2 + x * much, top + down / 2 + y * much);
+        }
+        // the picture of all of them stands back by quarters, and about its middle
+        var seen = Game.World.View;
+        float back = MathF.Ceiling((seen.Width / (float)wide - .02f) * 4) / 4;
+        return (seen.X + seen.Width / 2 + x * back - floor.ToWorldX(0), seen.Y + seen.Height / 2 + y * back - floor.ToWorldY(0));
+    }
+
+    /// The hand reaches as far as the climbers see in the old picture: around all of them who stand; and over the whole floor where
+    /// its own picture shows that. (Never what is seen on this screen: a replay on another one has to come out the same. Whether
+    /// they share a picture is kept in it.)
     private (int X, int Y, int W, int H) Around(Floor floor)
     {
+        if (!Game.Players.InOnePicture)
+        {
+            return (_room.Left, _room.Top, _room.Right - _room.Left, _room.Bottom - _room.Top);
+        }
         int left = 512, right = 0, top = 512, bottom = 0;
         for (int k = 0; k < Crew.Count; k++)
         {
@@ -392,6 +445,7 @@ internal sealed partial class Hand
     private void Departs(Floor floor, Way way)
     {
         Away(floor);
+        SeesAll(-1);
         if (way == Way.Hole && _rules && Tower.Frame - _lastFall > 330)
         {
             var (x, y) = floor.LinkAt;
@@ -407,6 +461,7 @@ internal sealed partial class Hand
             Repaint(floor);
         }
         Game.Players.SpectatorControls = _seat < 0 || !_out;
+        SeesAll(_out ? _seat : -1);
     }
 
     // ---- the section's score

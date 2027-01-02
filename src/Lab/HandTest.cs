@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Triforge.Api;
 
@@ -10,6 +12,11 @@ namespace HyruleBelow.Lab;
 /// HB_HANDMAP=frame: where one can stand on this floor, in the log.
 /// HB_CHAIR=frame:player,... that one stands before the chair at this frame (then hold A with HB_HOLD or HB_CREWHOLD).
 /// HB_TOWERIS=player: that one is the tower from the climb's first floor on, without a chair.
+/// HB_HUDAPART=frame: the pictures are without the HUD, as the game itself draws them where a view stands back; that frame's HUD goes
+/// to OUT/hud.raw (RGBA, 240 rows), and the log says which part of the picture the view shows (tools/lab.sh with --DRAW=1).
+/// HB_HANDMOUSE=frame:x:y:buttons,...: the mouse from this frame of the climb on, in pixels of the game's picture (buttons: 1 left, 2 right).
+/// HB_HANDZOOM=1: in the log, whenever somebody's view is to stand nearer or farther: how far each one's is.
+/// HB_NEAR=1: the chair's view is as near as the others' (for the times, and to compare).
 /// HB_TOWERBOT=1: the buttons of whoever is the tower come from a script, which does what HB_HANDBOT does.
 internal sealed class HandTest : Part
 {
@@ -26,6 +33,55 @@ internal sealed class HandTest : Part
     private (float X, float Y) _to = (256, 300);
 
     private static bool Is => Lab.Has("HANDACT") || Lab.Has("HANDBOT");
+
+    private static int Mouse(int what)
+    {
+        var now = Lab.List("HANDMOUSE").LastOrDefault(m => m[0] <= (Tower?.Frame ?? 0));
+        return now == null ? 0 : what < 2 ? now[what + 1] * 3 : now[3] >> what - 2 & 1;   // (in the lab's window a pixel of the picture is three wide)
+    }
+
+    private static new Tower Tower => HyruleBelow.Tower.Now;
+
+    public override void Load()
+    {
+        if (Lab.Has("HANDMOUSE"))
+        {
+            var scripted = Type.GetType("Triforge.Presentation.Input.InputDevice, Triforge.Presentation").GetProperty("ScriptedMouse", BindingFlags.Static | BindingFlags.NonPublic);
+            var state = scripted.PropertyType.GetGenericArguments()[0];
+            var made = state.GetConstructors().OrderBy(c => c.GetParameters().Length).First(c => c.GetParameters().Length >= 8);
+            var of = typeof(HandTest).GetMethod(nameof(Mouse), BindingFlags.Static | BindingFlags.NonPublic);
+            Expression Of(int what) => Expression.Call(of, Expression.Constant(what));
+            var all = made.GetParameters().Select((p, i) => i < 2 ? Of(i) : i is 3 or 5 ? Expression.Convert(Of(i == 3 ? 2 : 3), p.ParameterType) : (Expression)Expression.Default(p.ParameterType));
+            scripted.SetValue(null, Expression.Lambda(scripted.PropertyType, Expression.New(made, all)).Compile());
+        }
+        int at = Lab.Number("HUDAPART", -1);
+        if (at < 0)
+        {
+            return;
+        }
+        var ppu = ((FieldInfo)Engine("ZeldaGame.ZeldaRtl", "Env")).GetValue(null) is var env ? Value(env, "ppu") : null;
+        var apart = ppu.GetType().GetField("hudApart");
+        var viewing = (FieldInfo)Engine("ZeldaGame.Partners", "Viewing");
+        Game.Events.Frame.Ended.Subscribe(_ => apart.SetValue(ppu, true));
+        Game.Events.Frame.Starting.Subscribe(_ =>
+        {
+            if (Tower.Frame != at || ppu.GetType().GetField("hudApartPixels").GetValue(ppu) is not uint[] hud)
+            {
+                return;
+            }
+            at = -1;
+            var lens = Type.GetType("Triforge.Presentation.Hd.Lens, Triforge.Presentation");
+            viewing.SetValue(null, Lab.Number("CREWVIEW", 1) - 1);
+            lens.GetMethod("Take").Invoke(null, [true, 256 + 2 * (int)Value(ppu, "ownLeftRight"), 240, 1d]);
+            viewing.SetValue(null, -1);
+            File.WriteAllBytes(Path.Combine(Game.Launch.Get("OUT") ?? ".", "hud.raw"), System.Runtime.InteropServices.MemoryMarshal.AsBytes<uint>(hud).ToArray());
+            Tower.Say($"LENS {Tower.Frame}: {lens.GetProperty("View").GetValue(null) ?? "all"}, own {256 + 2 * (int)Value(ppu, "ownLeftRight")}, hud {hud.Length / 240}, seen {Game.World.View}");
+        });
+    }
+
+    private static MemberInfo Engine(string type, string name) => Type.GetType($"Triforge.{type}, Triforge.Game").GetMember(name)[0];
+
+    private static object Value(object of, string name) => of.GetType().GetField(name) is { } field ? field.GetValue(of) : of.GetType().GetProperty(name).GetValue(of);
 
     public override void Frame(Floor floor)
     {
@@ -122,8 +178,15 @@ internal sealed class HandTest : Part
     private static Buttons s_way;
     private static int s_turns;
 
+    private static string s_zooms;
+
     public override void Always()
     {
+        if (Lab.Has("HANDZOOM") && string.Join(" ", Game.Players.Links.Select(p => $"{p.ViewZoom:0.##}")) is var zooms && zooms != s_zooms)
+        {
+            s_zooms = zooms;
+            Tower.Say($"ZOOM {Tower.Frame}: {zooms}, floor {Tower.Here?.Number.ToString() ?? "-"}{(Tower.Riding ? " riding" : "")}");
+        }
         if (Lab.Number("TOWERIS", 0) is > 0 and var tower && Tower.Here is { } on && !_was && Tower.Frame > 10 && Crew.Count >= tower)
         {
             _was = true;

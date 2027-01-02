@@ -225,7 +225,9 @@ All hundred floors can be climbed: rooms, foes, goals, loot, captains on every 5
 - Blows of the hand are weak (`_mild`: a third, at most half a heart).
 - The chair (`Hand.Chair.cs`): two persons or more, `Climb.Rules` 5 on. Who sits is in `Climb.Notes["hand.who"]` (his number), with `hand.hearts` and the section's count (`hand.from`, `hand.falls`, `hand.mine`). He watches (`LinkPlayer.Watch`), `SpectatorControls` is off, his buttons come from `Tower.HeldBy(k)`. `Hand.Has(k)`: this one is the tower, nobody helps him up.
 - `End` raises nobody and leaves the notes alone: it also runs when a state or a replay is loaded, and there the players are as that state has them.
-- The mouse moves the first player's hand from the moment it is moved, until he uses the directions. The reach (`Around`) never asks what this screen shows: a replay on another one has to come out the same.
+- The mouse moves the first player's hand from the moment it is moved, until he uses the directions. `Game.Mouse.X/Y` know no zoom, so its place is worked out from `PictureX/PictureY` (`Hand.Under`): in one picture from `Game.World.View`; on a split screen the whole window stands for the whole floor, because nobody tells a mod where his part of it is. Players on other devices have no mouse here.
+- Where everybody has a picture of his own, whoever is in the chair sees the whole floor (`SeesAll`: `LinkPlayer.ViewZoom` .5, every frame on a floor; 1 for all on a ride, when he gets up, at the climb's end) and his hand reaches all of it. In one picture (`Game.Players.InOnePicture`, kept in replays) it reaches about as far as the climbers see. Never ask what this screen shows: a replay on another one has to come out the same.
+- For that view the `Scene` is 864 wide at 16:9 (`Widest`), and with pictures of their own always 576 high: one may be at the upper wall and one at the lower. `Scene.Opens`: the first frames after a ride, before the game says how much is seen. `Machine.OpenSides(floor, wide)` opens his camera's sides only; the others keep 32 pixels of air.
 
 ## A tower somebody built (`src/Blue`, `Parts/GuestTower*`, `Parts/BuildPage*`)
 

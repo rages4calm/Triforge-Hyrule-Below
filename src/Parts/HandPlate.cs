@@ -22,7 +22,8 @@ internal static class HandPlate
         var view = Game.Graphics.View.Current;
         var seen = Game.World.View;
         int x = 256 + view.Sides - 6 - Width, y = (view.Taller ? 240 : 224) - 6 - Height;
-        bool under = !rests && handX + 30 > seen.X + seen.Width - Width - 6 && handY + (s_lift > 0 ? 50 : 34) > seen.Y + seen.Height - Height - 24;
+        float back = Math.Max(1, seen.Height / (view.Taller ? 240f : 224f));   // (the picture stands back, the display does not)
+        bool under = !rests && handX + 30 > seen.X + seen.Width - (Width + 6) * back && handY + (s_lift > 0 ? 50 : 34) > seen.Y + seen.Height - (Height + 24) * back;
         s_lift = Math.Clamp(s_lift + (speaks || under ? .125f : -.125f), 0, 1);
         y -= (int)((y - 62) * s_lift * s_lift * (3 - 2 * s_lift));
         part.Area = new Box(x, y, Width, Height);
