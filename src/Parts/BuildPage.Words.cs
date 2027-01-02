@@ -196,8 +196,15 @@ internal sealed partial class BuildScreen
     private void Money(Canvas canvas, int x, int right, int y)
     {
         int wages = BuildItems.WageOf(House);
-        Small(canvas, _job.Rupees is { } has ? $"RUPEES {has()}" : $"WORTH {House.Floors.Sum(BuildItems.PriceOf)}", x, y, Gold);
-        SmallRight(canvas, $"{wages} A DAY", right, y, wages > 0 ? White : Grey);
+        string left = _job.Rupees is { } has ? $"RUPEES {has()}" : $"WORTH {House.Floors.Sum(BuildItems.PriceOf)}", day = $"{wages} A DAY";
+        int room = (right - x) / 8 - 1;   // (letters, with a gap between the two)
+        if (left.Length + day.Length > room)
+        {
+            day = $"{wages}/DAY";
+            left = left.Length + day.Length > room ? left.Replace("RUPEES", "HAVE") : left;
+        }
+        Small(canvas, left, x, y, Gold);
+        SmallRight(canvas, day, right, y, wages > 0 ? White : Grey);
     }
 
     private void Inspector(Canvas canvas, int x, int y, int w, int lines)

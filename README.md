@@ -10,7 +10,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 ## Install
 
-**It needs Triforge 1.0.9 or newer.**
+**It needs Triforge TRIFORGE_VERSION or newer.**
 
 In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-2.0.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
@@ -57,15 +57,18 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 | | |
 |---|---|
+| ![The first guest of the day](docs/19-landlord.png) Landlord: the doors are open, and seven more are waiting | ![Building a floor](docs/20-building.png) The building page. The inspector has no complaints, and he is sorry |
+| ![Two players on a split screen](docs/21-two-players.png) Two players: the one on the left climbs, the one on the right is the tower | ![The picture hangs crooked](docs/22-crooked-picture.png) Floor 30: that blow shook the whole picture. Hit the edge to straighten it |
+| ![A piece of Hyrule on floor 32](docs/23-stolen-hyrule.png) Floor 32: somebody took a piece of Hyrule up here | ![A cloud as a bridge](docs/6-cloud-bridge.png) Ring the bell, and a cloud carries you across |
 | ![A garden high above the castle](docs/1-garden.png) A garden grown where the boss of floor 10 fell | ![Night on floor 29](docs/2-night.png) Night: the windows of the floors below are lit |
 | ![Winter on floor 26](docs/3-winter.png) Another tower, in winter | ![Floor 97](docs/4-above-the-clouds.png) Floor 97, above the clouds |
-| ![A star floor](docs/5-star-floor.png) One step on the star, and floor and sky change places | ![A cloud as a bridge](docs/6-cloud-bridge.png) Ring the bell, and a cloud carries you across |
+| ![A star floor](docs/5-star-floor.png) One step on the star, and floor and sky change places | ![The Reviewer](docs/18-reviewer.png) Floor 40: the Reviewer loses his stars |
 | ![A vending machine afraid of a sandwich](docs/14-exact-change.png) Floor 20: Exact Change has seen what you ordered | ![Wind on floor 43](docs/13-wind.png) Floor 43: no walls, and the wind pushes |
 | ![A fight with numbers and levels](docs/7-fight.png) Push a soldier over the edge and he lands one floor down | ![The Head Chef sneezes](docs/8-boss.png) Floor 80: pepper for the Head Chef |
 | ![The roof at night](docs/12-roof.png) Floor 100: the roof, in the last dark minute before sunrise | ![Falling at sunrise](docs/11-fall.png) The way down: all hundred floors are really there |
 | ![A dark figure one floor below](docs/9-somebody-below.png) Somebody walks where you walked a minute ago | ![The Dark World below](docs/10-dark-world.png) Floor 51: a wave runs over the land, and light turns to dark |
 | ![Parking the night guard](docs/15-bed.png) Puzzle climb: park the night guard, and do not wake him | ![Gerald on strike](docs/16-gerald.png) Gerald is on strike. You know why |
-| ![Tea with the rival](docs/17-rival.png) Hortensia Furst was here first, she says | ![The Reviewer](docs/18-reviewer.png) Floor 40: the Reviewer loses his stars |
+| ![Tea with the rival](docs/17-rival.png) Hortensia Furst was here first, she says | |
 
 ## What is in it
 
