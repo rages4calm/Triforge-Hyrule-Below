@@ -9,6 +9,15 @@ internal sealed class TricksTest : Part
     public static void Look(Floor floor, ulong seed, Action<string> count, Action<string, ulong, int> bad)
     {
         var s = floor.Storey;
+        if (LightsOut.Is(floor))
+        {
+            var stands = Tower.Part<LightsOut>().StandsOn(floor);
+            count($"dark {s.Trick}");
+            count($"dark with goal {floor.Plan.Goal}");
+            count($"dark with {stands.Count} candlesticks");
+            Furnished(stands);
+            return;
+        }
         if (Haunted.Is(floor))
         {
             var spots = Tower.Part<Haunted>().SpotsOf(floor);
@@ -23,6 +32,11 @@ internal sealed class TricksTest : Part
             {
                 bad("little furniture", seed, floor.Number);
             }
+            Furnished(spots);
+        }
+
+        void Furnished(IReadOnlyList<Furniture.Spot> spots)
+        {
             if (!s.Whole(out _))
             {
                 bad("furniture shuts a way", seed, floor.Number);
@@ -39,6 +53,10 @@ internal sealed class TricksTest : Part
                 bad("furniture makes a way narrow", seed, floor.Number);
             }
             s.Body.ExceptWith(all);
+            if (spots.Where(p => !p.Ordinary).Any(p => !s.Chests.TrueForAll(c => Math.Abs(c.X - p.X) + Math.Abs(c.Y - p.Y) > 4)))
+            {
+                bad("furniture at a chest", seed, floor.Number);
+            }
             if (all.Exists(t => s.Body.Contains(t) || s.M[t] != Storey.Floor || StoreyDraw.Own(s, t) || s.Kind[t] != 0))
             {
                 bad("furniture on something else", seed, floor.Number);
@@ -48,12 +66,30 @@ internal sealed class TricksTest : Part
         }
     }
 
+    // a blow that lands on a floor without light: on whom, and how much light is there
+    public override void Hit(Sprite target, DamageArgs blow)
+    {
+        if (Lab.Has("TRICKSAY") && Tower.Here is { } floor && LightsOut.Is(floor))
+        {
+            Tower.Say($"NIGHT blow at {(int)target.GameType:X2} {target.X - floor.ToWorldX(0)},{target.Y - floor.ToWorldY(0)}, light {Tower.Part<LightsOut>().LightAt(target.X + 8 - floor.ToWorldX(0), target.Y + 10 - floor.ToWorldY(0)):0.0}, {(blow.Cancel ? "does nothing" : "counts")}");
+        }
+    }
+
+    public override void Beaten(Sprite foe, Floor floor, bool pushed)
+    {
+        if (Lab.Has("TRICKSAY") && LightsOut.Is(floor))
+        {
+            Tower.Say($"NIGHT beaten {(int)foe.GameType:X2}");
+        }
+    }
+
     private bool _drawn;
     private int _hits;
 
     public override void Begin(bool resumed)
     {
         Haunted.Only = Lab.Number("HAUNT", 0);
+        LightsOut.Only = Lab.Number("DARK", 0);
         if (Lab.Has("TRICKSAY"))
         {
             Tower.Say("TRICK floors: " + string.Join(", ", Enumerable.Range(1, 99).Where(f => Specials.Of(Tower.Climb.Seed, f) != Special.None).Select(f => $"{f} {Specials.Of(Tower.Climb.Seed, f)}")));
@@ -75,12 +111,37 @@ internal sealed class TricksTest : Part
         {
             Tower.Say($"TRICK {Tower.Frame} {floor.Number} {floor.Storey.Trick}: {haunted.Told}, ghost {haunted.Ghost}, Link {floor.LinkAt}, hearts {Game.Link.Health}, free {Enumerable.Range(0, 16).Count(k => Game.Memory.Get_sprite_state(k) == 0)}, can {string.Join(" ", haunted.SpotsOf(floor).Select(p => $"{p.X},{p.Y}:{(Game.World.CanLift(floor.ToWorldX(p.X * 8 + 8), floor.ToWorldY(p.Y * 8 + 8)) ? 1 : 0)}{Game.Memory.Get_dung_bg2_attr_table(p.Y * 64 + p.X):X2}"))}");
         }
+        if (Tower.Here == floor && LightsOut.Is(floor) && Lab.Number("TRICKSAY", 0) is > 0 and var often && Tower.Frame % often == 0)
+        {
+            Tower.Say($"NIGHT {Tower.Frame} {floor.Number} {floor.Storey.Trick}: {Tower.Part<LightsOut>().Told}, Link {floor.LinkAt}, hearts {Game.Link.Health}");
+        }
+        if (Lab.Number("SOLVE", 0) == Tower.Frame && Tower.Frame > 0)
+        {
+            Tower.Part<Goals>().OpenFor(floor);
+        }
+        if (Lab.Number("KINDLE", 0) > 0 && Tower.Frame == Lab.Number("KINDLE", 0) && LightsOut.Is(floor))
+        {
+            // he stands under the first candlestick that has room there, and strikes
+            var stand = Tower.Part<LightsOut>().StandsOn(floor).FirstOrDefault(p => Enumerable.Range(0, 6).All(k => floor.Storey.At(p.X + k % 2, p.Y + 2 + k / 2) == Storey.Floor));
+            (Game.Link.X, Game.Link.Y) = (floor.ToWorldX(stand.X * 8), floor.ToWorldY(stand.Y * 8 + 10));
+            Game.Link.Facing = Facing.Up;
+            Tower.Say($"KINDLE at {stand.X},{stand.Y}");
+        }
         if (!Lab.Has("BAT"))
         {
             return;
         }
         Robot.Keys = 0;
         var (lx, ly) = floor.LinkAt;
+        if (LightsOut.Is(floor) && Game.Link.SwordFrames == 0)
+        {
+            foreach (var foe in Game.Actors.Sprites.Where(f => f.Exists && f.Kind == ActorKind.Enemy && Math.Abs(f.X - Game.Link.X) < 34 && Math.Abs(f.Y - Game.Link.Y - 6) < 34))
+            {
+                int ax = foe.X - Game.Link.X, ay = foe.Y - Game.Link.Y - 6;
+                Game.Link.Facing = Math.Abs(ax) > Math.Abs(ay) ? ax > 0 ? Facing.Right : Facing.Left : ay > 0 ? Facing.Down : Facing.Up;
+                Robot.Keys = Tower.Frame % 12 < 3 ? 1 : 0;
+            }
+        }
         foreach (var (x, y, dx, dy, flies) in haunted.Coming)
         {
             float fx = x - lx, fy = y - ly - 6, far = MathF.Sqrt(fx * fx + fy * fy);

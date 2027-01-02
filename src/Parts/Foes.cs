@@ -366,6 +366,11 @@ internal sealed class Foes : Part
         {
             return;
         }
+        if (Tower.Part<LightsOut>().Hides(foe))
+        {
+            blow.Cancel = true;   // (out of the light it is not there)
+            return;
+        }
         Blows.Land(foe, blow, Tower.Here.Number, Blows.AttackOf(Tower.Climb.Level, Game.Memory.link_sword_type), _dice.Next(100));
         if (!blow.Cancel && _living.Find(l => l.Body == foe) is { Odd: OddOnes.Purse, Shaken: < 8 } purse)
         {

@@ -85,47 +85,7 @@ internal sealed class Haunted : Part
             return;
         }
         var s = floor.Storey;
-        var others = new List<(int X, int Y, int Far)>();
-        void Keep(IEnumerable<(int X, int Y)> places, int far = 6) => others.AddRange(places.Select(p => (p.X, p.Y, far)));
-        Keep(floor.Plan.Loot.Select(l => (l.X / 8, l.Y / 8)));
-        Keep(floor.Plan.Foes.Select(f => (f.X / 8, f.Y / 8)), 4);
-        Keep(s.Chests);
-        Keep(s.Torches, 4);
-        Keep(s.Finds.Select(f => (f.X + 1, f.Y + 1)), 7);
-        Keep(s.Stars);
-        Keep(s.Ferries.SelectMany(f => new[] { f.From, f.To }));
-        // who else stands here, and what is shut by him
-        var firm = new List<int>();
-        void Person((int X, int Y)? at, int wide)
-        {
-            if (at is { } place)
-            {
-                others.Add((place.X + wide / 2, place.Y, 6 + wide / 2));
-                firm.AddRange(Enumerable.Range(0, wide * 2).Select(k => (place.Y + k / wide) * 64 + place.X + k % wide));
-            }
-        }
-        Person(Tower.Part<Gerald>().PlaceOn(floor), Tower.Part<Gerald>().FirmOn(floor));
-        Person(Tower.Part<Complaints>().PlaceOn(floor), 0);
-        if (Tower.Part<Rival>().PlaceOn(floor) is { } rival)
-        {
-            Person((rival.X, rival.Y), rival.Firm);
-        }
-        if (floor.Plan.Loot.Find(l => l.What == "captive") is { } cage)
-        {
-            Person((cage.X / 8, cage.Y / 8), 2);
-        }
-        var lanes = new List<(int X, int Y, int W, int H)>();
-        if (Tower.Part<Goals>().SetupOf(floor) is { } set)
-        {
-            Keep(set.Lamps.Concat(set.Plates).Append(set.Key).Append(set.Target));
-            if (set.Block is { } block)
-            {
-                // (he walks round it, and it slides to there)
-                int left = Math.Min(block.X, set.Target.X) - 4, top = Math.Min(block.Y, set.Target.Y) - 4;
-                lanes.Add((left, top, Math.Abs(block.X - set.Target.X) + 10, Math.Abs(block.Y - set.Target.Y) + 10));
-            }
-        }
-        var spots = Furniture.Make(s, floor.Random("haunted"), others, lanes, firm);
+        var spots = Furniture.Make(s, floor.Random("haunted"), Furniture.Around(floor));
         if (spots.Count < 4)
         {
             // (hardly any bare floor: here he would have nothing to throw. The pots stay what they are)
@@ -747,7 +707,7 @@ internal sealed class Haunted : Part
                     {
                         if (piece.Stands)
                         {
-                            Show(floor, piece.Him ? HauntedArt.Whole(floor.Storey.Look) : HauntedArt.Of(piece.What, floor.Storey.Look), piece.X * 8, piece.Y * 8, piece.Up);
+                            Furniture.Show(floor, piece.Him ? HauntedArt.Whole(floor.Storey.Look) : HauntedArt.Of(piece.What, floor.Storey.Look), piece.X * 8, piece.Y * 8, piece.Up);
                         }
                     }
                 }
@@ -757,7 +717,7 @@ internal sealed class Haunted : Part
                     {
                         if (i > 0 || floor.Record.Notes.GetValueOrDefault(Done) == 1)
                         {
-                            Show(floor, i == 0 ? HauntedArt.Whole(floor.Storey.Look) : HauntedArt.Of(spots[i].What, floor.Storey.Look), spots[i].X * 8, spots[i].Y * 8, 99);
+                            Furniture.Show(floor, i == 0 ? HauntedArt.Whole(floor.Storey.Look) : HauntedArt.Of(spots[i].What, floor.Storey.Look), spots[i].X * 8, spots[i].Y * 8, 99);
                         }
                     }
                 }
@@ -770,26 +730,6 @@ internal sealed class Haunted : Part
             {
                 DrawHim(here);
             }
-        }
-    }
-
-    private static void Show(Floor floor, Pic pic, int x, int y, int up)
-    {
-        bool here = Tower.Here == floor, visit = here || Tower.Here == null && Tower.Shown == floor;
-        float deep = (Tower.Height - floor.Number) * Tower.View.Step;
-        if (here)
-        {
-            int hop = up < 16 ? (int)(7 * MathF.Sin(up / 16f * MathF.PI)) : 0;
-            Game.Graphics.DrawWorldStanding(pic.Image, 0, floor.ToWorldX(x), floor.ToWorldY(y - hop), floor.ToWorldY(y + 14));
-            return;
-        }
-        if (deep < 1 && (Tower.Here != null || !visit && Tower.Trip is not { Way: HyruleBelow.Way.Stairs } || deep < -7))
-        {
-            return;   // (a floor above him)
-        }
-        if (Tower.Here != null || deep < 32 || Tower.Known(floor.Number + 1) is not { } over || over.Storey.At(x + 8 >> 3, y + 8 >> 3) is Storey.Pit or Storey.Air)
-        {
-            Tower.View.Things.Add(new(pic.Px, pic.W, pic.H, x + floor.OffX, y + floor.OffY, deep, 1, 0, 0) { Behind = Tower.Here != null });
         }
     }
 
