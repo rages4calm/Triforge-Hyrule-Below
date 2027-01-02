@@ -75,6 +75,9 @@ internal sealed class Scene
     public static bool Wide => Crew.IsMany || Tower.Now?.Part<Visitors>() is { IsOn: true };
     private static bool Many => Wide && !Company.IsOnePicture;
 
+    /// Several players, and each has a picture of his own. (A landlord's guests are several too, and he sees them all in his.)
+    public static bool EachHisOwn => Crew.IsMany && !Game.Players.InOnePicture && Tower.Now?.Part<Visitors>() is not { IsOn: true };
+
 #if LAB
     internal static (float X, float Y) Pan;   // HB_PAN=1: the eye wanders by itself
 #endif
@@ -123,7 +126,7 @@ internal sealed class Scene
             s_afar = _seen.Width > 640 && !Game.Players.InOnePicture;
             _away = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
         }
-        int widest = Widest, high = Game.Players.InOnePicture ? 480 : 576;   // (each with a picture of his own: one is at the upper wall, one at the lower)
+        int widest = Widest, high = EachHisOwn ? 576 : 480;   // (each with a picture of his own: one is at the upper wall, one at the lower)
         (Width, Height, Left, Top) = many ? (widest, high, 128 - widest / 2, 112 - high / 2) : (576, 256, -160, -8);
         if (_pixels.Length != Width * Height)
         {

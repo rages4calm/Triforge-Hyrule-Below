@@ -135,7 +135,7 @@ internal static class Machine
     /// The camera may look past the room's edges: there is only air, and that is what he should see.
     /// (Where each of several has a picture of his own, how far the others' reach is nothing to him.)
     public static void OpenSides(Floor floor) =>
-        OpenSides(floor, Crew.IsMany && !Game.Players.InOnePicture ? 256 + 2 * Game.Graphics.View.Current.Sides : Game.World.View.Width);
+        OpenSides(floor, Scene.EachHisOwn ? 256 + 2 * Game.Graphics.View.Current.Sides : Game.World.View.Width);
 
     /// wide: so many pixels of the world are in the picture. One picture of several who stand far apart, or one that stands back,
     /// is wider than the room and its air: as far as it reaches, and the Scene has something for it.
