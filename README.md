@@ -10,7 +10,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 ## Install
 
-**It needs Triforge TRIFORGE_VERSION or newer.**
+**It needs a Triforge newer than 1.15.2 (modding API 14.51).**
 
 In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-2.0.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
