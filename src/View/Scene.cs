@@ -39,11 +39,10 @@ internal sealed class Scene
     private uint[] _part = new uint[576 * Strip];
     private byte[] _kind = new byte[576 * Strip];
     private int _shift;
-    private bool _many, _stands;   // several Links; the picture lies under the floor they stand on (else it is a ride's)
-    private (int X, int Y, int Width, int Height) _seen;   // of them: all that is seen of the room, world pixels
+    private bool _stands;              // the picture lies under the floor they stand on (else it is a ride's)
+    private (int X, int Y, int Width, int Height) _seen;   // of several Links: all that is seen of the room, world pixels
     private (int X, int Y) _before;   // the game's camera when that was seen
-    private int _high;                // as _shift, downwards
-    private float _rise;              // the same, softly on a ride
+    private (int X, int Y) _away;     // the middle of it from the game's camera
 
     public Scene()
     {
@@ -55,7 +54,10 @@ internal sealed class Scene
     public TowerView View { get; }
 
     /// How far the wide camera has moved this frame's picture.
-    public int Shift => _shift;
+    public int Shift => Many ? _away.X : _shift;
+
+    // several Links, each with a view of his own or all in one that stands back (not on a ride or in a scene: there it is as with one)
+    private static bool Many => Crew.IsMany && !Company.IsOnePicture;
 
 #if LAB
     internal static (float X, float Y) Pan;   // HB_PAN=1: the eye wanders by itself
@@ -88,22 +90,16 @@ internal sealed class Scene
         View.Time = frame / 60f;
         _stands = false;
         Fit(Crew.IsMany || Tower.Now.Part<Visitors>().IsOn);   // (a landlord sees the whole floor from above)
-        if (!_many)
-        {
-            _shift = Machine.CameraShift();
-        }
+        ShiftAgain();
     }
 
     // one size for one Link and one for several: a new one costs a frame
     private void Fit(bool many)
     {
-        _many = many;
-        (_shift, _high) = (0, 0);
         if (many)
         {
             _seen = Game.World.View;
-            (_shift, _high) = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
-            _rise = Tower.Now?.Trip == null || Math.Abs(_high - _rise) > 240 ? _high : _rise + (_high - _rise) * .14f;
+            _away = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
         }
         (Width, Height, Left, Top) = many ? (832, 480, -288, -128) : (576, 256, -160, -8);
         if (_pixels.Length != Width * Height)
@@ -113,10 +109,10 @@ internal sealed class Scene
     }
 
     // where the game's own 256 x 224 would be, were the middle of all that is seen in its middle
-    private (int X, int Y) Middle => _stands || !Company.IsOnePicture ? (_seen.X + _seen.Width / 2 - 128, _seen.Y + _seen.Height / 2 - 112) : (Game.Camera.X + _shift, Game.Camera.Y + _high);
+    private (int X, int Y) Middle => Many ? (_seen.X + _seen.Width / 2 - 128, _seen.Y + _seen.Height / 2 - 112) : (Game.Camera.X + _shift, Game.Camera.Y);
 
     /// After the game's camera was moved in this frame.
-    public void ShiftAgain() => _shift = _many ? _shift : Machine.CameraShift();
+    public void ShiftAgain() => _shift = Many ? 0 : Machine.CameraShift();
 
     /// How far the land is, how thick the air, where the clouds hang: one formula from the lawn to the roof, climbing and
     /// falling, so nothing jumps where a ride ends. Below floor 3 the land comes up to the game's own size and sharpness.
@@ -159,12 +155,8 @@ internal sealed class Scene
         View.Lift = 0;
         View.Fade = 1;
         View.Moving = floor.Number == 0;   // (out on the lawn everything is ours: the land itself is his floor)
-        var (x, y) = (Game.Camera.X, Game.Camera.Y);
-        if (_many)
-        {
-            _stands = true;
-            (x, y) = (Middle.X - _shift, Middle.Y - (int)_rise);
-        }
+        _stands = true;
+        var (x, y) = Many ? (Middle.X - _away.X, Middle.Y - _away.Y) : (Game.Camera.X, Game.Camera.Y);
         Camera(x - floor.ToWorldX(0) + floor.OffX, y - floor.ToWorldY(0) + floor.OffY);
         Floors(floor.Number, floor.Number, false);
     }
@@ -175,8 +167,8 @@ internal sealed class Scene
 #if LAB
         (x, y) = (x + Pan.X, y + Pan.Y);
 #endif
-        View.CamX = x + 128 + _shift;
-        View.CamY = y + 113 + (_many ? MathF.Round(_rise) : 0);
+        View.CamX = x + 128 + Shift;
+        View.CamY = y + 113 + (Many ? _away.Y : 0);
     }
 
     /// Between two floors: up is the higher one of the two the eye is between.
@@ -267,7 +259,7 @@ internal sealed class Scene
         var shape = Game.Graphics.View.Current;
         const int more = 48;
         View.Begin = 0;
-        if (_many && only)
+        if (Many && only)
         {
             var (x, y) = Middle;
             View.From = Math.Clamp(_seen.X - x - more - Left, 0, Width - 64) & ~7;
@@ -276,9 +268,12 @@ internal sealed class Scene
             View.Bottom = Math.Clamp(_seen.Y + _seen.Height - y + more - Top, View.Begin + 64, Height);
             return;
         }
-        View.From = only ? Math.Clamp(-shape.Sides - more - Left, 0, Width - 64) & ~7 : 0;
-        View.To = only ? Math.Clamp(256 + shape.Sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
-        View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + more - Top) : Height;
+        // (a ride may begin in a picture that stood back: it is as large until the room is another)
+        int sides = Crew.IsMany ? Math.Max(shape.Sides, (_seen.Width - 256) / 2) : shape.Sides, rows = Crew.IsMany ? Math.Max(0, (_seen.Height - 240) / 2) : 0;
+        View.From = only ? Math.Clamp(-sides - more - Left, 0, Width - 64) & ~7 : 0;
+        View.To = only ? Math.Clamp(256 + sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
+        View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + rows + more - Top) : Height;
+        View.Begin = only ? Math.Max(0, -8 - rows - Top) & ~(Strip - 1) : 0;
     }
 
     /// Gives the picture to the game, behind its room, for this frame. In the pictures between two frames the floor's own
@@ -289,9 +284,10 @@ internal sealed class Scene
         int from = View.From, wide = View.To - from;
         var part = _part.AsSpan(0, wide * Strip);
         var kind = _kind.AsSpan(0, wide * Strip);
-        var (left, high) = _many ? Middle : (Game.Camera.X + _shift, Game.Camera.Y);
+        bool many = Crew.IsMany;
+        var (left, high) = Middle;
         _before = (Game.Camera.X, Game.Camera.Y);
-        for (int k = View.Begin / Strip; k < Height / Strip && (!_many || k * Strip < View.Bottom); k++)
+        for (int k = View.Begin / Strip; k < Height / Strip && (!many || k * Strip < View.Bottom); k++)
         {
             for (int y = 0; y < Strip; y++)
             {
@@ -301,7 +297,7 @@ internal sealed class Scene
             }
             var whole = new ModImage(wide, Strip, _part);   // (it keeps a copy of its own)
             int x = Left + from, top = Top + k * Strip;
-            if (lawn || _many)
+            if (lawn || Many)
             {
                 Game.Graphics.DrawBackdropWorld(whole, 0, left + x, high + top);
                 if (!lawn && _seen.Width > 576 && Tower.Now?.Shown is { } floor)
@@ -356,7 +352,7 @@ internal sealed class Scene
     public void CoverStairs(Floor floor)
     {
         const int wide = 64, high = 48, wall = Storeys.Top * 8;
-        if (_many)
+        if (_stands && Crew.IsMany)
         {
             CoverEach(floor, wide, high, wall);
             return;

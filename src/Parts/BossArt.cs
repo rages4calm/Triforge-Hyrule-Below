@@ -118,7 +118,7 @@ internal sealed class BossArt
 
     /// The boss strikes Link from this place: the engine's own touch (hearts, a push away of less than two tiles, a moment
     /// in which nothing hurts him). Only in his Behavior: the engine asks every fourth frame.
-    public static void Strike(Sprite boss, Floor floor, float x, float y)
+    public static void Strike(Sprite boss, Floor floor, float x, float y)   // (Game.Link: the one he has met)
     {
         var (lx, ly) = floor.LinkAt;
         float dx = lx + 8 - x, dy = ly + 14 - y, far = Math.Max(1, MathF.Sqrt(dx * dx + dy * dy));
@@ -193,10 +193,9 @@ internal sealed class BossShots
                     shot.Dz = Math.Max(0, -shot.Dz * .5f);
                 }
             }
-            if (shot.Z < 12 && Game.Memory.countdown_for_blink == 0 && BossArt.Meets(floor, shot.X, shot.Y, 3, 3))
+            if (shot.Z < 12 && FightCrew.Hurt(floor, shot.X, shot.Y, 3, 3, 4))
             {
-                Game.Link.Damage(4);   // (Foes says how much it is on this floor)
-                shot.Age = 9999;
+                shot.Age = 9999;   // (Foes says how much it is on this floor)
             }
         }
         _shots.RemoveAll(s => s.Age > s.Lasts && s.Deep == 0 || s.Deep > 170 || s.Age > 2000);

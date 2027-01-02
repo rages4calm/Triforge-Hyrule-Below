@@ -8,7 +8,7 @@ internal static class Company
 {
     private static readonly (float X, float Y)[] s_from = new (float, float)[Crew.Most];
     private static readonly (int X, int Y)[] s_at = new (int, int)[Crew.Most];
-    private static readonly (int X, int Y)[] s_beside = [(-17, 2), (17, 2), (0, 15), (0, -15), (-17, 14), (17, 14)];
+    private static readonly (int X, int Y)[] s_beside = [(-17, 2), (17, 2), (0, 15), (0, -15), (-17, 14), (17, 14), (-17, 0), (17, 0), (-17, -8), (17, -8), (-32, 0), (32, 0), (0, 24), (0, -24)];
     private static readonly (float X, float Y)[] s_air = [(-23, -7), (23, -3), (1, -25)];
     private static readonly Dictionary<(ModImage, PlayerColor, PlayerColor), ModImage> s_dressed = new();
 
@@ -21,6 +21,7 @@ internal static class Company
         if (on != IsOnePicture)
         {
             Game.Players.ShareOnePicture = IsOnePicture = on;
+            Tower.Now?.Scene?.ShiftAgain();
         }
     }
 
@@ -90,22 +91,39 @@ internal static class Company
         return (s_from[who].X + (sx - s_from[who].X) * t, s_from[who].Y + (sy - s_from[who].Y) * t);
     }
 
-    private static int s_wait;
+    private static int s_wait, s_count;
 
-    /// Each frame: where a floor was entered without a ride the game puts them all on one spot, some time later.
+    /// Each frame: where a floor was entered without a ride, and where somebody joins, the game puts them on one spot with
+    /// him, some time later.
     public static void Spread(Floor floor)
     {
-        if (s_wait <= 0 || !Crew.IsMany)
+        int count = Crew.Count;
+        s_wait = count > s_count && count > 1 ? 90 : s_wait;
+        s_count = count;
+        if (s_wait <= 0 || count < 2)
         {
             return;
         }
         s_wait--;
-        if (Others.Any() && Others.All(o => o.One.X == Game.Link.X && o.One.Y == Game.Link.Y))
+        foreach (var one in Crew.Standing.ToList())
         {
-            Arrive(floor);
-            s_wait = 0;
+            var (x, y) = (one.X, one.Y);
+            (int X, int Y)[] places = null;
+            int next = 0;
+            foreach (var (_, _, other) in Others.ToList())
+            {
+                if (other.Number != one.Number && other.X == x && other.Y == y && Crew.Stands(other))
+                {
+                    places ??= Beside(floor, x - floor.ToWorldX(0), y - floor.ToWorldY(0));
+                    var (dx, dy) = places[next++];
+                    other.Do(link => (link.X, link.Y) = (x + dx, y + dy));
+                }
+            }
         }
     }
+
+    /// Somebody gets up: the game puts him on another one's feet.
+    public static void SpreadSoon() => s_wait = Math.Max(s_wait, 30);
 
     /// They are there: each of the others beside him, where there is ground to stand on. later: the game moves them once more.
     public static void Arrive(Floor floor, bool later = false)
@@ -133,20 +151,34 @@ internal static class Company
             while (next < s_beside.Length && places[k] == (0, 0))
             {
                 var (dx, dy) = s_beside[next++];
-                if (floor.Stand(x + dx, y + dy + 8) && floor.Stand(x + dx / 2, y + 8 + dy / 2))
+                if (IsFree(dx, dy, k))
                 {
                     places[k] = (dx, dy);
                 }
             }
         }
         return places;
+
+        // (not at a hole's very rim, and nobody on another one's feet)
+        bool IsFree(int dx, int dy, int so)
+        {
+            for (int k = 0; k < so; k++)
+            {
+                if (Math.Abs(places[k].X - dx) < 12 && Math.Abs(places[k].Y - dy) < 12)
+                {
+                    return false;
+                }
+            }
+            return floor.Stand(x + dx, y + dy + 8) && floor.Stand(x + dx / 2, y + 8 + dy / 2)
+                && floor.IsFirmNow(x + dx, y + dy + 8);
+        }
     }
 
-    /// A picture of the one the game follows, in the clothes of another one.
-    public static ModImage Dressed(ModImage image, LinkPlayer one)
+    /// A picture of the one the game follows (or of another one: of), in the clothes of this one.
+    public static ModImage Dressed(ModImage image, LinkPlayer one, LinkPlayer of = null)
     {
-        var mine = Game.Players.Current;
-        if (one.Color == mine.Color || one.IsCurrent)
+        var mine = of ?? Game.Players.Current;
+        if (one.Color == mine.Color)
         {
             return image;
         }
@@ -159,12 +191,29 @@ internal static class Company
             s_dressed.Clear();
         }
         var map = Colors(mine, one);
-        return s_dressed[(image, mine.Color, one.Color)] = image.Recolor(c => c >> 24 != 0 && map.TryGetValue(Coarse(c), out uint now) ? now : c);
+        return s_dressed[(image, mine.Color, one.Color)] = image.Recolor(c => c >> 24 != 0 && Becomes(map, c) is > 0 and var now ? now : c);
     }
 
     private static readonly Dictionary<(PlayerColor, PlayerColor), Dictionary<uint, uint>> s_colors = new();
 
     private static uint Coarse(uint c) => c & 0xf8f8f8;
+
+    // (a head's colours and those of the whole Link are rounded a little differently); 0: it stays
+    private static uint Becomes(Dictionary<uint, uint> map, uint c)
+    {
+        if (map.TryGetValue(Coarse(c), out uint now))
+        {
+            return now;
+        }
+        foreach (var (from, to) in map)
+        {
+            if (Math.Abs((int)(from & 255) - (int)(c & 255)) <= 16 && Math.Abs((int)(from >> 8 & 255) - (int)(c >> 8 & 255)) <= 16 && Math.Abs((int)(from >> 16 & 255) - (int)(c >> 16 & 255)) <= 16)
+            {
+                return to;
+            }
+        }
+        return 0;
+    }
 
     // what becomes of each of his colours; the same head in both says it of his cap
     private static Dictionary<uint, uint> Colors(LinkPlayer mine, LinkPlayer one)
@@ -220,5 +269,5 @@ internal static class Company
         }
     }
 
-    public static ActorPicture Dressed(ActorPicture look, LinkPlayer one) => look == null ? null : look with { Image = Dressed(look.Image, one) };
+    public static ActorPicture Dressed(ActorPicture look, LinkPlayer one, LinkPlayer of = null) => look == null ? null : look with { Image = Dressed(look.Image, one, of) };
 }

@@ -24,8 +24,11 @@ internal static class FightTools
 
     public static float Far(float x, float y, float toX, float toY) => MathF.Sqrt((x - toX) * (x - toX) + (y - toY) * (y - toY));
 
-    /// Is this place (its middle on the floor) in Link's cut just now?
-    public static bool IsCut(Floor floor, float x, float y, int reach = 36, int wide = 18)
+    /// Is this place (its middle on the floor) in a cut just now, whoever's?
+    public static bool IsCut(Floor floor, float x, float y, int reach = 36, int wide = 18) => FightCrew.WhoCuts(floor, x, y, reach, wide) != null;
+
+    /// Is it in the cut of the one Game.Link is?
+    public static bool IsHisCut(Floor floor, float x, float y, int reach = 36, int wide = 18)
     {
         if (!Game.Link.IsSwingingSword)
         {

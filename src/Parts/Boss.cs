@@ -25,6 +25,8 @@ internal sealed class Boss : Part
     private readonly Dice _dice = new();
     private BossFight _fight;
     private int _blows;                                                       // so many he takes on this floor
+    private int _part;                                                        // what has been struck towards the next whole one (several Links)
+    private int _after, _afterFor, _since;                                    // the place of the one he goes for, for so long, and how long ago he began what he does
     private Floor _floor;
 
     /// His end has begun: no blow counts any more.
@@ -43,10 +45,44 @@ internal sealed class Boss : Part
     public static IEnumerable<OwnFight> OurOwn => s_fights.OfType<OwnFight>().Where(f => f.IsBuilt).OrderBy(f => f.Floors[0]);
 
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
-    public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - _floor.Record.Wounds / (float)_blows) : null;
+    public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - (_floor.Record.Wounds + _part / (float)Costs) / _blows) : null;
 
     /// The boss of this floor, alive or not; null: it has none.
     public static BossFight Of(Floor floor) => floor.Kind != FloorKind.Boss ? null : Array.Find(s_fights, f => f.IsBuilt && f.Floors.Contains(floor.Like)) ?? s_fights.First(f => f is MoldormFight);
+
+    // ---- several Links
+
+    /// So much a whole blow costs, and each blow of theirs is worth two: half as many again for each further player. What he
+    /// does after so many blows, and when he shuts himself again, stays as it is.
+    private static int Costs => Crew.Count + 1;
+
+    /// So many whole ones the last blow made: none or one, as a rule.
+    public int Units { get; private set; }
+
+    /// The one he goes for now: each of them in turn. Another one when he begins something new (since: how long he has been
+    /// at it; free: he may look for another one then), and at once when this one lies there or waits in the hall.
+    public LinkPlayer Aimed(Floor floor, int since, bool free = true)
+    {
+        bool begins = since <= _since;
+        (_since, _afterFor) = (since, _afterFor + 1);
+        if (!Fits(floor, _after) || begins && free && _afterFor > 150)
+        {
+            for (int k = 1; k <= Crew.Count; k++)
+            {
+                int next = (_after + k) % Crew.Count;
+                if (Fits(floor, next))
+                {
+                    (_after, _afterFor) = (next, 0);
+                    break;
+                }
+            }
+        }
+        return _after < Crew.Count && Crew.Stands(Crew.All[_after]) ? Crew.All[_after] : Crew.First;
+    }
+
+    private static bool Fits(Floor floor, int place) => place < Crew.Count && Crew.Stands(Crew.All[place]) && FightCrew.FeetOf(floor, Crew.All[place]).Y >= FightCrew.Hall;
+
+    // ----
 
     public override void Begin(bool resumed) => Forget();
 
@@ -62,6 +98,7 @@ internal sealed class Boss : Part
     private void Forget()
     {
         IsDying = false;
+        (_part, _after, _afterFor, _since, Units) = (0, 0, 0, 0, 0);
         _cracks.Clear();
         _fight?.End();
         _fight = null;
@@ -210,6 +247,11 @@ internal sealed class Boss : Part
             blow.Cancel = true;
             return;
         }
+        if (Units == 0)
+        {
+            _fight.Grazed(_floor, foe, blow);
+            return;
+        }
         _fight.Wounded(_floor, foe, blow, _blows - _floor.Record.Wounds);
     }
 
@@ -218,7 +260,10 @@ internal sealed class Boss : Part
     {
         var record = _floor.Record;
         int before = record.Wounds;
-        record.Wounds = Math.Min(_blows, before + whole);
+        _part += 2 * whole;
+        Units = _part / Costs;
+        _part %= Costs;
+        record.Wounds = Math.Min(_blows, before + Units);
         Blows.Tell(foe, record.Wounds, false);
         Tower.Say($"floor {_floor.Number}: blow {record.Wounds} of {_blows} on {_fight.Name} ({how})");
         if (record.Wounds >= _blows)
@@ -383,10 +428,12 @@ internal sealed class Boss : Part
     private bool IsUnder(Floor floor, int x, int y, int beside)
     {
         bool Touches(int px, int py, int size) => px + size > x - beside && px < x + Rim + beside && py + size > y - beside && py < y + Rim + beside;
-        var (lx, ly) = floor.LinkAt;
-        if (Touches(lx, ly + 8, 16))
+        foreach (var one in Crew.All)
         {
-            return true;
+            if (Touches(one.X - floor.ToWorldX(0), one.Y - floor.ToWorldY(0) + 8, 16))
+            {
+                return true;
+            }
         }
         return _fight != null && _fight.Bodies(floor).Any(b => Touches(b.X, b.Y, 16));
     }
