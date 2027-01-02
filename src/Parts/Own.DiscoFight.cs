@@ -45,6 +45,7 @@ internal sealed partial class DiscoFight : OwnFight
 
     private readonly List<int> _row = new();            // the steps he shows
     private int _startI, _startJ, _step, _cellI, _cellJ, _limit, _wrongAt;
+    private int _dancer;                               // of several Links the one who does the steps: whoever stood on the first square
 
     public override int[] Floors => [70];
     public override (string File, double Again) Song => ("disco", 0);
@@ -62,6 +63,8 @@ internal sealed partial class DiscoFight : OwnFight
     // (the base's touch takes nearly half of nine hearts: with so many ways to miss a beat his own is lighter)
     protected override bool Bites => false;
     private bool Touches => _does is Does.Slides or Does.Calls or Does.Beams or Does.Shows or Does.Watches || _does == Does.Twirls && Age > Marks;
+
+    protected override bool LooksRound => _does is Does.Struts or Does.Glides or Does.Bows or Does.Changes;
 
     private int PhaseNow => Left > All * 2 / 3 ? 1 : Left > All / 3 ? 2 : 3;
     private int Taken => All - Left;                                        // blows he has had
@@ -106,10 +109,9 @@ internal sealed partial class DiscoFight : OwnFight
         _quiet = Math.Max(0, _quiet - 1);
         _flash = Math.Max(0, _flash - 1);
         bool away = IsAtTheStairs(floor);
-        if (Touches && !away && Hurt == 0 && Game.Link.Blinking == 0 && BossArt.Meets(floor, X, Y - 6, _does == Does.Slides ? 17 : 13, 7))
+        if (Touches && !away && Hurt == 0 && FightCrew.Hurt(floor, X, Y - 6, _does == Does.Slides ? 17 : 13, 7, 8, true))
         {
             _met = true;
-            Game.Link.Damage(8);
         }
         if (!away)
         {
@@ -164,7 +166,7 @@ internal sealed partial class DiscoFight : OwnFight
                 }
                 break;
             case Does.Beams:
-                Beams(feet, away);
+                Beams(floor, feet);
                 break;
             case Does.Aims when Age > Marks:
                 Game.Sound.PlayEffect(SoundEffect.DashStep);
@@ -331,12 +333,7 @@ internal sealed partial class DiscoFight : OwnFight
         }
         _flash = 26;
         Game.Sound.PlayEffect(SoundEffect.Zap);
-        bool stands = !away && StandsOn(feet, _color);
-        _right &= stands;
-        if (!stands && !away)
-        {
-            Shock(feet);
-        }
+        _right &= Strikes(floor);
         if (_right && ++_called < _calls)
         {
             Call(floor, feet);
@@ -355,6 +352,29 @@ internal sealed partial class DiscoFight : OwnFight
             Go(Does.Bows);
             Says(away ? "The bar is closed. Dance." : _word != _color ? Pick("I am a ball. I see no colours.", "Did I say that? I say things.") : Pick("Not your colour.", "So brave. So wrong."), 74, 90);
         }
+    }
+
+    // the floor strikes. Each of several answers for himself; for him it is enough that one of them has it right
+    private bool Strikes(Floor floor)
+    {
+        bool stands = false;
+        Crew.Each(_ =>
+        {
+            var at = FightTools.Feet(floor);
+            if (at.Y < FightCrew.Hall)
+            {
+                return;
+            }
+            if (StandsOn(at, _color))
+            {
+                stands = true;
+            }
+            else
+            {
+                Shock(at);
+            }
+        });
+        return stands;
     }
 
     // the floor gives him a blow, sparks fly up
@@ -378,7 +398,21 @@ internal sealed partial class DiscoFight : OwnFight
     /// How much of the beams is there: 0 a mark only, 1 they burn.
     private float Burns => Age < BeamsWarn ? 0 : Age < BeamsWarn + BeamsTurn || Age >= BeamsWarn + BeamsTurn + BeamsPause ? 1 : 0;
 
-    private void Beams((int X, int Y) feet, bool away)
+    private bool IsInABeam((int X, int Y) feet)
+    {
+        float dx = feet.X - X, dy = feet.Y - 2 - Y;
+        for (int k = 0; k < _spokes; k++)
+        {
+            float way = _turn + k * MathF.Tau / _spokes, c = MathF.Cos(way), s = MathF.Sin(way);
+            if (dx * c + dy * s > 16 && Math.Abs(dx * s - dy * c) < 8)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void Beams(Floor floor, (int X, int Y) feet)
     {
         const int back = BeamsWarn + BeamsTurn, on = back + BeamsPause, end = on + BeamsTurn;
         if (Age == back)
@@ -393,18 +427,9 @@ internal sealed partial class DiscoFight : OwnFight
         // (they start slowly, and go the other way after the pause)
         float runs = Age < BeamsWarn ? 0 : Age < back ? Math.Min(1, (Age - BeamsWarn) / 24f) : Age < on ? 0 : -Math.Min(1, (Age - on) / 24f);
         _turn += _turning * runs;
-        if (Burns > 0 && !away && Game.Link.Blinking == 0)
+        if (Burns > 0)
         {
-            float dx = feet.X - X, dy = feet.Y - 2 - Y;
-            for (int k = 0; k < _spokes; k++)
-            {
-                float way = _turn + k * MathF.Tau / _spokes, c = MathF.Cos(way), s = MathF.Sin(way);
-                if (dx * c + dy * s > 16 && Math.Abs(dx * s - dy * c) < 8)
-                {
-                    Game.Link.Damage(8);
-                    break;
-                }
-            }
+            FightCrew.HurtWhere(floor, this, static (he, at) => he.IsInABeam(at), 8, true);
         }
         if (Age >= end)
         {
@@ -582,16 +607,37 @@ internal sealed partial class DiscoFight : OwnFight
         }
     }
 
+    // whose steps count: those of the one who stood on the first square
+    private (int X, int Y) Dances(Floor floor, (int X, int Y) feet)
+    {
+        if (_step < 0)
+        {
+            _dancer = FightCrew.Who(floor, this, static (he, at) => he.IsWellIn(at) && ((at.X - Left0) / Rim, (at.Y - Top0) / Rim) == (he._startI, he._startJ))?.Number ?? 0;
+        }
+        if (_dancer == 0 || _dancer > Crew.Count)
+        {
+            return feet;
+        }
+        var one = Crew.All[_dancer - 1];
+        return Crew.Stands(one) ? FightCrew.FeetOf(floor, one) : (0, 0);   // (he lies there: nobody does the steps, and the song ends)
+    }
+
+    // well inside a square, not only over its line
+    private bool IsWellIn((int X, int Y) feet) => feet.X >= Left0 && feet.Y >= Top0 && (feet.X - Left0) % Rim is > 4 and < Rim - 4 && (feet.Y - Top0) % Rim is > 4 and < Rim - 4;
+
     private void Watches(Floor floor, (int X, int Y) feet)
     {
+        if (Crew.IsMany)
+        {
+            feet = Dances(floor, feet);
+        }
         // from the second row on he heckles: a bit of glitter for the one who counts
         if (_step >= 0 && Left <= 3 && Age % (2 * Beat) == Beat)
         {
             Throw(feet);
         }
         int i = (feet.X - Left0) / Rim, j = (feet.Y - Top0) / Rim;
-        // well inside a square, not only over its line
-        bool inside = feet.X >= Left0 && feet.Y >= Top0 && (feet.X - Left0) % Rim is > 4 and < Rim - 4 && (feet.Y - Top0) % Rim is > 4 and < Rim - 4;
+        bool inside = IsWellIn(feet);
         if (_step < 0)
         {
             if (inside && (i, j) == (_startI, _startJ))

@@ -65,6 +65,9 @@ internal abstract partial class OwnFight : BossFight
     /// What he begins now may be for another one of several Links. False: it is the second half of what he has shown this one.
     protected virtual bool LooksRound => true;
 
+    /// What he begins now is for somebody who can be told something: not for one whom the computer plays (if there is another).
+    protected virtual bool NeedsGuest => false;
+
     /// Everything is put back (also when Link falls off).
     protected virtual void Leave() { }
 
@@ -107,7 +110,7 @@ internal abstract partial class OwnFight : BossFight
     protected static void Over(Floor floor, ModImage picture, int x, int y) => Game.Graphics.DrawWorldStanding(picture, 0, x, y, floor.ToWorldY(800));
 
     /// On the screen itself, at a place of the world: nothing in the world covers it.
-    private static void OnScreen(ModImage picture, int x, int y)
+    protected static void OnScreen(ModImage picture, int x, int y)
     {
         if (Crew.IsMany)
         {
@@ -118,7 +121,7 @@ internal abstract partial class OwnFight : BossFight
     }
 
     /// The uppermost line of the world that is seen.
-    protected static int SeenFrom => Crew.IsMany ? Game.World.View.Y : Game.Camera.Y;
+    protected static int SeenFrom => Machine.Top;
 
     /// The view keeps this line of the room in its middle as long as Link is not far from it (for a fight whose things lie in the floor
     /// before him); null: it goes with Link.
@@ -176,7 +179,8 @@ internal abstract partial class OwnFight : BossFight
 
     private void StrikeAll(Floor floor, float x, float y, float halfWide, float halfHigh) => Crew.Each(_ => StrikeHim(floor, x, y, halfWide, halfHigh));
 
-    private void StrikeHim(Floor floor, float x, float y, float halfWide, float halfHigh)
+    /// Only the one who is Game.Link now.
+    protected void StrikeHim(Floor floor, float x, float y, float halfWide, float halfHigh)
     {
         if (Game.Link.Blinking == 0 && Body != null && BossArt.Meets(floor, x, y, halfWide, halfHigh))
         {
@@ -255,7 +259,7 @@ internal abstract partial class OwnFight : BossFight
         }
         if (Crew.IsMany)
         {
-            Crew.As(Boss.Aimed(floor, Age, LooksRound), () => Goes(floor));
+            Crew.As(Boss.Aimed(floor, Age, LooksRound, NeedsGuest), () => Goes(floor));
         }
         else
         {
@@ -369,6 +373,8 @@ internal abstract partial class OwnFight : BossFight
         {
             if (Crew.IsMany)
             {
+                var (one, age) = Boss.GoesFor;
+                FightCrew.Mark(one, age);
                 DrawHelpOf(floor, Crew.First);
             }
             else

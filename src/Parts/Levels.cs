@@ -194,7 +194,7 @@ internal sealed class Levels : Part
         float jump = Math.Min(1, t / 10f);
         int rise = (int)(20 * (1 - (1 - jump) * (1 - jump)) + 4 * MathF.Sin(jump * MathF.PI));
         // (never above the picture's edge or on the HUD)
-        int head = Math.Max(ly - 8 - rise, Game.Memory.BG2VOFS_copy2 + 54);
+        int head = Math.Max(ly - 8 - rise, (Crew.IsMany ? Machine.Top : Game.Memory.BG2VOFS_copy2) + 54);
         Game.Graphics.DrawWorldInFront(_word, 0, lx + 8 - _word.Width / 2, head, 3);
         if (t > 14)
         {

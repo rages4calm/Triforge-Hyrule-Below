@@ -146,6 +146,6 @@ internal sealed class Reviews : Part
         // in from the right, and out again
         float part = Math.Min(1, Math.Min(t, left) / (float)Slides), away = (1 - part) * (1 - part);
         int x = Machine.KeepIn(int.MaxValue / 2, _page.Width) + (int)(away * (_page.Width + 12));
-        Game.Graphics.DrawWorldInFront(_page, 0, x, Game.Camera.Y + 54, 3);
+        Game.Graphics.DrawWorldInFront(_page, 0, x, Machine.Top + 54, 3);
     }
 }

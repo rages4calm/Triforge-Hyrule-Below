@@ -37,7 +37,14 @@ internal sealed partial class LastFight
         Once("He has been to the same gift shops.");
     }
 
-    private void Feel(Mood mood) => (_mood, _m, _z, _blade) = (mood, 0, 0, 0);
+    private void Feel(Mood mood)
+    {
+        (_mood, _m, _z, _blade) = (mood, 0, 0, 0);
+        if (mood == Mood.Circles && Crew.IsMany && _whoseFor > 60)
+        {
+            NextOne();
+        }
+    }
 
     private void Himself(int lx, int ly)
     {
@@ -166,7 +173,7 @@ internal sealed partial class LastFight
         {
             _rests.Add(new Rest { Look = _look, Flip = _flip, X = _x, Y = _y, Age = 9 });
         }
-        Touch(lx, ly, Has("push") ? 58 : 34, Has("push"));
+        TouchAll(lx, ly, Has("push") ? 58 : 34, Has("push"));
         bool wall = !_floor.Stand((int)_x, (int)_y) && !IsNearHole;
         if (_m < DashFor && !wall)
         {
@@ -216,7 +223,11 @@ internal sealed partial class LastFight
         {
             Game.Sound.PlayEffect(SoundEffect.SwordSwing2);
         }
-        if (far < WhirlReach)
+        if (Crew.IsMany)
+        {
+            Crew.Each(_ => HarmNear(WhirlReach, 1, 34));
+        }
+        else if (far < WhirlReach)
         {
             Harm(_x, _y, 34, false);
         }
@@ -239,7 +250,6 @@ internal sealed partial class LastFight
         {
             return;
         }
-        float dx = lx - _x, dy = ly - _y;
         for (int k = 0; k < 18; k++)
         {
             float way = k * MathF.Tau / 18;
@@ -247,10 +257,7 @@ internal sealed partial class LastFight
         }
         Game.Sound.PlayEffect(SoundEffect.Quake);
         Game.Controls.Vibrate(.5f, .3f, 120);
-        if (dx * dx + dy * dy * 1.4f < JumpReach * JumpReach)
-        {
-            Harm(_x, _y, 34, false);
-        }
+        Crew.Each(_ => HarmNear(JumpReach, 1.4f, 34));
         if (IsOverHole)
         {
             Lost();
@@ -367,10 +374,9 @@ internal sealed partial class LastFight
     // a piece of the roof's rim falls for good, not where they stand
     private void LoseRim()
     {
-        var (lx, ly) = _floor.LinkAt;
         var rim = from c in Enumerable.Range(0, LastSquares.Columns)
                   from r in Enumerable.Range(0, LastSquares.Rows)
-                  where _squares.MayFall(c, r) && _squares.IsThere(c, r) && !_squares.IsCracking(c, r) && !IsUnder(c, r, lx, ly)
+                  where _squares.MayFall(c, r) && _squares.IsThere(c, r) && !_squares.IsCracking(c, r) && !IsUnderAny(c, r)
                   where Math.Abs(c - 4) > 1 || r > 1   // (the way to the hall stays)
                   orderby Math.Max(Math.Abs(c - 4) * .8f, Math.Abs(r - 3)) + _dice.NextSingle() * .5f descending
                   select (c, r);

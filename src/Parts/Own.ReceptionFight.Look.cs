@@ -185,7 +185,7 @@ internal sealed partial class ReceptionFight
     // on a pole that gets shorter when the picture has no room for it: the number is always to be seen
     private void PaintBoard(Floor floor, string tag, float sunk)
     {
-        float side = X + 86, foot = Y - 12, low = Math.Max(Y - Z - 46 + sunk, Game.Camera.Y - floor.ToWorldY(0) + 82);
+        float side = X + 86, foot = Y - 12, low = Math.Max(Y - Z - 46 + sunk, SeenFrom - floor.ToWorldY(0) + 82);
         _boardLow = low;
         int jump = _flip > 4 ? 2 : _flip > 0 ? 1 : 0, high = (int)(foot - Z - low) + 8;
         if (high > 0)
@@ -207,6 +207,11 @@ internal sealed partial class ReceptionFight
     private void PaintTicket(Floor floor)
     {
         var (lx, ly) = floor.LinkAt;
+        if (Crew.IsMany)
+        {
+            var holder = _holder < Crew.Count && Crew.Stands(Crew.All[_holder]) ? Crew.All[_holder] : Crew.First;
+            (lx, ly) = (holder.X - floor.ToWorldX(0), holder.Y - floor.ToWorldY(0));
+        }
         int number = _mine > 0 ? _mine : _does == Does.Gives && Age > 28 ? _given : 0;
         if (number == 0)
         {

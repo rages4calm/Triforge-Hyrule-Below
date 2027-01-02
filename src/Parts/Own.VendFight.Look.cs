@@ -125,7 +125,7 @@ internal sealed partial class VendFight
         for (int k = 0; k < 3; k++)
         {
             bool sells = !Dying && Sells(k), e5 = Phase == 3 && k == 1;
-            string state = sells ? _pressed == k || _order == k ? "down" : "lit" : _order == k && Phase == 1 ? "down" : "dark";
+            string state = sells ? Array.IndexOf(_pressed, k) >= 0 || _order == k ? "down" : "lit" : _order == k && Phase == 1 ? "down" : "dark";
             art.Lie($"{(e5 ? "e5" : s_goods[k])}_{state}", 0, s_padX[k], PadY);
         }
     }

@@ -406,11 +406,19 @@ internal sealed class Wind : Part
             near = _force;
         }
         int cx = Game.Camera.X - floor.ToWorldX(0), cy = Game.Camera.Y - floor.ToWorldY(0);
-        const int side = 110;   // (a wide picture shows more on both sides)
+        int side = 110, high = 224;   // (a wide picture shows more on both sides)
         int want = (int)(near * 120);
+        if (Crew.IsMany)
+        {
+            // (all that the several Links see)
+            var seen = Game.World.View;
+            (side, high) = (Math.Max(0, (seen.Width - 256) / 2), seen.Height);
+            (cx, cy) = (seen.X + side - floor.ToWorldX(0), seen.Y - floor.ToWorldY(0));
+            want = Math.Min(240, want * (256 + 2 * side) / 476);
+        }
         for (int k = 0; k < 10 && _streaks.Count < want; k++)
         {
-            int x = cx - side + _dice.Next(256 + 2 * side), y = cy + _dice.Next(224);
+            int x = cx - side + _dice.Next(256 + 2 * side), y = cy + _dice.Next(high);
             if (!Blows(s, x, y))
             {
                 continue;
