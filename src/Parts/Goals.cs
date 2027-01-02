@@ -188,7 +188,7 @@ internal sealed class Goals : Part
         if (SetupOf(floor) is { Riddle: true } setup && !_open)
         {
             Once("goals.told" + (setup.Fire ? "f" : setup.Echo ? "e" : setup.Below ? "b" : setup.Order != null ? "o" : "p"), setup.Fire ? "These lamps are picky. They only take fire from the one that burns."
-                : setup.Echo ? "Two plates, one of you. Luckily you echo in here."
+                : setup.Echo ? Crew.IsMany ? "Two plates. For once there are enough of you." : "Two plates, one of you. Luckily you echo in here."
                 : setup.Below ? "One block, one hole. The plate is a floor further down."
                 : setup.Order != null ? "The lights below know the order. Look before you strike."
                 : "Two plates. The block doesn't mind standing on one.");
@@ -363,7 +363,7 @@ internal sealed class Goals : Part
 
     // ---- lamps
 
-    private bool _swung;
+    private readonly bool[] _swung = new bool[Crew.Most];
 
     private void Lamps(Floor floor, GoalSetup setup)
     {
@@ -372,21 +372,31 @@ internal sealed class Goals : Part
             Carry(floor, setup);
             return;
         }
-        bool order = setup.Order != null;
         for (int i = 0; i < _lit.Length; i++)
         {
-            if (!order && _lit[i] > 0 && --_lit[i] == 0)
+            if (setup.Order == null && _lit[i] > 0 && --_lit[i] == 0)
             {
                 Game.Sound.PlayEffect(SoundEffect.Error);
             }
         }
+        Crew.Each(Strike, floor, setup);
+    }
+
+    private void Strike(Floor floor, GoalSetup setup)
+    {
+        if (setup.Order != null && _next >= setup.Order.Length)
+        {
+            return;   // (another one has just struck the last)
+        }
+        bool order = setup.Order != null;
+        ref bool swung = ref _swung[Crew.Now];
         bool swing = Game.Link.IsSwingingSword || (Tower.Pressed & Buttons.A) != 0;
         if (!swing)
         {
-            _swung = false;
+            swung = false;
             return;
         }
-        if (_swung && order)
+        if (swung && order)
         {
             return;   // (one lamp for each blow)
         }
@@ -409,7 +419,7 @@ internal sealed class Goals : Part
             {
                 continue;
             }
-            _swung = true;
+            swung = true;
             if (order && setup.Order[_next] != i && Reaches(setup.Order[_next]))
             {
                 continue;   // (one blow over two lamps: the right one takes it)
@@ -439,7 +449,7 @@ internal sealed class Goals : Part
     /// So long a flame burns on his way: the higher, the shorter.
     public int Flame { get; private set; }
 
-    private int _flameFull;
+    private int _flameFull, _bearer;   // (and who carries it)
 
     private void Carry(Floor floor, GoalSetup setup)
     {
@@ -447,13 +457,37 @@ internal sealed class Goals : Part
         if (Flame > 0)
         {
             Flame--;
-            bool wet = Game.Link.State is not (LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion) && Game.Memory.link_incapacitated_timer > 0;
-            if (Flame == 0 || wet)
+            if (Crew.IsMany)
             {
-                Flame = 0;
-                Game.Sound.PlayEffect(SoundEffect.Error);
-                Tower.Part<Numbers>().Show(wet ? "BLOWN OUT" : "BURNT OUT", Numbers.White, Game.Link.X + 8, Game.Link.Y - 14);
+                Crew.As(Bearer, BurnDown);
             }
+            else
+            {
+                BurnDown();
+            }
+        }
+        Crew.Each(Light, floor, setup);
+    }
+
+    private LinkPlayer Bearer => _bearer < Crew.Count ? Crew.All[_bearer] : Crew.First;
+
+    private void BurnDown()
+    {
+        bool wet = Game.Link.State is not (LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion) && Game.Memory.link_incapacitated_timer > 0;
+        wet |= Crew.IsMany && !Crew.Stands(Bearer);
+        if (Flame == 0 || wet)
+        {
+            Flame = 0;
+            Game.Sound.PlayEffect(SoundEffect.Error);
+            Tower.Part<Numbers>().Show(wet ? "BLOWN OUT" : "BURNT OUT", Numbers.White, Game.Link.X + 8, Game.Link.Y - 14);
+        }
+    }
+
+    private void Light(Floor floor, GoalSetup setup)
+    {
+        if (Flame > 0 && Crew.IsMany && _bearer != Crew.Now)
+        {
+            return;   // (one flame at a time)
         }
         var (lx, ly) = floor.LinkAt;
         for (int i = 0; i < _lit.Length; i++)
@@ -468,6 +502,7 @@ internal sealed class Goals : Part
                 Game.Sound.PlayEffect(SoundEffect.Flame);
                 if (i == 0)
                 {
+                    _bearer = Crew.Now;
                     Flame = _flameFull = GoalSetup.Burns(setup.FireWay(floor.Storey), floor.Number);
                 }
                 else
@@ -487,20 +522,20 @@ internal sealed class Goals : Part
             return;
         }
         var look = GoalsArt.Flames[Flame < 150 ? Flame / 6 % 2 == 0 ? 2 : 0 : Tower.Frame / 7 % 2].Image;
-        Game.Graphics.DrawWorldInFront(look, 0, Game.Link.X + 8 - look.Width / 2, Game.Link.Y - look.Height + 1, 2);
-        Game.World.Lights.Glow(Game.Link.X + 8, Game.Link.Y, 60, LightColor.Lantern, 0, .9f);
+        var (x, y) = Crew.IsMany ? (Bearer.X, Bearer.Y) : (Game.Link.X, Game.Link.Y);
+        Game.Graphics.DrawWorldInFront(look, 0, x + 8 - look.Width / 2, y - look.Height + 1, 2);
+        Game.World.Lights.Glow(x + 8, y, 60, LightColor.Lantern, 0, .9f);
     }
 
     // ---- plates, his echo, the block
 
     private void Plates(Floor floor, GoalSetup setup)
     {
-        var (lx, ly) = floor.LinkAt;
         for (int i = 0; i < _pressed.Length; i++)
         {
             int x = setup.Plates[i].X * 8, y = setup.Plates[i].Y * 8;
             bool On(float fx, float fy) => Math.Abs(fx - x) < 11 && Math.Abs(fy - y) < 11;
-            bool on = On(lx, ly + 8) || setup.Block != null && !_falls && On(_bx, _by);
+            bool on = Crew.Is(static (f, plate) => Math.Abs(f.LinkAt.X - plate.x) < 11 && Math.Abs(f.LinkAt.Y + 8 - plate.y) < 11, floor, (x, y)) || setup.Block != null && !_falls && On(_bx, _by);
             if (setup.Echo && _trail.Count >= Late)
             {
                 on |= On(_trail[0].X, _trail[0].Y + 8);
@@ -593,17 +628,9 @@ internal sealed class Goals : Part
         {
             return;   // (it has sunk into its plate: nobody pushes it too far)
         }
-        var (lx, ly) = floor.LinkAt;
+        var (lx, ly) = floor.NearestLink((int)_bx, (int)_by);
         float dx = _bx - lx, dy = _by - ly - 8;
-        var held = Tower.Held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right);
-        (int X, int Y) way = held switch
-        {
-            Buttons.Up when dy is < 0 and >= -20 && Math.Abs(dx) < 9 => (0, -8),
-            Buttons.Down when dy is > 0 and <= 20 && Math.Abs(dx) < 9 => (0, 8),
-            Buttons.Left when dx is < 0 and >= -20 && Math.Abs(dy) < 10 => (-8, 0),
-            Buttons.Right when dx is > 0 and <= 20 && Math.Abs(dy) < 10 => (8, 0),
-            _ => (0, 0),
-        };
+        var way = Crew.IsMany ? PushedByOne(floor) : Pushed(floor);
         if (way == (0, 0) || way != _way && _push > 0)
         {
             _push = 0;
@@ -645,10 +672,32 @@ internal sealed class Goals : Part
         Game.Sound.PlayEffect(SoundEffect.HeavyPush);
     }
 
-    private void Home(Floor floor, (int X, int Y) home)
+    // the way he pushes the block
+    private (int X, int Y) Pushed(Floor floor)
     {
         var (lx, ly) = floor.LinkAt;
-        if (Math.Abs(lx - home.X * 8) < 18 && Math.Abs(ly + 8 - home.Y * 8) < 18)
+        float dx = _bx - lx, dy = _by - ly - 8;
+        var held = Tower.Held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right);
+        return held switch
+        {
+            Buttons.Up when dy is < 0 and >= -20 && Math.Abs(dx) < 9 => (0, -8),
+            Buttons.Down when dy is > 0 and <= 20 && Math.Abs(dx) < 9 => (0, 8),
+            Buttons.Left when dx is < 0 and >= -20 && Math.Abs(dy) < 10 => (-8, 0),
+            Buttons.Right when dx is > 0 and <= 20 && Math.Abs(dy) < 10 => (8, 0),
+            _ => (0, 0),
+        };
+    }
+
+    private (int X, int Y) PushedByOne(Floor floor)
+    {
+        (int X, int Y) way = (0, 0);
+        Crew.Each(_ => way = way == (0, 0) ? Pushed(floor) : way);
+        return way;
+    }
+
+    private void Home(Floor floor, (int X, int Y) home)
+    {
+        if (Crew.Is(static (f, at) => Math.Abs(f.LinkAt.X - at.X * 8) < 18 && Math.Abs(f.LinkAt.Y + 8 - at.Y * 8) < 18, floor, home))
         {
             _falls = _deep > 0;   // (he stands there: a moment later)
             return;
@@ -667,10 +716,10 @@ internal sealed class Goals : Part
         var notes = floor.Record.Notes;
         _count = 1;
         _done = notes.ContainsKey("goals.key") ? 1 : 0;
-        var (lx, ly) = floor.LinkAt;
         if (_done == 1)
         {
-            int dx = floor.Storey.Up.X * 8 + 8 - lx, dy = 88 - ly;
+            var (x, y) = floor.NearestLink(floor.Storey.Up.X * 8 + 8, 88);
+            int dx = floor.Storey.Up.X * 8 + 8 - x, dy = 88 - y;
             return dx * dx + dy * dy < 30 * 30;
         }
         if (_key == null && _here >= 20)
@@ -688,14 +737,24 @@ internal sealed class Goals : Part
                 _key = (setup.Key.X * 8 + 4, setup.Key.Y * 8 + 1);   // (gone in a way nobody told us)
             }
         }
+        Crew.Each(TakeKey, floor);
+        return false;
+    }
+
+    private int _holder;   // who has the key over his head
+
+    private void TakeKey(Floor floor)
+    {
+        var notes = floor.Record.Notes;
+        var (lx, ly) = floor.LinkAt;
         if (_key is { } key && Math.Abs(key.X - lx - 4) < 13 && Math.Abs(key.Y - ly - 8) < 15)
         {
             _key = null;
+            _holder = Crew.Now;
             notes["goals.key"] = 1;
             Game.Sound.PlayEffect(SoundEffect.KeyPickup);
             Tower.SaveSoon();
         }
-        return false;
     }
 
     public override void Beaten(Sprite foe, Floor floor, bool pushed)
@@ -854,7 +913,7 @@ internal sealed class Goals : Part
         }
         if (floor.Record.Notes.ContainsKey("goals.key") && !_open)
         {
-            var (lx, ly) = floor.LinkAt;
+            var (lx, ly) = Crew.IsMany && _holder < Crew.Count ? (Crew.All[_holder].X - floor.ToWorldX(0), Crew.All[_holder].Y - floor.ToWorldY(0)) : floor.LinkAt;
             Put(GoalsArt.Key, lx + 4, ly - 16, 0, ly + 40);
         }
     }

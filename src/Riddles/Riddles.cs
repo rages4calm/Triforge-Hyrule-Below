@@ -10,7 +10,7 @@ internal sealed class Riddles : Part
 
     private readonly ConditionalWeakTable<Floor, Riddle> _all = new();
     private Riddle _now;
-    private IDisposable _listening, _others;
+    private IDisposable _listening;
 
     /// A riddle wants the A button for itself in this frame.
     public bool Asks;
@@ -59,23 +59,19 @@ internal sealed class Riddles : Part
         _all.Clear();
         _now = null;
         Asks = false;
-        _listening = Game.Events.Input.Read.Subscribe(Keep);
-        _others = Game.Events.Input.ReadOther.Subscribe(Keep);
-
-        void Keep(InputArgs input)
+        _listening = Crew.Listen((input, _, _) =>
         {
             if (Asks && Tower.Playing)
             {
                 input.Held &= ~Buttons.A;
             }
-        }
+        });
     }
 
     public override void End()
     {
         _listening?.Dispose();
-        _others?.Dispose();
-        _listening = _others = null;
+        _listening = null;
         _all.Clear();
         _now = null;
         Asks = false;

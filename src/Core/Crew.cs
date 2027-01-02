@@ -33,6 +33,35 @@ internal static class Crew
     /// The one standing nearest to this world place: who a foe goes for.
     public static LinkPlayer Nearest(int worldX, int worldY) => IsMany ? Standing.DefaultIfEmpty(Game.Players.Current).MinBy(p => p.DistanceTo(worldX, worldY)) : Game.Players.Current;
 
+    /// Whom the computer plays: nobody asks him anything, and he gets no turn at the cards (Visitors says who).
+    internal static readonly bool[] ByComputer = new bool[Most];
+
+    /// The nearest one who can be asked something.
+    public static LinkPlayer NearestGuest(int worldX, int worldY) => Standing.Where(p => !ByComputer[p.Number - 1]).MinBy(p => p.DistanceTo(worldX, worldY)) ?? Nearest(worldX, worldY);
+
+    /// Everybody's buttons before the game gets them, after the tower's own look at them: what(the input, those pressed just now, whose: his place in an array).
+    public static IDisposable Listen(Action<InputArgs, Buttons, int> what)
+    {
+        var first = Game.Events.Input.Read.Subscribe(Hear);
+        var others = Game.Events.Input.ReadOther.Subscribe(Hear);
+        return new Both(first, others);
+
+        void Hear(InputArgs input)
+        {
+            int who = input.Player == null ? 0 : input.Player.Number - 1;
+            what(input, Tower.Now.PressedBy(who), who);
+        }
+    }
+
+    private sealed class Both(IDisposable one, IDisposable other) : IDisposable
+    {
+        public void Dispose()
+        {
+            one.Dispose();
+            other.Dispose();
+        }
+    }
+
     /// Who is meant when it is about one of them and no place says which: the one the game follows, or the first who stands.
     public static LinkPlayer First => Game.Players.Current is var here && Stands(here) ? here : Standing.FirstOrDefault() ?? here;
 

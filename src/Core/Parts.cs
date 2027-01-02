@@ -100,7 +100,8 @@ internal static class Parts
     }
 
     // with the one it is about as Game.Link
-    private static void FrameOfMany(Part part, Floor floor) => Crew.As(part.About(floor) is { } at ? Crew.Nearest(at.X, at.Y) : Crew.First, () => part.Frame(floor));
+    private static void FrameOfMany(Part part, Floor floor) =>
+        Crew.As(part.IsTalking && part.With < Crew.Count ? Crew.All[part.With] : part.About(floor) is { } at ? Crew.NearestGuest(at.X, at.Y) : Crew.First, () => part.Frame(floor));
 
     public static void Always()
     {
