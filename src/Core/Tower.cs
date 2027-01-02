@@ -69,6 +69,8 @@ internal sealed class Tower
     /// players: of the one Game.Link is now, and on a ride of any of them.
     public Buttons Held => Riding && Crew.IsMany ? _held[0] | _held[1] | _held[2] | _held[3] : _held[Crew.Now];
     public Buttons Pressed => Riding && Crew.IsMany ? _pressed[0] | _pressed[1] | _pressed[2] | _pressed[3] : _pressed[Crew.Now];
+    /// Of any of them: a page that is for everybody.
+    public Buttons PressedByAny => Crew.IsMany ? _pressed[0] | _pressed[1] | _pressed[2] | _pressed[3] : _pressed[0];
     internal Buttons PressedBy(int who) => _pressed[who];
     internal Buttons HeldBy(int who) => _held[who];
     private readonly Buttons[] _held = new Buttons[Crew.Most], _pressed = new Buttons[Crew.Most];

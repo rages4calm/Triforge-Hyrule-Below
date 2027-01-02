@@ -66,6 +66,9 @@ internal sealed class Complaints : Part
 
     public bool IsOpen => _open != null;
 
+    protected internal override bool IsTalking => IsOpen;
+    public override (int X, int Y)? About(Floor floor) => _place is { } at ? (floor.ToWorldX(at.X * 8), floor.ToWorldY(at.Y * 8)) : null;
+
     private static bool IsRead(Letter letter) => Tower.Climb.Notes.ContainsKey(Is + letter.Floor);
 
     /// For the tests: where it lies, in tiles.
@@ -83,11 +86,11 @@ internal sealed class Complaints : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, pressed, who) =>
         {
             if (IsOpen)
             {
-                _close |= _age > Rest && Tower.Pressed != 0;
+                _close |= _age > Rest && pressed != 0 && IsFrom(who);
                 input.Held = Buttons.None;
             }
         });
@@ -162,6 +165,7 @@ internal sealed class Complaints : Part
         if (on && Game.Link.State == LinkState.Ground && !fight && !Quiet.IsBusy())
         {
             (_open, _here, _age, _close) = (_here, null, 0, false);
+            With = Crew.Now;
             _at = (Game.Memory.link_x_coord, Game.Memory.link_y_coord);
             Tower.Climb.Notes[Is + _open.Floor] = 1;
             Game.Actors.AreHeld = true;
@@ -193,7 +197,7 @@ internal sealed class Complaints : Part
         {
             var paper = GeraldArt.Letter(letter.Text, letter.From, $"{Read} of {All}");
             float t = Math.Min(1, _age / 9f);
-            Game.Graphics.DrawScreenInFront(paper, 128 - paper.Width / 2 + Machine.CameraShift(), 206 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
+            Machine.InFront(paper, 128 - paper.Width / 2, 206 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
         }
         else if (_here != null && _place is { } at)
         {

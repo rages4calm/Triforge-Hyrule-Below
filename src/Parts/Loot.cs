@@ -324,7 +324,7 @@ internal sealed class Loot : Part
         {
             return;
         }
-        int x = foe.X, y = foe.Y, link = Game.Link.Health, most = Game.Link.MaxHealth;
+        int x = foe.X, y = foe.Y, link = Crew.FewestHearts, most = Game.Link.MaxHealth;
         var day = DayTower.Is ? DayTower.Drop(floor) : ((int Heart, int Other)?)null;
         if (link <= most - 8 && !floor.Record.Notes.ContainsKey("loot.heart") && (day?.Heart ?? _dice.Next(100)) < (link <= most / 2 ? 60 : 25) / (Modes.IsHard ? 2 : 1))
         {
@@ -445,7 +445,7 @@ internal sealed class Loot : Part
         var drop = Tower.DropOf(floor.Block);
         if (drop.Low > 0 && floor.Number == drop.Low + 1 && !Tower.Climb.Notes.ContainsKey("loot.hint" + floor.Block))
         {
-            var (x, y) = floor.LinkAt;
+            var (x, y) = floor.NearestLink(drop.HoleX * 8 + drop.HoleW * 4, drop.HoleY * 8 + drop.HoleH * 4);
             if (Math.Abs(x + 8 - (drop.HoleX * 8 + drop.HoleW * 4)) < 52 && Math.Abs(y + 12 - (drop.HoleY * 8 + drop.HoleH * 4)) < 52)
             {
                 Tower.Climb.Notes["loot.hint" + floor.Block] = 1;

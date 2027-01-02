@@ -301,6 +301,6 @@ internal sealed class Knock : Part
         }
         var paper = GeraldArt.Asks("Gerald, behind the stairs:", "Having trouble?", Choices, _choice);
         float t = Math.Min(1, _age / 9f);
-        Game.Graphics.DrawScreenInFront(paper, 128 - paper.Width / 2 + Machine.CameraShift(), 196 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
+        Machine.InFront(paper, 128 - paper.Width / 2, 196 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
     }
 }

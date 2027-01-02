@@ -83,7 +83,7 @@ internal sealed class Levels : Part
         {
             _burst = 0;
             var m = Game.Memory;
-            m.link_health_current = (byte)Math.Min(m.link_health_capacity, m.link_health_current + 8 * (climb.Level - before));
+            Crew.Each(_ => m.link_health_current = (byte)Math.Min(m.link_health_capacity, m.link_health_current + 8 * (climb.Level - before)));
             Tower.Say($"level {climb.Level}, attack {Attack}");
         }
     }
@@ -116,6 +116,10 @@ internal sealed class Levels : Part
             }
             else
             {
+                if (Crew.IsMany)
+                {
+                    (lx, ly) = Crew.NearestAt((int)orb.X, (int)orb.Y);
+                }
                 float pull = .08f + .5f * Math.Min(1, (orb.Age - 14) / 22f);
                 float dx = lx + 8 - orb.X, dy = ly + 8 - orb.Y;
                 orb.X += dx * pull;

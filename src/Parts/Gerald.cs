@@ -61,9 +61,9 @@ internal sealed class Gerald : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, _, who) =>
         {
-            if (_near && Tower.Playing)
+            if (_near && Tower.Playing && IsFrom(who))
             {
                 input.Held &= ~Buttons.A;
             }
@@ -173,9 +173,12 @@ internal sealed class Gerald : Part
 
     public override void Arrive(Floor floor, Way way) => _pots.Clear();
 
+    public override (int X, int Y)? About(Floor floor) => _place is { } at ? (floor.ToWorldX(at.X * 8 + 8), floor.ToWorldY(at.Y * 8 + 8)) : null;
+
     public override void Frame(Floor floor)
     {
         _near = false;
+        With = Crew.Now;
         Count(floor);
         if (_stop == null || _place is not { } at)
         {
@@ -333,7 +336,7 @@ internal sealed class Gerald : Part
         Firm(floor, x / 8, y / 8, false);
         Game.Sound.PlayEffect(SoundEffect.Shatter);
         Game.Sound.PlayEffect(SoundEffect.ItemGet);
-        Game.Memory.link_health_current = Game.Memory.link_health_capacity;
+        Crew.Each(link => Game.Memory.link_health_current = Game.Memory.link_health_capacity);
         Game.Link.Rupees += 100;
         Tower.Part<Numbers>().Show("+100", Numbers.Green, floor.ToWorldX(x + 8), floor.ToWorldY(y - 12));
         Tower.SaveSoon();
@@ -353,7 +356,7 @@ internal sealed class Gerald : Part
         {
             // over him; under him where the hearts would hide it
             int high = GeraldArt.Bubble(_bubble, false).Height, top = foot - 30 - high;
-            bool below = _easel || top - Game.Camera.Y < 56;
+            bool below = _easel || top - Machine.Top < 56;
             var bubble = GeraldArt.Bubble(_bubble, below);
             Game.Graphics.DrawWorldInFront(bubble, 0, Machine.KeepIn(x + 8 - bubble.Width / 2, bubble.Width), below ? foot + 4 : top, 3);
             if (++_bubbleAge > Stays)
@@ -407,7 +410,7 @@ internal sealed class Gerald : Part
             _link ??= wanted && Tower.Frame % 8 == 0 ? Game.Link.Picture()?.Image : null;
             Stand(GeraldArt.Portrait(wanted ? _link : GeraldArt.Whole(), wanted ? _link == null ? "nobody" : "link" : "gerald"), x + 32, foot);
         }
-        var (lx, _) = floor.LinkAt;
+        var (lx, _) = Crew.IsMany ? floor.NearestLink(x - floor.ToWorldX(0), foot - floor.ToWorldY(0)) : floor.LinkAt;
         bool watches = _stare > 0 || _pop >= 0 || _near || _bubble != null, works = _stop.Does is At.Sweeps or At.Strikes && !watches && floor.Number != 95;
         if (watches)
         {

@@ -17,9 +17,10 @@ internal sealed partial class Garden
     private readonly List<IDisposable> _listening = new();
     private Person _keeper;
     private string _bubble;
-    private int _bubbleAge, _sleep = -1, _show = -1, _from, _push, _spoken;
+    private int _bubbleAge, _sleep = -1, _show = -1, _from, _spoken;
+    private readonly int[] _push = new int[Crew.Most];
     private Good _shown;
-    private bool _near;          // A belongs to something of ours, not to the game
+    private readonly bool[] _near = new bool[Crew.Most];   // A belongs to something of ours, not to the game
     private double _moved;       // by how many minutes he slept the clock on
     private float _fade = 1;
 
@@ -35,13 +36,13 @@ internal sealed partial class Garden
         _moved = 0;
         _fade = Game.Graphics.Grade.Fade;
         Forget();
-        _listening.Add(Game.Events.Input.Read.Subscribe(input =>
+        _listening.Add(Crew.Listen((input, _, who) =>
         {
             if (IsBusy)
             {
                 input.Held = Buttons.None;
             }
-            else if (_near && Tower.Playing)
+            else if (_near[who] && Tower.Playing)
             {
                 input.Held &= ~Buttons.A;
             }
@@ -68,7 +69,7 @@ internal sealed partial class Garden
     private void Free()
     {
         Game.Actors.AreHeld = false;
-        Game.Link.Pose = null;
+        Crew.Each(link => link.Pose = null);
         Game.Graphics.Grade.Fade = _fade;
     }
 
@@ -77,8 +78,9 @@ internal sealed partial class Garden
         _keeper = null;
         _bubble = null;
         _lines = null;
-        (_sleep, _show, _push) = (-1, -1, 0);
-        _near = false;
+        (_sleep, _show) = (-1, -1);
+        Array.Clear(_push);
+        Array.Clear(_near);
     }
 
     public override void Drawn(Floor floor)
@@ -157,7 +159,7 @@ internal sealed partial class Garden
 
     public override void Frame(Floor floor)
     {
-        _near = false;
+        Array.Clear(_near);
         if (IsBusy || Tower.Part<Gifts>().IsOffering)
         {
             return;
@@ -172,15 +174,38 @@ internal sealed partial class Garden
             }
             if (BossRush.Is)
             {
-                InTheRush(floor);
-                return;
-            }
-            if (AtBed(floor) || AtShop(floor) || AtGap(floor))
-            {
+                Crew.Each(InTheRush, floor);
                 return;
             }
         }
-        AtLift(floor);
+        Crew.Each(Serve, floor);
+    }
+
+    // whatever he stands at, each of them for himself
+    private void Serve(Floor floor)
+    {
+        if (IsBusy || !Crew.IsGuest)
+        {
+            return;
+        }
+        With = Crew.Now;
+        if (!StandsOn(floor) || !AtBed(floor) && !AtShop(floor) && !AtGap(floor))
+        {
+            AtLift(floor);
+        }
+    }
+
+    // the one who sleeps, holds something up or chooses a floor is Game.Link in here
+    private void AsHim(Action<Floor> what, Floor floor)
+    {
+        if (Crew.IsMany && With < Crew.Count)
+        {
+            Crew.As(Crew.All[With], () => what(floor));
+        }
+        else
+        {
+            what(floor);
+        }
     }
 
     // a place to rest: nobody comes in here who wants to fight
@@ -206,7 +231,7 @@ internal sealed partial class Garden
         {
             return false;
         }
-        _near = true;
+        _near[Crew.Now] = true;
         var sign = GardenArt.Sign("A: " + hint, Numbers.White);
         Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(x - sign.Width / 2), sign.Width), floor.ToWorldY(y), 3);
         return (Tower.Pressed & Buttons.A) != 0;
@@ -283,8 +308,13 @@ internal sealed partial class Garden
     /// All hearts and all magic.
     public static void Refresh()
     {
+        Crew.Each(Refresh);
+    }
+
+    private static void Refresh(PlayerCharacter link)
+    {
         Game.Memory.link_health_current = Game.Memory.link_health_capacity;
-        Game.Link.Magic = Math.Max(Game.Link.Magic, 128);
+        link.Magic = Math.Max(link.Magic, 128);
     }
 
     // ---- the shop
@@ -343,7 +373,7 @@ internal sealed partial class Garden
     }
 
     // he holds up what he bought
-    private void HoldUp()
+    private void HoldUp(Floor floor)
     {
         Game.Link.Facing = Facing.Down;
         Game.Link.Pose = _shown == Good.Heart ? BodyPose.HoldingUpBothHands : BodyPose.HoldingUpOneHand;
@@ -364,12 +394,12 @@ internal sealed partial class Garden
     {
         if (!Close(floor, GapLeft, GapTop, GapRight + 16 - GapLeft, 60))
         {
-            _push = 0;
+            _push[Crew.Now] = 0;
             return false;
         }
         bool leans = floor.LinkAt.Y >= GapTop + 8 && (Tower.Held & Buttons.Down) != 0;
-        _push = leans ? _push + 1 : 0;
-        if (Asks(floor, "Jump home", 256, GapTop - 16) || _push > 60)
+        int push = _push[Crew.Now] = leans ? _push[Crew.Now] + 1 : 0;
+        if (Asks(floor, "Jump home", 256, GapTop - 16) || push > 60)
         {
             Jump();
         }
@@ -401,11 +431,11 @@ internal sealed partial class Garden
         {
             if (_sleep >= 0)
             {
-                Sleep(floor);
+                AsHim(Sleep, floor);
             }
             if (_show >= 0)
             {
-                HoldUp();
+                AsHim(HoldUp, floor);
             }
             if (StandsOn(floor))
             {
@@ -441,7 +471,7 @@ internal sealed partial class Garden
         }
         var sign = GardenArt.Sign(_bubble, Numbers.Gold);
         Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(Math.Max(s_keeper.X + 8 - sign.Width / 2, 118)), sign.Width), floor.ToWorldY(s_keeper.Y - 32), 3);
-        if (++_bubbleAge > 170 || !Close(floor, s_keeper.X - 90, s_keeper.Y - 70, 190, 150))
+        if (++_bubbleAge > 170 || !Crew.Is(f => Close(f, s_keeper.X - 90, s_keeper.Y - 70, 190, 150), floor))
         {
             _bubble = null;
         }

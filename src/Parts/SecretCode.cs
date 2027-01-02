@@ -9,7 +9,8 @@ internal sealed class SecretCode : Part
     private const Buttons Counts = Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right | Buttons.A | Buttons.B;
     private const int Coins = 30;
 
-    private int _at, _last, _rain = -1, _x, _y;
+    private readonly int[] _at = new int[Crew.Most], _last = new int[Crew.Most];   // (each has his own fingers)
+    private int _rain = -1, _x, _y;
     private bool _hen;
 
     public override void Begin(bool resumed) => Forget();
@@ -25,7 +26,12 @@ internal sealed class SecretCode : Part
         Forget();
     }
 
-    private void Forget() => (_at, _rain, _last) = (0, -1, 0);
+    private void Forget()
+    {
+        _rain = -1;
+        Array.Clear(_at);
+        Array.Clear(_last);
+    }
 
     private static int Landed(int t) => Math.Clamp((t - Falls) / 3 + 1, 0, Coins);
     private const int Falls = 40;
@@ -55,19 +61,25 @@ internal sealed class SecretCode : Part
             }
             return;
         }
+        Crew.Each(Listen, floor);
+    }
+
+    private void Listen(Floor floor)
+    {
+        int who = Crew.Now;
         var pressed = Tower.Pressed & Counts;
         if (pressed == 0 || !Garden.StandsOn(floor))
         {
-            _at = pressed == 0 && Tower.Frame - _last < 90 ? _at : 0;
+            _at[who] = pressed == 0 && Tower.Frame - _last[who] < 90 ? _at[who] : 0;
             return;
         }
-        _last = Tower.Frame;
-        _at = pressed == s_code[_at] ? _at + 1 : pressed == Buttons.Up ? 1 : 0;
-        if (_at < s_code.Length)
+        _last[who] = Tower.Frame;
+        _at[who] = pressed == s_code[_at[who]] ? _at[who] + 1 : pressed == Buttons.Up ? 1 : 0;
+        if (_at[who] < s_code.Length || _rain >= 0)
         {
             return;
         }
-        _at = 0;
+        _at[who] = 0;
         _hen = Extras.Count("gags.code") > 1;
         _rain = 0;
         (_x, _y) = floor.LinkAt;

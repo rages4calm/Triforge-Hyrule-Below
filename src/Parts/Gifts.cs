@@ -29,14 +29,14 @@ internal sealed partial class Gifts : Part
     private bool _still;   // the button that took the card is still down: it does nothing else
 
     // Left and right choose a card and do not move Link; A takes one and does not lift, open or pull anything.
-    private void Hold(InputArgs input)
+    private void Hold(InputArgs input, Buttons pressed, int who)
     {
         if (_cards != null)
         {
             _still = true;
             input.Held = Buttons.None;
         }
-        else if (_still)
+        else if (_still && IsFrom(who))
         {
             _still = (input.Held & (Buttons.A | Buttons.B)) != 0;
             input.Held &= ~(Buttons.A | Buttons.B);
@@ -50,8 +50,9 @@ internal sealed partial class Gifts : Part
         _taken = taken;
         _pictures.Clear();
         (_age, _at, _chosen) = (0, 0, -1);
-        _stage = Stage(Tower.Here);
-        _now = Game.Link.Picture() ?? _now;
+        With = Companions.NextAtTheCards();
+        Crew.As(Crew.All[With], () => _stage = Stage(Tower.Here));
+        _now = Crew.PictureOf(Crew.All[With]) ?? _now;
         Game.Actors.AreHeld = true;
     }
 
@@ -60,7 +61,7 @@ internal sealed partial class Gifts : Part
         Close();
         _still = false;
         _holding?.Dispose();
-        _holding = Game.Events.Input.Read.Subscribe(Hold);   // (after the tower's own: Tower.Pressed has them)
+        _holding = Crew.Listen(Hold);   // (after the tower's own: Tower.Pressed has them)
         BeginEffects();
         _wait = 0;
     }
@@ -96,10 +97,22 @@ internal sealed partial class Gifts : Part
         _veil ??= Veil();
         if (_age > 4)
         {
-            Game.Graphics.DrawScreenInFront(_veil, -192 + Machine.CameraShift(), 0);
+            Machine.InFront(_veil, -192, 0);
         }
         var head = Numbers.Words("CHOOSE A GIFT", Numbers.Gold);
-        Game.Graphics.DrawScreenInFront(head, 128 - head.Width / 2 + Machine.CameraShift(), 62 + Height + 4);   // below the cards: above them are the rupees and other mods' clocks
+        if (Crew.IsMany && With < Crew.Count)
+        {
+            // (the gift is everybody's; who chooses it, goes round)
+            var who = Crew.All[With];
+            var name = Numbers.Words(Crew.NameOf(who).ToUpperInvariant() + ",", Crew.ColorOf(who));
+            int left = 128 - (name.Width + 4 + head.Width) / 2;
+            Machine.InFront(name, left, 62 + Height + 4);
+            Machine.InFront(head, left + name.Width + 4, 62 + Height + 4);
+        }
+        else
+        {
+            Machine.InFront(head, 128 - head.Width / 2, 62 + Height + 4);   // below the cards: above them are the rupees and other mods' clocks
+        }
         for (int k = 0; k < _cards.Length; k++)
         {
             if (_chosen > 24 && k != _at)
@@ -117,7 +130,7 @@ internal sealed partial class Gifts : Part
             bool flash = _chosen is >= 0 and < 24 && _chosen / 4 % 2 == 0 && k == _at;
             if (y < 230)
             {
-                Game.Graphics.DrawScreenInFront(Picture(k, k == _at, _age / 2 % 60, flash), x + Machine.CameraShift(), y);
+                Machine.InFront(Picture(k, k == _at, _age / 2 % 60, flash), x, y);
             }
         }
         if (_chosen > 70)
@@ -139,13 +152,14 @@ internal sealed partial class Gifts : Part
         {
             return;   // (they are still coming up)
         }
-        int step = (Tower.Pressed & Buttons.Right) != 0 ? 1 : (Tower.Pressed & Buttons.Left) != 0 ? -1 : 0;
+        var pressed = Crew.IsMany ? Tower.PressedBy(With) : Tower.Pressed;
+        int step = (pressed & Buttons.Right) != 0 ? 1 : (pressed & Buttons.Left) != 0 ? -1 : 0;
         if (step != 0)
         {
             _at = (_at + step + _cards.Length) % _cards.Length;
             Game.Sound.PlayEffect(SoundEffect.MenuCursor);
         }
-        if ((Tower.Pressed & Buttons.A) != 0)
+        if ((pressed & Buttons.A) != 0)
         {
             _chosen = 0;
         }

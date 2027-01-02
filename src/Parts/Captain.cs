@@ -242,7 +242,7 @@ internal sealed class Captain : Part
         }
         // (of two the second looks on at first, but not on the hard climb: until his colleague is beaten, or he is struck, or for so long)
         bool looksOn = !Modes.IsHard && _bodies[0] != body && _bodies[0].Doing != Doing.Gone && !(_bodies[0].Doing == Doing.Fights && _bodies[0].Age > LooksOn);
-        if (floor.LinkAt.Y > 212 && !looksOn || body.Foe.RecoilTimer > 0)
+        if (Crew.Is(f => f.LinkAt.Y > 212, floor) && !looksOn || body.Foe.RecoilTimer > 0)
         {
             foreach (var other in _bodies.Where(b => b == body || Modes.IsHard && b.Doing == Doing.Waits))
             {
@@ -403,7 +403,7 @@ internal sealed class Captain : Part
         }
         ShowHands(floor, body);
         body.Sore = Math.Max(0, body.Sore - 1);
-        if (body.Sore == 0 && Struck(floor, x, y))
+        if (body.Sore == 0 && Crew.Is(() => Struck(floor, x, y)))
         {
             if (--body.Hands > 0)
             {

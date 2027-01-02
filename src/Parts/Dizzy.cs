@@ -11,7 +11,7 @@ internal sealed class Dizzy : Part
         ["Please stay behind the line until the hero has stopped.", "Round and round. Still floor {0}.", "The stairs are up, not around.", "Somebody down there is dizzy from watching.", "Please do not feed the hero after this."];
 
     private readonly List<int> _spins = new();
-    private bool _spinning;
+    private readonly bool[] _spinning = new bool[Crew.Most];
     private int _left;
 
     public override void Begin(bool resumed) => Forget();
@@ -21,13 +21,20 @@ internal sealed class Dizzy : Part
     private void Forget()
     {
         _spins.Clear();
-        (_left, _spinning) = (0, false);
+        _left = 0;
+        Array.Clear(_spinning);
     }
 
     public override void Frame(Floor floor)
     {
+        Crew.Each(Turns, floor);
+        _left = Math.Max(0, _left - 1);
+    }
+
+    private void Turns(Floor floor)
+    {
         bool now = Game.Link.State is LinkState.SpinAttacking or LinkState.SpinAttackMotion;
-        if (now && !_spinning)
+        if (now && !_spinning[Crew.Now])
         {
             _spins.RemoveAll(at => Tower.Frame - at > Window);
             _spins.Add(Tower.Frame);
@@ -35,11 +42,11 @@ internal sealed class Dizzy : Part
             {
                 _spins.Clear();
                 _left = Lasts + 20;
+                With = Crew.Now;
                 Tower.Announce(string.Format(s_lines[(Extras.Count("gags.dizzy") - 1) % s_lines.Length], floor.Number));
             }
         }
-        _spinning = now;
-        _left = Math.Max(0, _left - 1);
+        _spinning[Crew.Now] = now;
     }
 
     public override void Always()
@@ -48,10 +55,11 @@ internal sealed class Dizzy : Part
         {
             return;
         }
+        var who = Crew.IsMany && With < Crew.Count ? Crew.All[With] : Game.Players.Current;
         for (int k = 0; k < 4; k++)
         {
             float way = _left * .11f + k * MathF.Tau / 4;
-            Game.Graphics.DrawWorldInFront(Extras.Star, 0, Game.Link.X + 5 + (int)(13 * MathF.Cos(way)), Game.Link.Y - 4 + (int)(4 * MathF.Sin(way)), MathF.Sin(way) < 0 ? 1 : 3);
+            Game.Graphics.DrawWorldInFront(Extras.Star, 0, who.X + 5 + (int)(13 * MathF.Cos(way)), who.Y - 4 + (int)(4 * MathF.Sin(way)), MathF.Sin(way) < 0 ? 1 : 3);
         }
     }
 }

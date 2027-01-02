@@ -14,7 +14,7 @@ internal sealed partial class Garden
     private int[] _floors;
     private int _at, _age;
     private ModImage _list;
-    private ActorPicture _rider;
+    private ActorPicture[] _riders = [];
 
     /// Where the lift's plate (32 x 32) lies: left upper corner, room pixels.
     public static (int X, int Y) LiftAt(Floor floor) => floor.Number == 0 ? (190, 196) : (344, 394);
@@ -73,9 +73,20 @@ internal sealed partial class Garden
         _lines = stops.Select(s => s.Text).ToArray();
         _floors = stops.Select(s => s.Floor).ToArray();
         (_at, _age, _list) = (0, 0, null);
-        _rider = Game.Link.Picture() ?? _rider;
+        Ready();
         Game.Actors.AreHeld = true;
         Game.Sound.PlayEffect(SoundEffect.Chime);
+    }
+
+    // how they look in the cage, for the case that the game does not draw them as it starts
+    private void Ready()
+    {
+        var now = Crew.Pictures();
+        for (int k = 0; k < now.Length; k++)
+        {
+            now[k] ??= k < _riders.Length ? _riders[k] : null;
+        }
+        _riders = now;
     }
 
     private void Choose(Floor floor)
@@ -89,8 +100,8 @@ internal sealed partial class Garden
             Game.Sound.PlayEffect(SoundEffect.MenuCursor);
         }
         _list ??= GardenArt.List("WHICH FLOOR?", _lines, _at);
-        int linkY = Game.Link.Y - Game.Camera.Y, below = linkY + 32;   // never over him and the display
-        Game.Graphics.DrawScreenInFront(_list, 128 - _list.Width / 2 + Machine.CameraShift(), below + _list.Height < 220 ? below : Math.Max(4, linkY - 40 - _list.Height));
+        int linkY = Game.Link.Y - Machine.Top, below = linkY + 32;   // never over him and the display
+        Machine.InFront(_list, 128 - _list.Width / 2, below + _list.Height < 220 ? below : Math.Max(4, linkY - 40 - _list.Height));
         bool take = (Tower.Pressed & Buttons.A) != 0, back = (Tower.Pressed & Buttons.B) != 0;
         if (_age < 6 || !take && !back)
         {
@@ -112,13 +123,14 @@ internal sealed partial class Garden
         var goal = Tower[to];
         var (x, y) = LiftAt(goal);
         bool stops = to == 0 || goal.IsGarden;
-        Game.Link.Facing = Facing.Down;
-        var link = Game.Link.Picture() ?? _rider;
+        Crew.Each(link => link.Facing = Facing.Down);
+        Ready();
+        var riders = _riders;
         int rides = climb.Notes["garden.rides"] = climb.Notes.GetValueOrDefault("garden.rides") + 1;
         if (!Tower.Ride(new Journey(to, Way.Lift)
         {
             Place = stops ? (x + 8, y + 2) : null, Tumble = false, SlowStart = .3f, SlowEnd = .3f, Frames = Math.Min(330, 120 + 9 * Math.Abs(from.Number - to)),
-            Each = j => Cage(j, link),
+            Each = j => Cage(j, riders),
             Done = () =>
             {
                 Game.Sound.PlayEffect(SoundEffect.Chime);
@@ -135,7 +147,7 @@ internal sealed partial class Garden
 
     private static string Display(int floor) => floor == 0 ? "G" : floor.ToString();
 
-    private void Cage(Journey ride, ActorPicture link)
+    private void Cage(Journey ride, ActorPicture[] links)
     {
         string text = Display(Tower.FloorShown);
         var guests = Tower.Part<LiftGuests>();
@@ -149,9 +161,16 @@ internal sealed partial class Garden
             {
                 all.Put(guest, 10 - guest.Width / 2, 50 - guest.Height);   // (two fit in, if nobody breathes)
             }
-            if (link != null)
+            // (one alone in the middle; more of them shoulder to shoulder, the later ones behind)
+            int inFront = Math.Min(links.Length, 2);
+            for (int k = links.Length - 1; k >= 0; k--)
             {
-                all.Put(link.Image, (guest == null ? 10 : 18) + link.OffsetX, 27 + link.OffsetY);
+                int row = k / 2, inRow = row == 0 ? inFront : links.Length - 2;
+                int x = inRow == 1 ? guest == null || links.Length > 1 ? 10 : 18 : 3 + k % 2 * 14;
+                if (links[k] is { } link)
+                {
+                    all.Put(link.Image, x + link.OffsetX, 27 - row * 7 + link.OffsetY);
+                }
             }
             _cages[key] = cage = all.Box(1, 50, 34, 2, 0xff101828).Box(2, 50, 32, 1, 0xff48b8e8).Image();
         }
@@ -184,7 +203,7 @@ internal sealed partial class Garden
         Game.Graphics.DrawWorldStanding(arch, 0, floor.ToWorldX(x - 2), floor.ToWorldY(y + 8 - arch.Height));
         if (_lines != null)
         {
-            Choose(floor);
+            AsHim(Choose, floor);
         }
     }
 

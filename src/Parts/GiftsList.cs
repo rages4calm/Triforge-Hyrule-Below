@@ -106,7 +106,7 @@ internal sealed partial class Gifts
         due |= owed;
         _wait = due ? _wait + 1 : 0;
         // (a garden grows first, and what the boss left behind comes first)
-        if (_wait > (owed ? 24 : floor.Kind == FloorKind.Boss ? 150 : 60) && Game.Link.State == LinkState.Ground && Game.Link.SwordFrames == 0 && !Game.Link.IsDashing && _hop == 0
+        if (_wait > (owed ? 24 : floor.Kind == FloorKind.Boss ? 150 : 60) && Game.Link.State == LinkState.Ground && Game.Link.SwordFrames == 0 && !Game.Link.IsDashing && Array.TrueForAll(_all, one => one.Hop == 0)
             && !Tower.Part<Garden>().IsBusy && !Tower.Part<Prizes>().IsBusy && !Tower.Part<Voice>().IsSpeaking)
         {
             _wait = 0;

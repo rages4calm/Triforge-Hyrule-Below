@@ -57,11 +57,11 @@ internal sealed partial class BossTips : Part
         {
             notes[How] = Game.Replay.IsPlaying ? 0 : (int)Options.Tips;
         }
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, pressed, who) =>
         {
             if (IsOpen)
             {
-                _pressed |= _age > Rest ? (int)Tower.Pressed : 0;
+                _pressed |= _age > Rest && IsFrom(who) ? (int)pressed : 0;
                 input.Held = Buttons.None;
             }
         });
@@ -118,9 +118,13 @@ internal sealed partial class BossTips : Part
             notes[Due] = 0;
             Open(due);
         }
-        else if (due == 0 && _calm > 20 && (Tower.Pressed & Buttons.A) != 0)
+        else if (due == 0 && _calm > 20 && !Crew.IsMany && (Tower.Pressed & Buttons.A) != 0)
         {
             Open(floor.Number);
+        }
+        else if (due == 0 && _calm > 20 && Crew.IsMany && Crew.One(() => (Tower.Pressed & Buttons.A) != 0) is { } asks)
+        {
+            Crew.As(asks, () => Open(floor.Number));
         }
     }
 
@@ -131,6 +135,7 @@ internal sealed partial class BossTips : Part
     {
         (_of, _page, _pages, _age, _pressed) = (floor, 0, Losses(floor) > 1 ? s_texts[floor].Steps.Length : 1, 0, 0);
         (_atX, _atY) = (Game.Memory.link_x_coord, Game.Memory.link_y_coord);
+        With = Crew.Now;
         Game.Actors.AreHeld = true;
         Game.Sound.PlayEffect(SoundEffect.MapOpen);
     }
@@ -178,7 +183,7 @@ internal sealed partial class BossTips : Part
             bool card = Losses(_of) > 1;
             var paper = GeraldArt.Slip(card ? "SAFETY CARD" : Losses(_of) == 0 ? "PLEASE NOTE" : "ACCIDENT REPORT", _pages > 1 ? $"{_page + 1} of {_pages}" : "", text.Name, card ? text.Steps[_page] : text.Tip, _page + 1 < _pages ? "A: next   B: close" : "A: close");
             float t = Math.Min(1, _age / 9f);
-            Game.Graphics.DrawScreenInFront(paper, 128 - paper.Width / 2 + Machine.CameraShift(), 206 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
+            Machine.InFront(paper, 128 - paper.Width / 2, 206 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
         }
         else if (CanRead(floor) && _calm > 20)
         {

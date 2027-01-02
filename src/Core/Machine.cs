@@ -77,8 +77,30 @@ internal static class Machine
     /// Where a sign so wide has to begin to stay in the picture (world pixels).
     public static int KeepIn(int x, int width)
     {
+        if (Crew.IsMany)
+        {
+            var seen = Game.World.View;
+            return Math.Clamp(x, seen.X + 4, Math.Max(seen.X + 4, seen.X + seen.Width - 4 - width));
+        }
         int sides = Game.Graphics.View.Current.Sides, left = Game.Camera.X + CameraShift() - sides + 4;
         return Math.Clamp(x, left, Math.Max(left, left + 248 + 2 * sides - width));
+    }
+
+    /// The upper edge of the picture (world pixels).
+    public static int Top => Crew.IsMany ? Game.World.View.Y : Game.Camera.Y;
+
+    /// A picture in front of everything, at a place of the game's own 256 x 224 picture: a paper, a card, a plate at the edge.
+    /// With several Links the room's picture may stand back, or everybody has one: it keeps its size and is in each of them.
+    public static void InFront(ModImage image, int x, int y)
+    {
+        if (Crew.IsMany)
+        {
+            Game.Graphics.DrawBesideHud(image, 0, x, y + (Game.Graphics.View.Current.Taller ? 8 : 0));
+        }
+        else
+        {
+            Game.Graphics.DrawScreenInFront(image, x + CameraShift(), y);
+        }
     }
 
     /// How far the wide camera moves this frame's picture, as the engine works it out. (Add it to a fixed x for DrawScreenInFront; a place of the world needs none.)

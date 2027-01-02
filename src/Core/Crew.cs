@@ -31,7 +31,32 @@ internal static class Crew
     public static IEnumerable<LinkPlayer> Standing => Game.Players.Links.Where(Stands);
 
     /// The one standing nearest to this world place: who a foe goes for.
-    public static LinkPlayer Nearest(int worldX, int worldY) => IsMany ? Standing.DefaultIfEmpty(Game.Players.Current).MinBy(p => p.DistanceTo(worldX, worldY)) : Game.Players.Current;
+    public static LinkPlayer Nearest(int worldX, int worldY)
+    {
+        var here = Game.Players.Current;
+        if (!IsMany)
+        {
+            return here;
+        }
+        LinkPlayer best = null;
+        double least = double.MaxValue;
+        for (int k = 0; k < Count; k++)
+        {
+            var one = All[k];
+            double far = Stands(one) ? one.DistanceTo(worldX, worldY) : double.MaxValue;
+            if (far < least)
+            {
+                (best, least) = (one, far);
+            }
+        }
+        return best ?? here;
+    }
+
+    /// Where that one is (world pixels, his body's left upper corner).
+    public static (int X, int Y) NearestAt(int worldX, int worldY) => IsMany && Nearest(worldX, worldY) is { } one ? (one.X, one.Y) : (Game.Link.X, Game.Link.Y);
+
+    /// The hearts of the one who has the fewest.
+    public static int FewestHearts => IsMany ? Standing.Select(p => p.Health).DefaultIfEmpty(Game.Link.Health).Min() : Game.Link.Health;
 
     /// Whom the computer plays: nobody asks him anything, and he gets no turn at the cards (Visitors says who).
     internal static readonly bool[] ByComputer = new bool[Most];
@@ -67,6 +92,33 @@ internal static class Crew
 
     /// What they call each other: the name, where they gave one, else the colour.
     public static string NameOf(LinkPlayer one) => one.Name is { Length: > 0 } name ? name : one.Color.ToString();
+
+    /// The colour the players know each other by.
+    public static uint ColorOf(LinkPlayer one) => one.Color switch
+    {
+        PlayerColor.Blue => 0xffffa868,
+        PlayerColor.Red => 0xff6878ff,
+        PlayerColor.Gold => 0xff50d0ff,
+        PlayerColor.Purple => 0xffff80c0,
+        PlayerColor.Pink => 0xffc8a0ff,
+        PlayerColor.Teal => 0xffd8e060,
+        PlayerColor.White => 0xfff8f8f8,
+        _ => 0xff70e878,
+    };
+
+    /// Him as the game last drew him, for where the tower draws him itself (a ride, the lift). Null: he was not drawn.
+    public static ActorPicture PictureOf(LinkPlayer one) => Game.Link.Picture();
+
+    /// All of them so, in their order.
+    public static ActorPicture[] Pictures()
+    {
+        var all = new ActorPicture[Count];
+        for (int k = 0; k < all.Length; k++)
+        {
+            all[k] = PictureOf(All[k]);
+        }
+        return all;
+    }
 
     // ---- each of them in turn (one player alone: no step aside, and nothing for the clean-up of memory)
 
@@ -148,6 +200,9 @@ internal static class Crew
     private static LinkPlayer OneOfMany<T>(Func<T, bool> what, T with) => One(() => what(with));
 
     private static LinkPlayer OneOfMany<T, U>(Func<T, U, bool> what, T with, U and) => One(() => what(with, and));
+
+    /// He can be asked something: he is not played by the computer.
+    public static bool IsGuest => !IsMany || !ByComputer[Now];
 
     /// True for everybody who stands.
     public static bool AllAre(Func<bool> what) => IsMany ? One(() => !what()) == null : what();

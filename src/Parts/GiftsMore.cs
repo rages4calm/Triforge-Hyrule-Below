@@ -25,28 +25,22 @@ internal sealed partial class Gifts
     private void More()
     {
         var m = Game.Memory;
-        bool low = m.link_health_current <= Math.Max(16, m.link_health_capacity / 3);
-        int mood = low ? Count("anger") : 0;
-        Blows.Gift = Wares.Sharp * (1 + .35f * mood);
+        Crew.Each(Anger, m);
         Blows.Lucky = 10 + Wares.Lucky;
         Blows.Armour = Wares.Lined;
         Blows.Beam = .5f + .25f * Math.Max(0, Count("beam") - 1);
-        if (mood > 0 && Tower.Frame % 14 == 0)
-        {
-            _motes.Add(new Mote { X = Game.Link.X + 8 + Tower.Frame % 5 * 3 - 6, Y = Game.Link.Y, Dy = -.6f, Life = 18, Look = Ember });
-        }
         Freeze();
         if (Has("orbit"))
         {
-            Lights();
+            Crew.Each(_ => Lights());
         }
         if (Has("magnet"))
         {
             Pull();
         }
-        if (Has("breath") && Game.Link.Magic < 128 && Tower.Frame % (75 - 17 * Count("breath")) == 0)
+        if (Has("breath") && Tower.Frame % (75 - 17 * Count("breath")) == 0)
         {
-            Game.Link.Magic++;
+            Crew.Each(link => link.Magic += link.Magic < 128 ? 1 : 0);
         }
         foreach (var boom in _booms)
         {
@@ -72,14 +66,26 @@ internal sealed partial class Gifts
         _booms.RemoveAll(boom => boom.Age >= Booms);
     }
 
+    // he is low on hearts: his blows are worth more
+    private void Anger(GameMemory m)
+    {
+        bool low = m.link_health_current <= Math.Max(16, m.link_health_capacity / 3);
+        int mood = low ? Count("anger") : 0;
+        Blows.Gift = Wares.Sharp * (1 + .35f * mood);
+        if (mood > 0 && Tower.Frame % 14 == 0)
+        {
+            _motes.Add(new Mote { X = Game.Link.X + 8 + Tower.Frame % 5 * 3 - 6, Y = Game.Link.Y, Dy = -.6f, Life = 18, Look = Ember });
+        }
+    }
+
     private float BoomReach(int t) => 8 + (18 + 9 * Count("boom")) * (1 - MathF.Pow(1 - (t + 1) / (float)Booms, 2));
 
     // ---- lights go round him
 
-    private (int X, int Y) LightAt(int k)
+    private (int X, int Y) LightAt(int k, int linkX, int linkY)
     {
         float way = Tower.Frame * .065f + k * MathF.Tau / Count("orbit");
-        return (Game.Link.X + 8 + (int)MathF.Round(Orbit * MathF.Cos(way)), Game.Link.Y + 12 + (int)MathF.Round(Orbit * .85f * MathF.Sin(way)));
+        return (linkX + 8 + (int)MathF.Round(Orbit * MathF.Cos(way)), linkY + 12 + (int)MathF.Round(Orbit * .85f * MathF.Sin(way)));
     }
 
     private void Lights()
@@ -92,7 +98,7 @@ internal sealed partial class Gifts
             }
             for (int k = 0; k < Count("orbit"); k++)
             {
-                var (x, y) = LightAt(k);
+                var (x, y) = LightAt(k, Game.Link.X, Game.Link.Y);
                 if (Math.Abs(foe.X + 8 - x) < 13 && Math.Abs(foe.Y + 8 - y) < 13)
                 {
                     _burnt[foe] = Tower.Frame;
@@ -160,7 +166,8 @@ internal sealed partial class Gifts
             {
                 continue;
             }
-            int dx = Game.Link.X - thing.X, dy = Game.Link.Y + 6 - thing.Y;
+            var to = Crew.Nearest(thing.X + 8, thing.Y + 8);
+            int dx = to.X - thing.X, dy = to.Y + 6 - thing.Y;
             if (dx * dx + dy * dy < far * far)
             {
                 thing.X += Math.Clamp(dx, -speed, speed);
@@ -177,6 +184,12 @@ internal sealed partial class Gifts
         {
             return;
         }
+        // (with company: for the one who needs it most)
+        Crew.As(Crew.IsMany ? Crew.Standing.MinBy(p => p.Health) : null, Feed);
+    }
+
+    private void Feed()
+    {
         var notes = Tower.Climb.Notes;
         int fed = notes.GetValueOrDefault("gifts.fed") + 1;
         if (fed >= 12 - 2 * Count("leech"))
@@ -204,9 +217,15 @@ internal sealed partial class Gifts
     private void DrawMore()
     {
         var g = Game.Graphics;
-        for (int k = 0; k < Count("orbit"); k++)
+        for (int i = 0; i < Count("orbit") * Crew.Count; i++)
         {
-            var (x, y) = LightAt(k);
+            int k = i / Crew.Count;
+            var whose = Crew.All[i % Crew.Count];
+            if (Crew.IsMany && !Crew.Stands(whose))
+            {
+                continue;
+            }
+            var (x, y) = LightAt(k, whose.X, whose.Y);
             g.DrawWorldInFront(Light, 0, x - 4, y - 4, 2);
             Game.World.Lights.Glow(x, y, 30, LightColor.Lantern, 0, .7f);
             if (Tower.Frame % 5 == 0)
