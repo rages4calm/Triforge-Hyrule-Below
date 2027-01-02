@@ -101,6 +101,8 @@ The tower is played by one to four Links (players of this device, of the network
 
 A replay (the bug report's recording) brings the game's whole state every 30 seconds. `Snapshot` puts the mod's own state beside it: the fields of the tower and of all parts, by reflection, so a new field is in it by itself. Therefore dice are `Dice`, never `Random`, and nothing that counts for the play may hang on the clock or on the picture. Small pictures go along; what a part makes when its floor is made (big pictures, a fight) it makes again in `Resume`. `HB_REPLAY` checks it.
 
+Three things Triforge does not put into a state, and the tower mends: a room drawn whose foes and holes are still to come (`Tower.ReadyAgain`), a room from before the state that is told as ready after it (`_putBack`), and that a replay plays is known only after the state was loaded, so `Files` takes it before the first frame's buttons are read.
+
 ### Journey
 
 ```csharp

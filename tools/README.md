@@ -100,11 +100,11 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_THROW=frame:x:y`, `HB_GTELL=1` | a blow throws him that way (pixels x 16); how far foes are pushed and Link's state in the log |
 | `HB_SHADOW=n`, `HB_BEHIND=n` | from which floor on he is seen, how many frames behind |
 | `HB_XP=frame:amount,...`, `HB_FOEBAR=frame:now:most,...` | experience as sparks; a captain's life bar at the bottom |
-| `HB_OWNED=wide,beam` | gifts he has from the start |
+| `HB_OWNED=wide,beam` | gifts he has from the start (only in the list: for the dash itself `HB_GIFTS=dash`) |
 | `HB_NUMBERS=0` | the option Numbers off (or 1: on) |
 | `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |
 | `HB_TELL=1` (or 2) | every arrival (every step of the game) in the log |
-| `HB_CREW=3`, `HB_CREWDO=wander,follow` | two to four Links; what the others do, one word for each (wander, follow, fight, still). `HB_CREWSPLIT=1`: each has a view of his own (else one picture for all), `HB_CREWVIEW=n`: the pictures show player n's, `HB_CREWCPU=frame`: one more comes then, whom the computer plays |
+| `HB_CREW=3`, `HB_CREWDO=wander,follow` | two to four Links; what the others do, one word for each (wander, follow, fight, still). `HB_CREWSPLIT=1`: each has a view of his own (else one picture for all), `HB_CREWVIEW=n`: the pictures show player n's, `HB_CREWCPU=frame`: one more comes then, whom the computer plays. For anything that asks what is seen add `--DRAW=1`: the common picture moves only when it is drawn |
 | `HB_CREWFROM=frame`, `HB_CREWUNTIL=frame` | they join then, they leave then (frames of the program) |
 | `HB_CREWAT=frame:player:x:y,...`, `HB_CREWHOLD=player:from:to:buttons,...` | puts one of them there; holds his buttons |
 | `HB_CREWDOWN=frame:player,...`, `HB_CREWHEARTS=n`, `HB_CREWTELL=n` | his last heart is gone; keeps so many hearts; every n frames in the log where they all are and how they do |
@@ -163,6 +163,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_STOLEN=n`, `HB_PLACE=name` | proves the floors with a stolen piece of Hyrule (12, 32, 52, 72, 92) over n towers; this place on all of them |
 | `HB_PLACES=1`, `HB_ATLAS=1`, `HB_FOLK=1` | every stolen place as a whole storey and its hole in the land (`.raw`, 512 and 256x192), the land with its blocks (for the cuts and sums in `StolenPlaces.All.cs`), the people who can live there. Of the game: look at them, never keep them in the repository |
 | `HB_REPLAY=from:frames` | records these frames as the bug report does, plays them and compares every frame |
+| `HB_REPLAYOPEN=file` | with `HB_BEGIN=0`: opens that recording (`runs/NAME/saves/replays/walk` of a run with `HB_REPLAY`, the whole path) in a game started afresh and compares |
 | `HB_TALLY=1`, `HB_MOST=frames`, `HB_THROUGH=1` | one fight with a boss, counted: won or lost, how long, what took his hearts |
 | `HB_FAST=1..4` | blows that are too strong, too many or from another mod, at the part changes |
 | `HB_EAR=1..3`, `HB_LOOK=from:to` | what is heard at each swing; what the boss does |

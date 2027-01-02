@@ -61,7 +61,8 @@ internal sealed class Files : Part
             _stateCame = true;
             ReplayCame();
         });
-        on.Frame.Starting.Subscribe(_ => ReplayCame());   // (Triforge's own player says only after the state that a replay plays)
+        on.Input.Read.Subscribe(_ => ReplayCame(), HandlerOrder.Early);   // (Triforge says only after the state that a replay plays. The first frame's
+        on.Frame.Starting.Subscribe(_ => ReplayCame());                   // buttons are already the recording's: a ride from before must not take them)
         on.Game.Saving.Subscribe(_ => _gameSaves = true);
         on.Game.Reset.Subscribe(_ => Title());
         on.Program.Quitting.Subscribe(_ => WriteLast());

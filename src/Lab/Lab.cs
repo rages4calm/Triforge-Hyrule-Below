@@ -16,7 +16,6 @@ internal static class Lab
 
     public static void Load()
     {
-        Dice.First = (uint)Number("DICE", 0);   // (before the first part is made)
         SpeedTest.Early();
         BuildTest.OwnClipboard();
         Parts.All.Add(new Switches());
@@ -107,6 +106,10 @@ internal static class Lab
         {
             ReplayTest.Load();
         }
+        if (Has("REPLAYOPEN"))
+        {
+            ReplayTest.Open();
+        }
         if (Has("PAGES"))
         {
             PageHost.Load();
@@ -134,7 +137,7 @@ internal static class Lab
         {
             Game.Events.Frame.Ended.Subscribe(_ => Start());
         }
-        Game.Events.Input.Read.Subscribe(input => input.Held |= (Buttons)Robot.Keys);
+        Game.Events.Input.Read.Subscribe(input => input.Held |= ReplayTest.Again ? 0 : (Buttons)Robot.Keys);   // (the recording has its own)
     }
 
     private static int s_wait;

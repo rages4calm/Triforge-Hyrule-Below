@@ -19,6 +19,8 @@ internal sealed class Tower
     private Action _done;                                 // of the journey that brought him here
     private bool _left;
     private bool _save;
+    private int _waits = -1;                              // this floor's room is drawn, and its foes are still to come (Ready)
+    private bool _putBack;                                // by a replay's state, and no room was drawn since
     private readonly int[] _hurtAt = new int[Crew.Most];   // (each of them for himself)
 
     private Tower() { }
@@ -329,7 +331,8 @@ internal sealed class Tower
         _going = null;
         _arriving = null;
         _done = null;
-        _left = _save = Stage = false;
+        _left = _save = Stage = _putBack = false;
+        _waits = -1;
     }
 
     // whatever fails here, the rest goes on all the same
@@ -414,6 +417,7 @@ internal sealed class Tower
         Builder.Finish(floor, true);
         Builder.Around(number);
         Here = Shown = floor;
+        _putBack = true;
         Parts.Each("Resume", part => part.Resume(floor));
         Snapshot.Restore(this, snapshot);
         floor.Platform?.Repaint();
@@ -461,6 +465,7 @@ internal sealed class Tower
         var floor = this[number];
         Builder.Finish(floor, true);
         Shown = floor;
+        (_waits, _putBack) = (number, false);
         Array.Clear(_beaten);
         var m = Game.Memory;
         Machine.EmptyUpperLayer();
@@ -477,9 +482,26 @@ internal sealed class Tower
 
     private void RoomReady(int room)
     {
-        if (Rooms.FloorOf(room) is >= 0 and var number)
+        if (Rooms.FloorOf(room) is >= 0 and var number && (!_putBack || number == _waits))
         {
-            Parts.Each("Ready", part => part.Ready(this[number]));
+            FloorReady(number);
+        }
+    }
+
+    private void FloorReady(int number)
+    {
+        _waits = -1;
+        Parts.Each("Ready", part => part.Ready(this[number]));
+    }
+
+    // Triforge forgets, with a state, which room was still waiting for its foes and its holes, and may tell of the one before it was
+    // loaded: that one is not heard (RoomReady), and the floor of the state gets its own in the same frame as in the recording
+    private void ReadyAgain()
+    {
+        if (_putBack && _waits >= 0 && Game.World.Module == GameModule.Dungeon && Game.Memory.submodule_index == 0)
+        {
+            this[_waits].KindsAgain();
+            FloorReady(_waits);
         }
     }
 
@@ -517,6 +539,7 @@ internal sealed class Tower
         {
             return;
         }
+        ReadyAgain();
         Machine.NoRoundWindow();
         if (Game.World.IsPlaying && Game.Memory.BG3VOFS_copy2 != 0)
         {

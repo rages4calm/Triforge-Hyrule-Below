@@ -320,6 +320,18 @@ internal sealed class Floor
         _kinds = kinds;
     }
 
+    /// What its tiles do, over what the game says of them: Triforge does it as the room is ready, but not after a state (Tower.ReadyAgain).
+    internal void KindsAgain()
+    {
+        for (int tile = 0; tile < 4096; tile++)
+        {
+            if ((_changed.GetValueOrDefault(tile) ?? KindFor(tile)) is { } kind)
+            {
+                Machine.SetTileKind(tile, (byte)kind);
+            }
+        }
+    }
+
     /// What a tile does when nobody has changed it; null: what the game's own tile does.
     internal TileBehavior? KindFor(int tile)
     {

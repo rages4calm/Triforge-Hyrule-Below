@@ -17,7 +17,7 @@ internal sealed class Haunted : Part
     // what the game makes of such a tile: lifted with bare hands, or with the glove
     private const byte Light = 0x50, Heavy = 0x52;
 
-    private sealed class Piece { public int X, Y, Gone, Up = 99; public Furnishing What; public bool Stands, Him, Ordinary; }
+    private sealed class Piece { public int X, Y, Gone, Up = 99; public Furnishing What; public bool Stands, Him, Ordinary; public RoomSecretKind Hides; }
 
     /// One in the air that is the haunting's own: it rises and shakes, then it flies.
     private sealed class Flier { public Sprite Body; public Furnishing What; public float X, Y, Z, Dx, Dy; public int Age; public bool Flies; }
@@ -153,7 +153,7 @@ internal sealed class Haunted : Part
             patch.Hide(0, 0, hides);
         }
         Game.World.Tiles.SetPatchInRoom(floor.Room, piece.X * 8, piece.Y * 8, patch);
-        (piece.Stands, piece.Gone) = (true, 0);
+        (piece.Stands, piece.Gone, piece.Hides) = (true, 0, hides);
     }
 
     private static void Take(Floor floor, Piece piece)
@@ -219,7 +219,7 @@ internal sealed class Haunted : Part
             {
                 if (piece.Stands)
                 {
-                    Put(floor, piece, piece.Him ? RoomSecretKind.Heart : RoomSecretKind.Nothing);
+                    Put(floor, piece, piece.Hides);
                 }
             }
         }
