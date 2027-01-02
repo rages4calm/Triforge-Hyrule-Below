@@ -51,6 +51,7 @@ internal static class Lab
         Parts.All.Add(new RanksTest());
         Parts.All.Add(new SoundTest());
         Parts.All.Add(new LandTest());
+        Parts.All.Add(new TricksTest());
         if (Has("CHECK"))
         {
             Check.Run();
