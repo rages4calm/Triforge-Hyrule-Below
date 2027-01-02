@@ -41,6 +41,7 @@ internal sealed partial class Tunes : Part
         _wait = _once = 0;
         Instead = null;
         Silence = false;
+        ListenAnew();
     }
 
     public override void Leave(Floor floor, Way way) => (Instead, Silence, Record) = (null, false, null);
@@ -104,6 +105,10 @@ internal sealed partial class Tunes : Part
         {
             Start();
         }
+        else
+        {
+            Listen();
+        }
     }
 
     public override void End()
@@ -136,6 +141,7 @@ internal sealed partial class Tunes : Part
         _wait = 0;
         if (_playing != MusicTrack.None)
         {
+            Asked();
             ChooseRecordings();
             Sing(true);
             Prepare();
