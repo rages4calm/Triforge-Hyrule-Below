@@ -36,7 +36,7 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **Not every foe is ordinary.** Look out for Big Doug, Tiny Tim and the Manager, who has three interns.
 - **Your name is the tower.** A new file with a name you have used before gets the next tower: LINK, LINK 2, LINK 3... At the question of a new file you see which one it is, and X and Y choose another. Same name and number, same tower: that is how you climb the same one as a friend.
 - **The tower can be yours.** Landlord: build floors square by square, open the doors, and the guests come. They climb, pay, faint and write reviews. In the evening you count the money and read what they think of you.
-- **Two to four climb together,** in split screen or in one picture. Or one of you is the tower: whoever sits down in the chair loosens squares, blows out lamps, slams doors, and may be kind if they like.
+- **Two to four climb together** at one screen, in split screen or in one picture. Or one of you is the tower: whoever sits down in the chair loosens squares, blows out lamps, slams doors, and may be kind if they like.
 - **Share your tower as a code.** Copy it, or get seven letters for it, and your friends climb what you built.
 - **The tower does not stay in its place.** One floor repeats until you have understood it. Some are made of pieces of Hyrule it has stolen. Furniture has opinions. On some floors the light goes out. And it has found out about your window.
 - **Nine ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift. The Tower of the day is the same tower for everybody who starts it on that day, with your best floor and your days in a row. Boss rush is every big boss, one after the other, against the clock. Landlord and A friend's tower are about towers people build. A small sign beside the floor's number shows which one you are in.
@@ -109,11 +109,11 @@ A tower you built is a long text you can copy and send to a friend yourself. Not
 
 **By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow (our nine with the level of their floor and no gifts), a whole boss rush, and all twelve kinds of riddles in every difficulty.
 
-**Not yet:** the online rankings over the real Internet by players, the easier boss fights and the tips of 1.3.0 by a person, and the roof as a whole since then (the robot falls off it), the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. Of 2.0 by a person: nearly everything. A robot and computer players have climbed, built, hosted and haunted it on Windows; two to four people with real controllers have not. Playing it over a network is not meant yet.
+**Not yet:** the online rankings over the real Internet by players, the easier boss fights and the tips of 1.3.0 by a person, and the roof as a whole since then (the robot falls off it), the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. Of 2.0 by a person: nearly everything. A robot and computer players have climbed, built, hosted and haunted it on Windows; two to four people with real controllers have not. The tower is made for one screen so far: each on their own device, or over the Internet, is not.
 
 ## Build it yourself
 
-You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.31 or newer (1.0.9) installed with your own copy of the game added.
+You need Windows, the [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and a Triforge with API 14.51 or newer installed with your own copy of the game added.
 
 ```
 dotnet publish -p:PublishProfile=Triforge
