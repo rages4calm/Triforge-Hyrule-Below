@@ -86,6 +86,11 @@ internal sealed class Duel : Part
         {
             return;
         }
+        if (Tower.Part<Complaints>().IsOpen)   // (a letter: put it away)
+        {
+            Robot.Keys = Tower.Frame % 20 < 3 ? (int)Buttons.B : 0;
+            return;
+        }
         var m = Game.Memory;
         if (Lab.Text("LIFE") != "1")
         {

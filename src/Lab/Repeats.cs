@@ -10,6 +10,7 @@ internal static class Repeats
     {
         Specials.On = Storey.FirmChests = Storey.SureChests = true;
         ulong first = ulong.Parse(Lab.Text("SEED", "1"));
+        Specials.Plain = Lab.Has("PLAIN");
         int towers = Lab.Number("REPEATS", 300), bad = 0;
         var looks = Storeys.TenLooks.Split(',');
         foreach (int f in new[] { 23, 43, 63, 83 })

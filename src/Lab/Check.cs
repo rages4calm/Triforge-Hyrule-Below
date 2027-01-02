@@ -66,6 +66,11 @@ internal static class Check
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f}: stairs {storey.Down.X} over {below.Up.X}");
                 }
+                if (Specials.Of(first + (ulong)t, f) is Special.Repeat && storey.Again == null || Specials.Of(first + (ulong)t, f) is Special.Stolen && storey.Stolen == null)
+                {
+                    bad++;
+                    Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): not the special storey it should be");
+                }
                 // a floor tile beside a hole is an edge: nothing may stand on it
                 foreach (var (what, x, y) in storey.Torches.Select(k => ("torch", k.X, k.Y)).Concat(storey.Pots.Select(k => ("pot", k.X, k.Y)))
                     .Concat(storey.Chests.Select(k => ("chest", k.X, k.Y))).Concat(storey.Foes.Select(k => ("foe", k.X, k.Y)))
@@ -77,10 +82,10 @@ internal static class Check
                         Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): a {what} at {x},{y} is cut");
                     }
                 }
-                if (f % 10 is not (0 or 4 or 5) && (below?.Name == storey.Name || storey.Foes.Count < 3 && !(storey.Again is { Foes: false })))
+                if (f % 10 is not (0 or 4 or 5) && (below?.Name == storey.Name || storey.Foes.Count < 3 && storey.Again == null))
                 {
                     bad++;
-                    Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): twice in a row, or {storey.Foes.Count} foes");
+                    Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): twice in a row, or {storey.Foes.Count} foes ({Specials.Of(first + (ulong)t, f)}, {Puzzles.Of(first + (ulong)t, f).What}, {storey.Trick})");
                 }
                 // the way between the stairs with a tile to spare, or he has to squeeze through
                 if (!storey.Roomy())

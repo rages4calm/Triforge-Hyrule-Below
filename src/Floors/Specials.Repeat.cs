@@ -57,20 +57,27 @@ internal static partial class Specials
     // these plans have room for a bell and ways that part soon; the thin ones (islands, zigzag) come only when they fit by chance
     private static readonly Storeys.More[] s_again = [Storeys.More.Wheel, Storeys.More.Keep, Storeys.More.Plus, Storeys.More.Hourglass, Storeys.More.Horseshoe, Storeys.More.Window, Storeys.More.Chasm, Storeys.More.Terrace, Storeys.More.Pillars];
 
+    internal static bool Plain;   // for the tests: as if nothing else had fitted
+
     private static Storey RepeatOwn(ulong seed, int floor, Storeys.Section q)
     {
-        int card = Storeys.Card(seed, floor);
+        int card = Storeys.Card(seed, floor), below = Storeys.Card(seed, floor - 1), above = Storeys.Card(seed, floor + 1);
         var r = new Rng(seed, floor, Rng.Purpose("repeat"));
-        for (int t = 0; t < 90; t++)
+        for (int t = Plain ? 130 : 0; t < 130; t++)
         {
-            int plan = t < 4 ? card : t < 60 ? 100 + (int)s_again[r.Below(s_again.Length)] : r.Below(6);
+            int plan;
+            do
+            {
+                plan = t < 4 ? card : t < 90 ? 100 + (int)s_again[r.Below(s_again.Length)] : r.Below(6);
+            }
+            while (t >= 4 && (plan == below || plan == above));   // (not the same hall twice in a row)
             if (Storeys.Bare(seed, floor, q, t, plan) is { } s && Lay(s, floor, r, t))
             {
                 s.Tries = t + 1;
                 return s;
             }
         }
-        // (never seen in a thousand towers: one plain hall where it always fits)
+        // (hardly ever: one plain hall where it always fits; it has no narrow way, so no bars)
         for (int t = 0; ; t++)
         {
             var s = new Storey { Look = q.Look, Name = "repeat" };
@@ -80,7 +87,7 @@ internal static partial class Specials
             s.StairsDown(q.A, Storeys.Top);
             s.Ledge();
             s.Whole(out _);
-            if (Lay(s, floor, r, 90 + t) || t > 40)
+            if (Lay(s, floor, r, 130 + t, false) || t > 40)
             {
                 return s;
             }
@@ -88,10 +95,10 @@ internal static partial class Specials
     }
 
     // true: bell, marks, plates and bars are in, and it can be done
-    private static bool Lay(Storey s, int floor, Rng r, int turn)
+    private static bool Lay(Storey s, int floor, Rng r, int turn, bool barred = true)
     {
         var again = new Again { Takes = floor < 40 ? 2 : 3, Foes = floor is > 60 and < 70, Grudge = floor > 80 };
-        int bars = floor is > 40 and < 60 || floor > 80 ? 1 : 0;
+        int bars = barred && (floor is > 40 and < 60 || floor > 80) ? 1 : 0;
         // nothing of his that would have to come back with every take
         foreach (var (x, y) in s.Pots)
         {
