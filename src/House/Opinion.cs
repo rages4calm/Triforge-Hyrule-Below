@@ -59,6 +59,16 @@ internal static class Opinion
                 break;
         }
 
+        // ---- how much house there is, for what people say of it
+        if (good && house.Length <= 5)
+        {
+            yield return new(-.5f - Math.Max(0, said - 380) / 150f, said > 400 ? 6 : 3, "short", "{3} floors. I have that at home. In a cupboard.", "It was over before my shoes were warm.", "Nice. Short. Like my uncle.");
+        }
+        else if (good && house.Length >= 12)
+        {
+            yield return new(.5f, 4, "tall", "{3} floors. My knees want a word with the builder.", "So high that I could see the next review coming.", "I went up before lunch. It is Thursday now.");
+        }
+
         // ---- holes
         if (v.SameHole > 0)
         {

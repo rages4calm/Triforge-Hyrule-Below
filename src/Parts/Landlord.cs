@@ -56,7 +56,7 @@ internal sealed partial class Landlord : Part
             return;
         }
         To(Phase.Morning);
-        Game.Link.Rupees = Shown;
+        Game.Link.Rupees = _gave = Shown;
         Arm();
         BeginLawn(resumed);
     }
@@ -140,15 +140,13 @@ internal sealed partial class Landlord : Part
 
     // ---- his rupees: what the game shows is the till, and nothing he picks up in his own house is more than it was
 
+    private int _gave;   // what the game has now, from the till
+
     private static int Shown => Math.Clamp(House.Till, 0, 999);
 
     private void Purse()
     {
-        int more = Game.Link.Rupees - Shown;
-        if (more == 0)
-        {
-            return;
-        }
+        int more = Game.Link.Rupees - _gave;
         if (IsDay && more > 0)
         {
             Found(more);
@@ -157,7 +155,11 @@ internal sealed partial class Landlord : Part
         {
             Tower.Announce("Your rupees. From your pot. You put them back.");
         }
-        Game.Link.Rupees = Shown;
+        if (Game.Link.Rupees != Shown)
+        {
+            Game.Link.Rupees = Shown;
+        }
+        _gave = Shown;
     }
 
     private void Earn(int rupees) => House.Till += rupees;

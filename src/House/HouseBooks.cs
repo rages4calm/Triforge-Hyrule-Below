@@ -15,6 +15,8 @@ internal static class HouseBooks
     {
         float stars = said / 100f;
         float want = 1.6f + .55f * MathF.Sqrt(floors) + Math.Max(0, stars - 2) * (1 + .12f * floors);
+        // (who is known for bruises waits for guests)
+        want *= Math.Clamp((stars - 1.2f) / 1.6f, .35f, 1);
         // (a price is read from outside already)
         float over = door / (float)Fair(floors, said);
         want *= over > 1 ? Math.Max(.25f, 1.5f - .5f * over) : 1 + .15f * (1 - over);
@@ -33,6 +35,9 @@ internal static class HouseBooks
         float part = Math.Max(.04f, 1f / (6 + reviews)) * weight;
         return Math.Clamp((int)MathF.Round(said + (stars * 100 - said) * Math.Min(.4f, part)), 100, 500);
     }
+
+    /// Five stars, as the town counts them.
+    public const int Five = 450;
 
     /// Room for so many floors, with this many stars and so many guests so far.
     public static int Room(int said, int guests) => Math.Min(Blueprint.MostFloors, 3 + Math.Min(guests / 7, Math.Max(0, said - 240) / 12));

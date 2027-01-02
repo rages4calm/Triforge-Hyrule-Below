@@ -4,7 +4,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// A landlord's days (HB_MODE=7 HB_FLOOR=0): HB_HOUSE=n plays n days: it opens the doors by the desk, looks on, and reads the evening.
-/// HB_HOUSETELL=n: who is where, every n frames. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
+/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSETELL=n: who is where, every n frames. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
 /// with HB_BUILT it has those floors. HB_HOUSEKEYS=frame:buttons,...: what the landlord presses (each for 4 frames).
 internal sealed class HouseTest : Part
 {
@@ -44,6 +44,10 @@ internal sealed class HouseTest : Part
             }
         }
         _wait++;
+        if (_evenings == 0 && lord.Now == Landlord.Phase.Morning && _wait < Lab.Number("HOUSEWAIT", 0))
+        {
+            return;   // (HB_KEYS)
+        }
         Robot.Keys = 0;
         if (Lab.List("HOUSEKEYS").FirstOrDefault(k => Tower.Frame >= k[0] && Tower.Frame < k[0] + 4) is { } keys)
         {
@@ -57,7 +61,8 @@ internal sealed class HouseTest : Part
             }
             else
             {
-                Robot.Keys = _wait is > 200 and < 204 ? (int)Buttons.L : _wait is > 320 and < 324 ? (int)Buttons.A : 0;
+                int t = _wait - (_evenings == 0 ? Lab.Number("HOUSEWAIT", 0) : 0);
+                Robot.Keys = t is > 200 and < 204 ? (int)Buttons.L : t is > 320 and < 324 ? (int)Buttons.A : 0;
             }
         }
         else if (lord.Now == Landlord.Phase.Evening)

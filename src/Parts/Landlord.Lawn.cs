@@ -11,7 +11,7 @@ internal sealed partial class Landlord
 
     private static readonly string[] s_keys =
     [
-        "There you are. I am Gerald. I came with the house.", "These are the keys. They all fit the same door.", "Three floors. They were here before me. They are older than stairs.",
+        "There you are. I am Gerald. I came with the house.", "These are the keys. They all fit the same door.", "Three floors. Older than me. Older than stairs.",
         "People pay at the door, and a little on every floor. Falling is free.", "Plans, prices, doors: all on this desk. Open when you dare.",
     ];
 
