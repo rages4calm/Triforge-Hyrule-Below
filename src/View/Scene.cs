@@ -87,7 +87,7 @@ internal sealed class Scene
         View.Simple = Options.Simple;
         View.Time = frame / 60f;
         _stands = false;
-        Fit(Crew.IsMany);
+        Fit(Crew.IsMany || Tower.Now.Part<Visitors>().IsOn);   // (a landlord sees the whole floor from above)
         if (!_many)
         {
             _shift = Machine.CameraShift();

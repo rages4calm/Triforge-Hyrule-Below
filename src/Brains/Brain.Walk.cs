@@ -342,6 +342,17 @@ internal sealed partial class Brain
 
     private int Stairs(Floor floor)
     {
+        if (floor.Number == 0)
+        {
+            // (the castle's door: up the path, and straight in)
+            if (Math.Abs(_x - Yard.Door.X) < 5 && _y < Yard.Door.Y + 30)
+            {
+                return Up | (_x < Yard.Door.X - 1 ? Right : _x > Yard.Door.X + 1 ? Left : 0);
+            }
+            _goals.Clear();
+            _goals.Add((Yard.Door.Y + 24 >> 3) * 64 + (Yard.Door.X >> 3));
+            return Go(floor);
+        }
         if (floor.Storey.Puzzle != Puzzle.None && _y > 140)
         {
             return Around(floor, floor.Storey.Up.X * 8 + 16, 146, null);

@@ -1,0 +1,73 @@
+using System.Runtime.CompilerServices;
+using Triforge.Api;
+
+namespace HyruleBelow.Lab;
+
+/// A landlord's days (HB_MODE=7 HB_FLOOR=0): HB_HOUSE=n plays n days: it opens the doors by the desk, looks on, and reads the evening.
+/// HB_HOUSETELL=n: who is where, every n frames. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
+/// with HB_BUILT it has those floors. HB_HOUSEKEYS=frame:buttons,...: what the landlord presses (each for 4 frames).
+internal sealed class HouseTest : Part
+{
+#pragma warning disable CA2255   // (so it joins the parts by itself)
+    [ModuleInitializer]
+    internal static void Join() => Parts.All.Add(new HouseTest());
+#pragma warning restore CA2255
+
+    private int _evenings, _wait;
+    private Landlord.Phase _was;
+
+    public override void Begin(bool resumed)
+    {
+        if (!Lab.Has("HOUSE") || Tower.Climb.House is not { } house)
+        {
+            return;
+        }
+        house.Said = Lab.Number("HOUSESTARS", house.Said);
+        house.Day = Lab.Number("HOUSEDAY", house.Day);
+        house.Till = Lab.Number("HOUSETILL", house.Till);
+        house.Reviews = house.Day > 1 ? house.Day * 4 : 0;
+    }
+
+    public override void Always()
+    {
+        if (!Lab.Has("HOUSE"))
+        {
+            return;
+        }
+        var lord = Tower.Part<Landlord>();
+        if (lord.Now != _was)
+        {
+            (_was, _wait) = (lord.Now, 0);
+            if (_was == Landlord.Phase.Evening && ++_evenings >= Lab.Number("HOUSE", 1))
+            {
+                Tower.Say($"HOUSETEST: {_evenings} days done");
+            }
+        }
+        _wait++;
+        Robot.Keys = 0;
+        if (Lab.List("HOUSEKEYS").FirstOrDefault(k => Tower.Frame >= k[0] && Tower.Frame < k[0] + 4) is { } keys)
+        {
+            Robot.Keys = keys[1];
+        }
+        else if (lord.Now == Landlord.Phase.Morning && Tower.Playing)
+        {
+            if (_evenings >= Lab.Number("HOUSE", 1))
+            {
+                Robot.Finished |= _wait > 200;
+            }
+            else
+            {
+                Robot.Keys = _wait is > 200 and < 204 ? (int)Buttons.L : _wait is > 320 and < 324 ? (int)Buttons.A : 0;
+            }
+        }
+        else if (lord.Now == Landlord.Phase.Evening)
+        {
+            Robot.Keys = _wait % 220 is > 210 and < 214 ? (int)Buttons.A : 0;
+        }
+        if (Lab.Number("HOUSETELL", 0) is > 0 and var every && Tower.Frame % every == 0 && lord.IsDay)
+        {
+            var guests = Tower.Part<Visitors>();
+            Tower.Say($"  {Tower.Frame}: floor {Tower.Here?.Number}, " + string.Join("; ", guests.Here.Select(v => $"{v.Name} {guests.LinkOf(v)?.X - Tower.Here?.ToWorldX(0)},{guests.LinkOf(v)?.Y - Tower.Here?.ToWorldY(0)} {v.Brain.Now} hearts {guests.LinkOf(v)?.Health} purse {v.Purse} says {v.Says}")) + $", view {Game.World.View.X},{Game.World.View.Y} {Game.World.View.Width}x{Game.World.View.Height}, zoom {Game.Camera.Zoom:F2} (far {Game.Camera.FarthestZoom:F2}), scene {Scene.Width}x{Scene.Height} from {Tower.Scene.View.From} to {Tower.Scene.View.To}");
+        }
+    }
+}

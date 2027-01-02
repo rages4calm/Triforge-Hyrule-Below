@@ -85,7 +85,7 @@ internal sealed class Companions : Part
     }
 
     /// He can decide to fall on: nobody else is there whom it would take along without asking.
-    private static bool DecidesAlone(LinkPlayer one) => !one.IsComputer && Crew.All.All(p => p == one || p.IsComputer);
+    private static bool DecidesAlone(LinkPlayer one) => !Tower.Part<Visitors>().IsOn && !one.IsComputer && Crew.All.All(p => p == one || p.IsComputer);
 
     private void Fishing(Floor floor)
     {

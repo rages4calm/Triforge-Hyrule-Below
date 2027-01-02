@@ -16,6 +16,9 @@ internal sealed partial class GuestTower : Part
 
     private static bool Is => Tower.Blue != null;
 
+    // (a landlord's own house has no end, and his guests have their own hands)
+    private static bool IsOwn => Landlord.Is;
+
     public override string Refuse(Climb climb) => climb.Blue == null ? null : WhyNot(Blueprint.FromCode(climb.Blue, out string why), why, Modes.Of(climb) == Mode.Guest);
 
     /// Why nobody can climb this tower; null: he can. A code can say anything: what the inspector would not let through is not
@@ -79,7 +82,7 @@ internal sealed partial class GuestTower : Part
 
     public override void Arrive(Floor floor, Way way)
     {
-        if (Is && floor.Number == 1 && floor.Record.Notes.TryAdd("blue.hello", 1))
+        if (Is && !IsOwn && floor.Number == 1 && floor.Record.Notes.TryAdd("blue.hello", 1))
         {
             Tower.Announce($"{Tower.Blue.Name}. Built by {Tower.Blue.Author}. {Tower.Blue.Floors.Count} floors, one flag.");
         }
@@ -89,13 +92,16 @@ internal sealed partial class GuestTower : Part
     {
         _near = false;
         _sign = null;
-        if (!Is || IsShowing)
+        if (!Is || IsShowing || Tower.Part<Visitors>().IsOn)
         {
             return;
         }
         if (floor.IsCalmRoof)
         {
-            OnRoof(floor);
+            if (!IsOwn)
+            {
+                OnRoof(floor);
+            }
         }
         else if (floor.Blue != null && !Quiet.IsBusy())
         {
@@ -180,7 +186,7 @@ internal sealed partial class GuestTower : Part
         Game.Graphics.DrawWorldStanding(HouseArt.Pole, 0, x, foot - HouseArt.Pole.Height, foot - 1);
         var cloth = HouseArt.Flag(s_cloths[Tower.Blue.Floors.Count > 0 ? Tower.Blue.Floors[^1].Look % 10 : 0]);
         Game.Graphics.DrawWorldStanding(cloth[Tower.Frame / 5 % cloth.Length], 0, x + 11, foot - 32 - (int)(part * 30), foot);
-        if (!up && Tower.Playing && floor.LinkAt.Y > PoleY - 110)
+        if (!up && !IsOwn && Tower.Playing && floor.LinkAt.Y > PoleY - 110)
         {
             Say(floor, $"{Tower.Blue.Name}|by {Tower.Blue.Author}", PoleX, PoleY - 88);
         }

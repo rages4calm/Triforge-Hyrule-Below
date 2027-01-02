@@ -77,7 +77,8 @@ internal sealed partial class GuestTower
         return true;
     }
 
-    private static string Use(Floor floor, BlueThing thing, int place)
+    /// Game.Link uses it and pays. What comes of it, in words.
+    internal static string Use(Floor floor, BlueThing thing, int place)
     {
         var notes = floor.Record.Notes;
         string note = "house." + place;

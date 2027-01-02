@@ -29,6 +29,11 @@ internal sealed class Losing : Part
         }
         blow.Cancel = true;
         Game.Memory.countdown_for_blink = 58;
+        if (Tower.Part<Visitors>() is { IsOn: true } guests)
+        {
+            guests.Faints(blow.Attacker?.Name ?? "a shot");   // (in a landlord's house he is carried out)
+            return;
+        }
         if (Game.Items.Bottles.FirstOrDefault(b => b.Content == BottleContent.Fairy) is { } bottle)
         {
             bottle.Content = BottleContent.Empty;   // (as in the game: she comes by herself)

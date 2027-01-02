@@ -12,7 +12,7 @@ internal sealed partial class Brain
     private const int Up = (int)Buttons.Up, Down = (int)Buttons.Down, Left = (int)Buttons.Left, Right = (int)Buttons.Right, Sword = (int)Buttons.B, Act = (int)Buttons.A;
 
     /// What it is at. For the balloons, the landlord's list and the lab.
-    public enum Doing { Arrives, Looks, Fights, Dodges, Goal, Chest, Pot, Heart, Reads, Stairs, Waits, Lost, Rides, Leaves }
+    public enum Doing { Arrives, Looks, Fights, Dodges, Goal, Chest, Pot, Heart, Reads, Stairs, Waits, Lost, Rides, Leaves, House }
 
     private readonly Dice _dice = new();
     private int _number = -1;      // the floor it thinks about
@@ -49,6 +49,12 @@ internal sealed partial class Brain
 
     /// His place among those who play here: they do not all go for the same foe, nor onto the same spot.
     public int Seat { get; set; }
+
+    /// A thing of the house he would like to use (its place in BlueFloor.Things): he goes there, stands before it and waits. -1: nothing.
+    public int Wish { get; set; } = -1;
+
+    /// He stands before it.
+    public bool IsAtWish { get; private set; }
 
     /// Frames since he came to this floor.
     public int Age => _age;
@@ -112,6 +118,7 @@ internal sealed partial class Brain
             }
         }
         _view = -1;
+        (Wish, IsAtWish) = (-1, false);
         BeginTricks();
     }
 

@@ -208,15 +208,15 @@ internal static class GeraldArt
     }
 
     // the game's letters without their dark edge, as if they were written
-    private static ModImage Ink(string text) => Ink(text, s_ink);
+    internal static ModImage Ink(string text) => Ink(text, s_ink);
 
-    private static ModImage Ink(string text, uint color)
+    internal static ModImage Ink(string text, uint color)
     {
         var words = Letters.Picture(text, 0xffffffff);
         return new ModImage(words.Width, words.Height, words.GetPixels().Select(c => c == 0xffffffff ? color : 0).ToArray());
     }
 
-    private static List<string> Rows(string text, int widest)
+    internal static List<string> Rows(string text, int widest)
     {
         var rows = new List<string>();
         string row = "";

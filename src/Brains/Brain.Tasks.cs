@@ -148,6 +148,11 @@ internal sealed partial class Brain
         {
             return Throw();
         }
+        if (Wished(floor) is { } wish)
+        {
+            Now = Doing.House;
+            return wish;
+        }
         if (Chest(floor) is { } chest)
         {
             Now = Doing.Chest;
@@ -159,6 +164,36 @@ internal sealed partial class Brain
             return pot;
         }
         return null;
+    }
+
+    // a machine, a bench, the desk: he stands before it and looks at it; what comes of it is not his matter
+    private int? Wished(Floor floor)
+    {
+        IsAtWish = false;
+        if (Wish < 0)
+        {
+            return null;
+        }
+        if (floor.Blue is not { } built || Wish >= built.Things.Count || Solids.Of(built.Things[Wish]) is not { } size || _progress > 1300)
+        {
+            Wish = -1;
+            return null;
+        }
+        var (x, y) = Blueprint.TileOf(built.Things[Wish]);
+        _goals.Clear();
+        _goals.Add((y + size.H) * 64 + x + size.W / 2 - 1);
+        int keys = Go(floor, true);
+        if (_noWay)
+        {
+            (_noWay, Wish) = (false, -1);
+            return null;
+        }
+        if (keys != 0 || _far != 0)
+        {
+            return Step(floor, keys, Nearest(floor, 56, out _));
+        }
+        IsAtWish = _facing == Facing.Up;
+        return IsAtWish ? 0 : Up;
     }
 
     // something good lies there and is not far (the collector: wherever it lies)

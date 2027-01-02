@@ -44,6 +44,10 @@ internal static class Modes
         {
             BossRush.Prepare(climb);
         }
+        else if (mode == Mode.Landlord)
+        {
+            Landlord.Prepare(climb);
+        }
     }
 
     /// Everybody begins this one with the same: nothing from his other climbs comes along.
@@ -64,6 +68,7 @@ internal static class Modes
             }
             open.Add(Mode.Rush);
             open.Add(Mode.Day);
+            open.Add(Mode.Landlord);
             return open.ToArray();
         }
     }
@@ -119,6 +124,12 @@ internal static class Modes
             "Welcome back. Boss rush, {0}. They did not sit down.",
             "Boss rush, {0}. The clock waited. It is the only one here who does.",
             "Welcome back. Boss rush, {0}. He asked where you were.",
+        ],
+        Mode.Landlord =>
+        [
+            "Welcome back. Your house, {0}. It is still standing. Mostly.",
+            "Your house, {0}. Nobody paid while you were away.",
+            "Welcome back. Your house, {0}. The holes missed you.",
         ],
         _ =>
         [
