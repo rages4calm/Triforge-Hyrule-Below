@@ -171,6 +171,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_TRICKSAY=n`, `HB_NOFOES=1` | every n frames how the furniture and the lights are, and every blow on a floor without light; no foes |
 | `HB_BAT=1` (2), `HB_KINDLE=frame` | he strikes the flying furniture back (only holds the shield to it; neither goes with `HB_REPLAY`); he stands under the first candlestick and strikes |
 | `HB_SOLVE=frame` | the floor's goal is done |
+| `HB_BOSSEND=frame` | the boss of this floor is beaten then: for his garden and what comes after |
 | `HB_TRICKART=1` | the pictures of these floors and of Gerald's window, as `trick_*.png` |
 | `HB_SPECIAL=Haunted` (LightsOut) | with `HB_PROVE=n`: only such floors, and whether their furniture is in anybody's way |
 | `HB_TRICKS=0` (1 yes, 2 no) | "Tricks outside the game" as if windows could be opened here; what would be seen is in the log. 0: Gerald asks in the next garden whose gifts are chosen |
