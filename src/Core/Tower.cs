@@ -207,6 +207,31 @@ internal sealed class Tower
         return true;
     }
 
+    /// Every floor as if nobody had ever been there (the next guests of a landlord's house). Somebody has to go somewhere next (Go).
+    internal void AllNew(Blueprint blue = null)
+    {
+        if (Here is { } here)
+        {
+            Parts.Each("Leave", part => part.Leave(here, Way.Load));
+        }
+        Here = Shown = null;
+        for (int n = 1; n < _floors.Length; n++)
+        {
+            if (_floors[n] != null)
+            {
+                Builder.Drop(n);
+                _floors[n] = null;
+            }
+        }
+        Climb.Floors.Clear();
+        if (blue != null)
+        {
+            (Climb.Blue, Blue) = (blue.ToCode(), blue);
+            Plans.Stop();
+            Plans = new Plans(blue, 0);
+        }
+    }
+
     /// The built tower was changed (the building page), or it is another one now: every floor that is not as it was is made
     /// anew, and nothing is known of it any more. Who stands on such a floor comes in by its stairs again.
     public void Rebuild(Blueprint blue)
@@ -725,6 +750,10 @@ internal sealed class Tower
     {
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         _save = false;
+        if (Part<Landlord>().IsUnsaved)
+        {
+            return;
+        }
         try
         {
             Part<Files>().SaveNow();

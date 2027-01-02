@@ -17,6 +17,18 @@ internal sealed class Scene
     public static int Top { get; private set; } = -8;
     private const int Strip = 32;
 
+    /// How wide the picture of several Links can get on this screen: it stands back to twice as much. 832 at 16:9, 1152 at 21:9.
+    /// (Only the columns that are seen are worked out, See: a wide picture costs its time while it is one.)
+    public static int Widest
+    {
+        get
+        {
+            int wide = 2 * (256 + 2 * Game.Graphics.View.Current.Sides);
+            // (at 16:9 the last ten pixels on each side never show; but a landlord stands back to the last one of them)
+            return wide <= 864 ? Tower.Now?.Part<Visitors>() is { IsOn: true } ? 864 : 832 : wide + Strip - 1 & ~(Strip - 1);
+        }
+    }
+
     // the tower's place on the land: beside the castle's front garden at the bottom, over the middle of Hyrule at the top
     private const float TowerX = 2048, HighTowerY = 2900;
     public const float LowTowerY = 1730;
@@ -57,7 +69,9 @@ internal sealed class Scene
     public int Shift => Many ? _away.X : _shift;
 
     // several Links, each with a view of his own or all in one that stands back (not on a ride or in a scene: there it is as with one)
-    private static bool Many => Crew.IsMany && !Company.IsOnePicture;
+    // Several Links, or a landlord who sees the whole floor from above: the picture is as large as the game can show it.
+    public static bool Wide => Crew.IsMany || Tower.Now?.Part<Visitors>() is { IsOn: true };
+    private static bool Many => Wide && !Company.IsOnePicture;
 
 #if LAB
     internal static (float X, float Y) Pan;   // HB_PAN=1: the eye wanders by itself
@@ -89,7 +103,7 @@ internal sealed class Scene
         View.Simple = Options.Simple;
         View.Time = frame / 60f;
         _stands = false;
-        Fit(Crew.IsMany);
+        Fit(Wide);
         ShiftAgain();
     }
 
@@ -101,7 +115,8 @@ internal sealed class Scene
             _seen = Game.World.View;
             _away = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
         }
-        (Width, Height, Left, Top) = many ? (832, 480, -288, -128) : (576, 256, -160, -8);
+        int widest = Widest;
+        (Width, Height, Left, Top) = many ? (widest, 480, 128 - widest / 2, -128) : (576, 256, -160, -8);
         if (_pixels.Length != Width * Height)
         {
             (_pixels, _part, _kind) = (new uint[Width * Height], new uint[Width * Strip], new byte[Width * Strip]);
@@ -269,7 +284,7 @@ internal sealed class Scene
             return;
         }
         // (a ride may begin in a picture that stood back: it is as large until the room is another)
-        int sides = Crew.IsMany ? Math.Max(shape.Sides, (_seen.Width - 256) / 2) : shape.Sides, rows = Crew.IsMany ? Math.Max(0, (_seen.Height - 240) / 2) : 0;
+        int sides = Wide ? Math.Max(shape.Sides, (_seen.Width - 256) / 2) : shape.Sides, rows = Wide ? Math.Max(0, (_seen.Height - 240) / 2) : 0;
         View.From = only ? Math.Clamp(-sides - more - Left, 0, Width - 64) & ~7 : 0;
         View.To = only ? Math.Clamp(256 + sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
         View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + rows + more - Top) : Height;
@@ -284,7 +299,7 @@ internal sealed class Scene
         int from = View.From, wide = View.To - from;
         var part = _part.AsSpan(0, wide * Strip);
         var kind = _kind.AsSpan(0, wide * Strip);
-        bool many = Crew.IsMany;
+        bool many = Wide;
         var (left, high) = Middle;
         _before = (Game.Camera.X, Game.Camera.Y);
         for (int k = View.Begin / Strip; k < Height / Strip && (!many || k * Strip < View.Bottom); k++)
@@ -300,7 +315,7 @@ internal sealed class Scene
             if (lawn || Many)
             {
                 Game.Graphics.DrawBackdropWorld(whole, 0, left + x, high + top);
-                if (!lawn && _seen.Width > 576 && Tower.Now?.Shown is { } floor)
+                if (!lawn && Tower.Now?.Shown is { } floor)
                 {
                     Beside(k, left + Left, high + top, floor.ToWorldX(0));
                 }
@@ -321,13 +336,19 @@ internal sealed class Scene
         Cost[1] = Stopwatch.GetTimestamp() - start;
     }
 
-    // One picture of several who stand far apart is wider than the game's map of a room: there it would show the room once
-    // more. left: where a row of the picture begins, room: the room, both world pixels.
+    // The game's map of a room is 512 pixels wide: where the picture of several reaches further past the room than its air, it
+    // would show the room once more. left: where a row of the picture begins, room: the room, both world pixels.
     private void Beside(int strip, int left, int y, int room)
     {
         const int air = 32, more = 16;
-        Piece(_seen.X - more, room - air);
-        Piece(room + 512 + air, _seen.X + _seen.Width + more);
+        if (_seen.X < room - air)
+        {
+            Piece(_seen.X - more, room - air);
+        }
+        if (_seen.X + _seen.Width > room + 512 + air)
+        {
+            Piece(room + 512 + air, _seen.X + _seen.Width + more);
+        }
 
         void Piece(int from, int to)
         {
@@ -352,7 +373,7 @@ internal sealed class Scene
     public void CoverStairs(Floor floor)
     {
         const int wide = 64, high = 48, wall = Storeys.Top * 8;
-        if (_stands && Crew.IsMany)
+        if (_stands && Wide)
         {
             CoverEach(floor, wide, high, wall);
             return;

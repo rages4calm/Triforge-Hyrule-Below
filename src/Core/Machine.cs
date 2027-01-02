@@ -77,7 +77,7 @@ internal static class Machine
     /// Where a sign so wide has to begin to stay in the picture (world pixels).
     public static int KeepIn(int x, int width)
     {
-        if (Crew.IsMany)
+        if (Scene.Wide)
         {
             var seen = Game.World.View;
             return Math.Clamp(x, seen.X + 4, Math.Max(seen.X + 4, seen.X + seen.Width - 4 - width));
@@ -87,13 +87,13 @@ internal static class Machine
     }
 
     /// The upper edge of the picture (world pixels).
-    public static int Top => Crew.IsMany ? Game.World.View.Y : Game.Camera.Y;
+    public static int Top => Scene.Wide ? Game.World.View.Y : Game.Camera.Y;
 
     /// A picture in front of everything, at a place of the game's own 256 x 224 picture: a paper, a card, a plate at the edge.
     /// With several Links the room's picture may stand back, or everybody has one: it keeps its size and is in each of them.
     public static void InFront(ModImage image, int x, int y)
     {
-        if (Crew.IsMany)
+        if (Scene.Wide)
         {
             Game.Graphics.DrawBesideHud(image, 0, x, y + (Game.Graphics.View.Current.Taller ? 8 : 0));
         }
@@ -106,7 +106,7 @@ internal static class Machine
     /// How far the wide camera moves this frame's picture, as the engine works it out. (Add it to a fixed x for DrawScreenInFront; a place of the world needs none.)
     public static int CameraShift()
     {
-        if (Crew.IsMany && !Company.IsOnePicture)
+        if (Scene.Wide && !Company.IsOnePicture)
         {
             return Tower.Now?.Scene?.Shift ?? 0;   // (their picture has a camera of its own)
         }
@@ -136,10 +136,10 @@ internal static class Machine
     public static void OpenSides(Floor floor)
     {
         const int top = 16, bottom = 472;
-        // (one picture of several who stand far apart is wider than that: as far as it reaches)
-        int left = Crew.IsMany ? Math.Clamp((Game.World.View.Width - 512) / 2 + 8, 32, 160) : 32, right = 512 - left;
         var m = Game.Memory;
         int bx = floor.ToWorldX(0);
+        // (one picture of several who stand far apart is wider than that: as far as it reaches, and the Scene has something for it)
+        int left = Scene.Wide ? Math.Clamp((Game.World.View.Width - 512) / 2 + 8, 32, Math.Min((Scene.Widest - 512) / 2, bx)) : 32, right = 512 - left;
         int by = floor.ToWorldY(0);
         for (int a = 0; a <= 2; a += 2)
         {

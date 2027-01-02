@@ -153,13 +153,14 @@ internal sealed class ChoirRiddle : Riddle
         }
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
+#if LAB
         if (Lab.Lab.Has("TELLRIDDLE") && Age % 60 == 0)
         {
             Tower.Say($"choir {_phase} at {_at} done {Done} on {_on} tune {string.Join("", _tune)} link {Cx},{Cy} time {_time}");
         }
+#endif
         bool Plates(int x, int y) => y is > 216 and < 252 && Enumerable.Range(0, 4).Any(k => Math.Abs(x - X(k)) < 16);
         if (_phase != Phase.Listens || _on >= 0 && _on != _tune[_at])
         {
@@ -167,5 +168,4 @@ internal sealed class ChoirRiddle : Riddle
         }
         return _on == _tune[_at] ? walk(248, 262, null) : walk(X(_tune[_at]), 234, (x, y) => Plates(x, y) && Math.Abs(x - X(_tune[_at])) > 16);
     }
-#endif
 }

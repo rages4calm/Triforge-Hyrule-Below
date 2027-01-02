@@ -33,6 +33,38 @@ internal sealed class Star : Part
     /// The brave floor: so many frames until the old squares fall while both sets are there; 0: only one set is there.
     public int BothFor => _floor is { Storey.Restless: true } && _clock is >= Comes and < Comes + Both ? Comes + Both - _clock : 0;
 
+    /// The brave floor: so many frames until the ground under feet at this tile (2 x 2 tiles) falls; 999: it stays.
+    public int HoldsFor(int tx, int ty)
+    {
+        if (_floor is not { Storey.Restless: true, Platform: { } platform })
+        {
+            return 999;
+        }
+        int least = 999, grain = _floor.Storey.Grain;
+        foreach (var (x, y) in _floor.Storey.Squares)
+        {
+            if (x >= tx * 8 + 16 || y >= ty * 8 + 16 || x + grain <= tx * 8 || y + grain <= ty * 8)
+            {
+                continue;
+            }
+            if (platform.Missing.Contains((x, y)))
+            {
+                least = platform.IsLoose(x, y) ? 0 : least;   // (it shakes already; else it is a hole)
+                continue;
+            }
+            int falls = Period - _clock + Comes + Both;
+            foreach (var (fx, fy, after) in _falls)
+            {
+                if (fx == x && fy == y)
+                {
+                    falls = after;
+                }
+            }
+            least = Math.Min(least, falls);
+        }
+        return least;
+    }
+
     /// The riddle: is this light still there?
     public bool IsThere(int light) => _floor != null && (Got(_floor) >> light & 1) == 0;
 

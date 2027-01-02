@@ -16,6 +16,9 @@ internal sealed partial class GuestTower : Part
 
     private static bool Is => Tower.Blue != null;
 
+    // (a landlord's own house has no end, and his guests have their own hands)
+    private static bool IsOwn => Landlord.Is;
+
     public override string Refuse(Climb climb) => climb.Blue == null ? null : WhyNot(Blueprint.FromCode(climb.Blue, out string why), why, Modes.Of(climb) == Mode.Guest);
 
     /// Why nobody can climb this tower; null: he can. A code can say anything: what the inspector would not let through is not
@@ -84,7 +87,7 @@ internal sealed partial class GuestTower : Part
 
     public override void Arrive(Floor floor, Way way)
     {
-        if (Is && floor.Number == 1 && floor.Record.Notes.TryAdd("blue.hello", 1))
+        if (Is && !IsOwn && floor.Number == 1 && floor.Record.Notes.TryAdd("blue.hello", 1))
         {
             Tower.Announce($"{Tower.Blue.Name}. Built by {BuiltBy}. {(Tower.Blue.Floors.Count == 1 ? "One floor" : Tower.Blue.Floors.Count + " floors")}, one flag.");
         }
@@ -94,13 +97,16 @@ internal sealed partial class GuestTower : Part
     {
         Array.Clear(_near);
         _signs.Clear();
-        if (!Is || IsShowing)
+        if (!Is || IsShowing || Tower.Part<Visitors>().IsOn)
         {
             return;
         }
         if (floor.IsCalmRoof)
         {
-            Crew.Each(OnRoof, floor);
+            if (!IsOwn)
+            {
+                Crew.Each(OnRoof, floor);
+            }
         }
         else if (floor.Blue != null && !Quiet.IsBusy())
         {
@@ -182,7 +188,7 @@ internal sealed partial class GuestTower : Part
 
     private void Flag(Floor floor)
     {
-        bool up = Tower.Climb.Notes.ContainsKey(Done);
+        bool up = IsOwn || Tower.Climb.Notes.ContainsKey(Done);   // (the landlord's flies always)
         float part = !up ? 0 : _hoist > 0 ? Math.Clamp((_hoist - 16) / (float)(Rises - 16), 0, 1) : 1;
         part = part * part * (3 - 2 * part);
         int x = floor.ToWorldX(PoleX - 9), foot = floor.ToWorldY(PoleY);

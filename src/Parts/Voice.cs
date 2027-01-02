@@ -40,6 +40,10 @@ internal sealed class Voice : Part
 
     public void Announce(string text)
     {
+        if (Tower.Part<Visitors>().IsOn)
+        {
+            return;   // (a landlord looks on: he knows his own floors)
+        }
         if (!_waiting.Contains(text))
         {
             _waiting.Enqueue(text);

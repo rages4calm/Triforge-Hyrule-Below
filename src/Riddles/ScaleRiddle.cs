@@ -127,7 +127,6 @@ internal sealed class ScaleRiddle : Riddle
         }
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
         bool On(int x, int y, int but)
@@ -152,5 +151,4 @@ internal sealed class ScaleRiddle : Riddle
         }
         return 0;
     }
-#endif
 }

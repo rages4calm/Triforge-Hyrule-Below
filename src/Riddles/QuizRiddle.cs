@@ -199,7 +199,5 @@ internal sealed class QuizRiddle : Riddle
         Put(_paper, 256 - _paper.W / 2, 226, 480);
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk) => _q == null || _wait > 0 || In(X(_q.Right) - 8, Y - 6, 16, 16) ? 0 : walk(X(_q.Right), Y + 2, null);
-#endif
 }

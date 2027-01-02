@@ -101,7 +101,6 @@ internal sealed class LightsRiddle : Riddle
         }
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
         int i = Array.IndexOf(_press, true);
@@ -124,5 +123,4 @@ internal sealed class LightsRiddle : Riddle
         }
         return _under == i ? walk(tx + 22, ty, null) : walk(tx, ty, Slab);
     }
-#endif
 }

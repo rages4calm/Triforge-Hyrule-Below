@@ -151,8 +151,6 @@ internal sealed class WatchRiddle : Riddle
 
     private static Pic Guard(int way, int frame) => RiddleArt.Creature(SpriteId.GreenSwordSoldier, frame, way);
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
         => Cy < 184 || _phase == Phase.Away && _time >= 0 ? Cy < 176 && _phase != Phase.Away ? 0 : walk(GuardX, 336, null) : 0;
-#endif
 }

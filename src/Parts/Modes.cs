@@ -44,6 +44,10 @@ internal static class Modes
         {
             BossRush.Prepare(climb);
         }
+        else if (mode == Mode.Landlord)
+        {
+            Landlord.Prepare(climb);
+        }
     }
 
     /// Everybody begins this one with the same: nothing from his other climbs comes along.
@@ -64,6 +68,7 @@ internal static class Modes
             }
             open.Add(Mode.Rush);
             open.Add(Mode.Day);
+            open.Add(Mode.Landlord);
             open.Add(Mode.Guest);
             return open.ToArray();
         }

@@ -399,7 +399,11 @@ internal sealed class Floor
             }
         }
         _stand = stand;
+        Ground++;
     }
+
+    /// Goes up whenever the ground changes: who keeps a way over this floor looks for it again (Brains/Ways).
+    public int Ground { get; private set; }
 
     internal void ForgetPicture()
     {

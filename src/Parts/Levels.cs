@@ -45,6 +45,10 @@ internal sealed class Levels : Part
     /// Experience as sparks that fly to him from a place of the world.
     public void Gain(int amount, int x, int y)
     {
+        if (Tower.Part<Visitors>().IsOn)
+        {
+            return;   // (what a landlord's guests learn they take home)
+        }
         int count = Math.Clamp(amount / 2, 1, 24);
         for (int k = 0; k < count; k++)
         {

@@ -321,5 +321,19 @@ internal sealed class Crumble : Part
 
     /// For the robot: how many stones he has left behind, and the one he is on.
     public int Walked => _touched.Count;
+    /// So many frames until a stone under feet at this tile falls (2 x 2 tiles); 999: none of them has been stepped on.
+    public int HoldsFor(int x, int y)
+    {
+        int least = 999;
+        foreach (var stone in _under)
+        {
+            if (stone.X / 8 - x is > -2 and < 2 && stone.Y / 8 - y is > -2 and < 2)
+            {
+                least = Math.Min(least, stone.Holds - stone.Age);
+            }
+        }
+        return least;
+    }
+
     public (int X, int Y)? Standing => _on[0];
 }

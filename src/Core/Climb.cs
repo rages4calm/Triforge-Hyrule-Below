@@ -51,6 +51,9 @@ internal sealed class Climb
     /// The seven letters that tower came by (TowerPost); null: it came as a long code, and nobody waits for a review.
     public string BlueId { get; set; }
 
+    /// He does not climb it, he runs it: his house (Landlord). Null: every other way to play.
+    public House House { get; set; }
+
     /// The game file's own block (hearts, sword, items) as text, for the part that saves.
     public string Link { get; set; }
 

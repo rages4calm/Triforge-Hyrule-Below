@@ -59,11 +59,13 @@ internal sealed partial class TowerView
     void Falling()
     {
         const float box = 1500; float ox = CamX, oy = CamY + Vp; var l0 = Levels[0]; bool snow = Air.Snow > Air.Rain; float much = Math.Max(Air.Rain, Air.Snow), deep = Math.Min(Depth, 620), speed = snow ? 95 : 1050, len = snow ? 0 : 34 + 20 * much; int count = (int)((snow ? 1500 : 1300) * much) / (Simple ? 2 : 1); float dim = 1 - Dim * .45f; uint color = snow ? LandView.Rgb((int)(250 * dim), (int)(252 * dim), (int)(255 * dim)) : LandView.Rgb((int)(196 * dim), (int)(212 * dim), (int)(240 * dim));
-        for (int i = 0; i < count; i++)
+        // (a picture of several who stand far apart is wider and higher than one's: as far as it is seen, and the same drops once more on each side)
+        float wide = Math.Max(330, Math.Max(128 - _left - _from, _to + _left - 128) - 24), high = Math.Max(330, 112 + Vp - _top); int more = wide > 330 ? 1 : 0;
+        for (int i = 0; i < count * (1 + 2 * more); i++)
         {
-            uint h = (uint)i * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; float a = (h & 0xffff) / 65536f, b = (h >> 16) / 65536f, z = (i * .61803399f) % 1, v = .85f + .3f * a, d = -150 + ((z * 4 + Time * speed * v / (deep + 150)) % 1) * (deep + 150);
-            float fall = d + 150, sway = snow ? MathF.Sin(Time * 1.7f + i) * 7 : 0, x = Wrap(a * box + Air.Wind * fall * (snow ? .55f : .16f) + sway - ox, box), y = Wrap(b * box - oy + Vp, box) - Vp;
-            float q = 1 + d / F, x1 = x / q, y1 = y / q; if (x1 < -330 || x1 > 330 || y1 < -330 || y1 > 170) continue; float near = 1 - fall / (deep + 150), q2 = 1 + (d + len) / F, x2 = x / q2 + Air.Wind * len * .16f / q2, y2 = y / q2; int full = (int)(256 * (snow ? .35f + .6f * near : .10f + .42f * near));
+            uint h = (uint)(i % count) * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; float a = (h & 0xffff) / 65536f, b = (h >> 16) / 65536f, z = (i % count * .61803399f) % 1, v = .85f + .3f * a, d = -150 + ((z * 4 + Time * speed * v / (deep + 150)) % 1) * (deep + 150);
+            float fall = d + 150, sway = snow ? MathF.Sin(Time * 1.7f + i % count) * 7 : 0, x = Wrap(a * box + Air.Wind * fall * (snow ? .55f : .16f) + sway - ox, box) + (i / count - more) * box, y = Wrap(b * box - oy + Vp, box) - Vp;
+            float q = 1 + d / F, x1 = x / q, y1 = y / q; if (x1 < -wide || x1 > wide || y1 < -high || y1 > 170) continue; float near = 1 - fall / (deep + 150), q2 = 1 + (d + len) / F, x2 = x / q2 + Air.Wind * len * .16f / q2, y2 = y / q2; int full = (int)(256 * (snow ? .35f + .6f * near : .10f + .42f * near));
             if (snow) { int s = near > .72f ? 2 : 1; for (int j = 0; j < s; j++) for (int e = 0; e < s; e++) Dot(l0, x1 + e, y1 + j, color, full); continue; }
             int steps = (int)Math.Max(1, Math.Max(Math.Abs(x2 - x1), Math.Abs(y2 - y1))); if (steps > 26) steps = 26; for (int e = 0; e <= steps; e++) { float t = e / (float)steps; Dot(l0, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, color, (int)(full * (.35f + .65f * t))); }
         }
