@@ -231,6 +231,7 @@ internal sealed class Tower
             token.Dispose();
         }
         _listening.Clear();
+        Crew.Forget();
         Machine.ShowSprites();
         // (a climb that failed while it began may have neither of them)
         Try("the floors", () => Builder?.Clear());
@@ -267,6 +268,7 @@ internal sealed class Tower
         var on = Game.Events;
         _listening.Add(on.Input.Read.Subscribe(ReadButtons));
         _listening.Add(on.Input.ReadOther.Subscribe(ReadButtons));
+        _listening.Add(on.Frame.Starting.Subscribe(_ => Crew.Look()));
         _listening.Add(on.Frame.Starting.Subscribe(_ => RoomNumbers.Restore()));   // (first: see there)
         _listening.Add(on.Frame.Starting.Subscribe(_ => StairTrip.FrameStarts()));
         _listening.Add(on.Frame.Ended.Subscribe(_ => EachFrame()));
@@ -427,6 +429,7 @@ internal sealed class Tower
 
     private void EachFrame()
     {
+        Crew.Look();
         if (!Climbing)
         {
             return;

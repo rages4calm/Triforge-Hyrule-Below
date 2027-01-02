@@ -12,11 +12,19 @@ internal static class Crew
     public const int Most = 4;
 
     /// Everybody, those who lie there or watch too. One player alone: a list of one.
-    public static IReadOnlyList<LinkPlayer> All => Game.Players.Links;
+    public static IReadOnlyList<LinkPlayer> All => s_all is { } all && all[^1].IsPlaying ? all : Game.Players.Links;
 
-    public static int Count => Game.Players.Links.Count;
+    public static int Count => All.Count;
 
-    public static bool IsMany => Game.Players.Links.Count > 1;
+    public static bool IsMany => All.Count > 1;
+
+    // (Triforge makes the list anew for everybody who asks: while a climb runs once a frame is enough)
+    private static IReadOnlyList<LinkPlayer> s_all;
+
+    /// Who is there now: as a frame begins, and as the tower's own turn does. Forget: a climb is over.
+    public static void Look() => s_all = Game.Players.Links;
+
+    public static void Forget() => s_all = null;
 
     /// The place in an array of four of the one Game.Link is now: what a part remembers about each of them by himself.
     public static int Now => IsMany ? Game.Players.Current.Number - 1 : 0;
@@ -25,7 +33,7 @@ internal static class Crew
     public static bool Stands(LinkPlayer one) => !one.IsDown;
 
     /// Those who stand.
-    public static IEnumerable<LinkPlayer> Standing => Game.Players.Links.Where(Stands);
+    public static IEnumerable<LinkPlayer> Standing => All.Where(Stands);
 
     /// The one standing nearest to this world place: who a foe goes for.
     public static LinkPlayer Nearest(int worldX, int worldY)
