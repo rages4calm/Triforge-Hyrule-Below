@@ -149,7 +149,8 @@ internal static class HandArt
         int up = High + (since < 10 ? since < 4 ? -since * 2 : -8 + (since - 4) * 4 / 3 : (Tower.Now.Frame / 20 & 3) is 1 or 2 ? 1 : 0);
         var (tipX, tipY) = Tip(pose);
         int left = wx - tipX, top = wy - up - tipY;
-        bool faint = Crew.Standing.Any(one => Under(one.X, one.Y, 16, 24)) || Game.Actors.Sprites.Any(s => s.Kind is ActorKind.Enemy or ActorKind.Boss && Under(s.X, s.Y - s.Z, 16, 18));
+        bool faint = Crew.Standing.Any(one => Under(one.X, one.Y, 16, 24)) || Game.Actors.Sprites.Any(s => s.Kind is ActorKind.Enemy or ActorKind.Boss && Under(s.X, s.Y - s.Z, 16, 18))
+            || Tower.Now.Part<Hand>().GeraldTakes is { } at && Under(floor.ToWorldX(at.X), floor.ToWorldY(at.Y), at.Width, at.Height);
         if (holds && pose == Pinch || since < 4 && PoseOf(act) == Pinch)
         {
             Over(Icons[(int)act], wx - 8, wy - up - 3, faint);

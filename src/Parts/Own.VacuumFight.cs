@@ -465,6 +465,7 @@ internal sealed partial class VacuumFight : OwnFight
         {
             _nz = 2;
             Game.Sound.PlayEffect(SoundEffect.HammerPound);
+            Crooked.Heavy("the Cleaning Staff");
             Puff(_toX - 14, _toY, 0, 1);
             Puff(_toX + 14, _toY, 0, 1);
             // pieces of the floor jump off to all sides: more of them with every setting
@@ -744,6 +745,7 @@ internal sealed partial class VacuumFight : OwnFight
         {
             Game.Sound.PlayEffect(SoundEffect.Boomerang);
             Game.Sound.PlayEffect(SoundEffect.Bonk);
+            Crooked.Heavy("the Cleaning Staff, at the end of the cord");
             Do(Does.Taut);
             Mutters("Who is holding me?", "Let go. LET GO.", "This is all the cord I get?");
             return;

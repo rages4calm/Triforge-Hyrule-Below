@@ -74,6 +74,18 @@ The order on one staircase: `Leave` → `Drawn` → `Ready` → `Arrive` → `Fr
 
 Saved as JSON in the game file: `Version`, `Rules`, `Name`, `Seed`, `Floor`, `Highest`, `Garden`, `Level`, `Xp`, `Gifts`, `Floors`, `Purse`, `Frames`, `Falls`, `Losses`, `Foes`, `Helped`, `Link`, `Counter` and `Notes`. Keep your own numbers in `Climb.Notes["mypart.what"]` or `floor.Record.Notes["mypart.what"]`: no new property needed.
 
+### Several Links
+
+The tower is played by one to four Links (players of this device, of the network, the computer's). The game has one Link in its memory and turns the others in when it is their turn: `Game.Link` is always the one the question is about. `Crew` is the place for everything about all of them. **One player alone must come out the same as before, to the last dice:** ask `if (Crew.IsMany)` where the two ways differ, and keep the old line for one.
+
+- `Crew.Each(what, with)`: for each who stands, as `Game.Link` (`Crew.Now` is his place in the row, 0 to 3: for what a part remembers of each). `Crew.Is(question, with)`: of anybody? `Crew.AllAre(…)`, `Crew.One(…)`: who? `Crew.As(one, what)`: as this one. `Crew.Nearest`, `First`, `Stands`, `NameOf`, `ColorOf`, `PictureOf`.
+- `Crew.Listen((input, pressed, who) => …)` instead of `Input.Read` to take buttons away. `Tower.Held`/`Pressed` are the turn's Link's (on a ride anybody's); `HeldByAny`, `PressedByAny`.
+- A lambda that takes along what the method was given costs memory in every frame, used or not: put it into a method of its own.
+- Hooks: `Part.About` gives the place `Frame` is about: `Game.Link` is then the one nearest to it; while `IsTalking`, `Frame` is that of the one it talks `With` (`Core/Part.cs`).
+- Pictures: `Machine.Top`, `Machine.KeepIn` (the edges of what they see together), `Machine.InFront` (papers and plates on the display). `Company` (src/Ride) has them on a ride: who comes from where, beside whom, one picture for all.
+- `Companions`: a fall alone (Gerald fishes him out, a heart poorer), the last heart (up again three times between two gardens, then he watches), whose turn it is at the cards, the mark `crew` in the climb's notes that keeps it off the online boards.
+- Fights: `FightCrew.Hurt`, `HurtWhere`, `IsMet`, `WhoCuts` instead of touching `Game.Link`; `Boss.Aimed` gives the one he goes for in turn (`OwnFight.LooksRound`: may he choose another one now?), `FightCrew.Whole` makes blows count less: half as many again for each further player.
+
 ### Files
 
 `Files` owns everything around a game file; no part does anything there itself.
@@ -179,7 +191,14 @@ The day tower (`DayTower.cs`: its seed text must never change), the boss rush (`
 
 `FirstEnding` is the scene after floor 50 and the state of the world outside: `World` (how much Dark World, 0 to 1) and `Evening` are read by `Outside`. Its notes in the climb: `ending.credits`, `ending.spell`, `ending.light`.
 
-**The last fight** (floor 100): the roof is made of 9 x 7 slabs (`TrickPlan.Last`, `LastSquares`), of which all but the corner ones may fall. Fourteen blows, three acts: `Echo` (he does what Link did a moment ago), `Mirror` (he stands where Link would stand in a mirror, and only a hole beats him), `Himself` (he fights with the gifts Link has chosen; open to a blow when he is out of breath). Blows are kept in `floor.Record.Wounds`. Then `Ride/LastLight` (dawn), `Parts/LastMorning` (the quiet roof, three ways down) and `Ride/GreatFall` with `last` (the same fall as in the opening, with the names of `Ride/Names`). The tower is won in `GreatFall.Enter`: note `won`.
+**The last fight** (floor 100): the roof is made of 9 x 7 slabs (`TrickPlan.Last`, `LastSquares`), of which all but the corner ones may fall. Fourteen blows, three acts: `Echo` (he does what Link did a moment ago), `Mirror` (he stands where Link would stand in a mirror, and only a hole beats him), `Himself` (he fights with the gifts Link has chosen; open to a blow when he is out of breath). Blows are kept in `floor.Record.Wounds`. Then `Ride/LastLight` (dawn), `Parts/LastMorning` (the quiet roof, three ways down) and `Ride/GreatFall` with `last` (the same fall as in the opening, with the names of `Ride/Names`). Of several Links he is the shadow of one at a time (`LastFight.FollowOne`): another one's turn comes when he vanishes, at a new circle, or when that one is down. The tower is won in `GreatFall.Enter`: note `won`.
+
+## Haunted floors, floors without light, and outside the picture
+
+- `Floors/Furniture.cs` finds the places: as far as the ordinary pots from everything, and never a way narrower for it (`Storey.Rooms`). What stands there is a loose tile with our picture on it, so floor is under it when it lifts.
+- `Haunted`: one in each block from 21 on. Four of his pieces come back from a sword in time (five from floor 61 on), then he sleeps. Fewer than four places: the floor is an ordinary one.
+- `LightsOut`: one in each block from 41 on. Every second foe is a shade: `Hides(foe)` is asked in `Foes.Hit` before anything else. A new thing that shines on such a floor goes into its list of lights. Its darkness lies over everything in the world but the menus.
+- `GeraldCalls` and `Crooked` are outside of the game's picture and only with a yes (`Options.Tricks`). They are in no snapshot, they use no dice of the climb, and nothing may ask them anything. A heavy blow of a fight says `Crooked.Heavy("who")`, one line; the rest is decided there.
 
 ## How a floor has to look
 
@@ -192,6 +211,16 @@ Look at every plan from above (`HB_SHEET`, `tools/sheet.py`) before it counts as
 ## What stands
 
 All hundred floors can be climbed: rooms, foes, goals, loot, captains on every 5th, bosses on every 10th floor, gardens after them and on 95, the first ending on 50, the last fight on 100 and the way home. Tricks: 11-49 one for each block, from 51 on a mix of the four.
+
+## The tower's hand (`Parts/TowerHand.cs`, `Parts/Hand*.cs`)
+
+`TowerHand` is the hand itself, whoever moves it: `new TowerHand(acts, color)`, each frame `Frame(floor, held, pressed)` or `FrameAt(floor, x, y, pressed)`, then `Draw(floor)`. It pays from its purse (100, fills with time and with each blow on a Link), or asks `Pays(price)` when that is set (rupees; set it every frame, a snapshot does not keep it). `No` says why the chosen act cannot be done here, `Done` how many it has done. `Part<Hand>()` carries out the acts, for every hand there is: each is announced where it comes down.
+
+- A loosened square is a hole for a while. `Storey.Spares(tiles)` proves first that wherever one could walk before, one still can (with the star's squares or the blocks this way and that way, and with the holes that are there already). The goal's lamps, plates and keys stay. No hole on puzzle floors.
+- Blows of the hand are weak (`_mild`: a third, at most half a heart).
+- The chair (`Hand.Chair.cs`): two persons or more, `Climb.Rules` 5 on. Who sits is in `Climb.Notes["hand.who"]` (his number), with `hand.hearts` and the section's count (`hand.from`, `hand.falls`, `hand.mine`). He watches (`LinkPlayer.Watch`), `SpectatorControls` is off, his buttons come from `Tower.HeldBy(k)`. `Hand.Has(k)`: this one is the tower, nobody helps him up.
+- `End` raises nobody and leaves the notes alone: it also runs when a state or a replay is loaded, and there the players are as that state has them.
+- The mouse moves the first player's hand from the moment it is moved, until he uses the directions. The reach (`Around`) never asks what this screen shows: a replay on another one has to come out the same.
 
 ## A tower somebody built (`src/Blue`, `Parts/GuestTower*`, `Parts/BuildPage*`)
 

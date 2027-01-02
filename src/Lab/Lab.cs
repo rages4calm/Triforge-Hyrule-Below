@@ -55,9 +55,29 @@ internal static class Lab
         Parts.All.Add(new BlueTest());
         Parts.All.Add(new BuildTest());
         Parts.All.Add(new BlueWinner());
+        Parts.All.Add(new StolenTest());
+        Parts.All.Add(new TricksTest());
         if (Has("CHECK"))
         {
             Check.Run();
+            return;
+        }
+        if (Has("REPEATS"))
+        {
+            Repeats.Run();
+            return;
+        }
+        StolenPlaces.Only = Has("PLACE") ? Text("PLACE", "") : null;
+        if (Has("STOLEN"))
+        {
+            int ready = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (++ready == 3)
+                {
+                    StolenTest.Run();
+                }
+            });
             return;
         }
         if (Has("PROVE"))

@@ -146,6 +146,9 @@ internal sealed class Foes : Part
     /// One of this floor's own foes. (The game also calls an arrow, a soldier's bomb or a split-off piece a foe that dies.)
     public bool IsOurs(Sprite foe) => foe != null && _living.Exists(l => l.Body == foe);
 
+    /// Which of the floor's planned foes this is; -1: none of them.
+    public int IndexOf(Sprite foe) => foe == null ? -1 : _living.Find(l => l.Body == foe)?.Index ?? -1;
+
     /// What he gets for this one: nothing for arrows, bombs and pieces.
     public int ExperienceFor(Sprite foe)
     {
@@ -383,6 +386,11 @@ internal sealed class Foes : Part
         {
             return;
         }
+        if (Tower.Part<LightsOut>().Hides(foe))
+        {
+            blow.Cancel = true;   // (out of the light it is not there)
+            return;
+        }
         Blows.Land(foe, blow, Tower.Here.Number, Blows.AttackOf(Tower.Climb.Level, Game.Memory.link_sword_type), _dice.Next(100));
         if (!blow.Cancel && _living.Find(l => l.Body == foe) is { Odd: OddOnes.Purse, Shaken: < 8 } purse)
         {
@@ -504,7 +512,7 @@ internal sealed class Foes : Part
         var below = Tower[floor.Number - 1];
         int x = foe.X - floor.ToWorldX(0), y = foe.Y - floor.ToWorldY(0);
         // (not onto a rest place, not where a captain or a boss waits, and not a crowd)
-        if (below.Kind == FloorKind.Rooms && below.Record.Waiting.Count < 4)
+        if (below.Kind == FloorKind.Rooms && below.Record.Waiting.Count < 4 && floor.Storey.Again == null)   // (where the bell brings everybody back, he comes back too)
         {
             var (sx, sy) = below.NearestStand(x + floor.OffX - below.OffX, y + floor.OffY - below.OffY);
             below.Record.Waiting.Add(new WaitingFoe { Kind = (int)foe.GameType, X = sx, Y = sy });

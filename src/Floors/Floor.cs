@@ -353,6 +353,10 @@ internal sealed class Floor
         {
             return (TileBehavior)carries;   // (a belt, ice)
         }
+        if (Storey.Stolen?.KindAt(tile) is { } outdoors)
+        {
+            return outdoors;   // (bushes, water, grass of a piece of Hyrule)
+        }
         if (Storey.Solid.Contains(tile) && HasGarden)
         {
             return TileBehavior.Solid;

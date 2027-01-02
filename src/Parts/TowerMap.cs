@@ -59,6 +59,9 @@ internal sealed class TowerMapPage : ModScreen
 
     private static readonly uint[] s_stone = [0xFF317E9C, 0xFF5F985B, 0xFF5B5D96, 0xFF507B8E, 0xFF367396, 0xFF868886, 0xFF8C7A73, 0xFFB06939, 0xFF32609A, 0xFF616995];
 
+    /// The stone of a block of ten floors (0 to 9), 0xAABBGGRR.
+    public static uint StoneOf(int block) => s_stone[Math.Clamp(block, 0, s_stone.Length - 1)];
+
     private readonly Tower _tower;
     private readonly Dictionary<int, uint[]> _plans = new();
     private readonly int _here;

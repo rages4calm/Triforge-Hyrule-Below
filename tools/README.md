@@ -104,7 +104,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_NUMBERS=0` | the option Numbers off (or 1: on) |
 | `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |
 | `HB_TELL=1` (or 2) | every arrival (every step of the game) in the log |
-| `HB_CREW=3`, `HB_CREWDO=wander,follow` | two to four Links; what the others do, one word for each (wander, follow, fight, still). `HB_CREWSPLIT=1`: each has a view of his own (else one picture for all), `HB_CREWVIEW=n`: the pictures show player n's |
+| `HB_CREW=3`, `HB_CREWDO=wander,follow` | two to four Links; what the others do, one word for each (wander, follow, fight, still). `HB_CREWSPLIT=1`: each has a view of his own (else one picture for all), `HB_CREWVIEW=n`: the pictures show player n's, `HB_CREWCPU=frame`: one more comes then, whom the computer plays |
 | `HB_CREWFROM=frame`, `HB_CREWUNTIL=frame` | they join then, they leave then (frames of the program) |
 | `HB_CREWAT=frame:player:x:y,...`, `HB_CREWHOLD=player:from:to:buttons,...` | puts one of them there; holds his buttons |
 | `HB_CREWDOWN=frame:player,...`, `HB_CREWHEARTS=n`, `HB_CREWTELL=n` | his last heart is gone; keeps so many hearts; every n frames in the log where they all are and how they do |
@@ -156,6 +156,10 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_POTS_BROKEN=n`, `HB_NOTESREAD=n` | so many pots are broken, so many complaints read (29: only floor 99 is left) |
 | `HB_GERALDART=1` | all pictures of Gerald and his things. `HB_PROVE` also counts his places and the complaints', and whether he is in the way |
 | `HB_RIVAL=Stairs`, `HB_RIVALSET=wins:2,kind:1`, `HB_RIVALGO=frame:x:y`, `HB_RIVALA=from:every:times` | Hortensia: this meeting on the first floor (Hello, Flag, Stairs, Falls, Owes, Stuck, Podium, Last; 0: nobody races), notes of theirs, Link beside them, A again and again. `HB_RIVALROBOT=1` with `HB_ROBOT=1`: he talks to them in every garden and is helped up where the walker is stuck; more in `RivalTest.cs` |
+| `HB_REPEATS=n` | the floors he plays several times (23, 43, 63, 83) in n towers, as pure logic: can each be done, longest walk, tries, time; with `HB_MAP=23:83` as letters; `HB_PLAIN=1`: only the plain hall for when nothing else fits |
+| `HB_LAZY=frame`, `HB_ANEW=1` | with `HB_DUEL=1 HB_PLAY=1` on such a floor (the robot rings and plays the takes): it stands still in the last take until this frame; it rings once more in the middle |
+| `HB_STOLEN=n`, `HB_PLACE=name` | proves the floors with a stolen piece of Hyrule (12, 32, 52, 72, 92) over n towers; this place on all of them |
+| `HB_PLACES=1`, `HB_ATLAS=1`, `HB_FOLK=1` | every stolen place as a whole storey and its hole in the land (`.raw`, 512 and 256x192), the land with its blocks (for the cuts and sums in `StolenPlaces.All.cs`), the people who can live there. Of the game: look at them, never keep them in the repository |
 | `HB_REPLAY=from:frames` | records these frames as the bug report does, plays them and compares every frame |
 | `HB_TALLY=1`, `HB_MOST=frames`, `HB_THROUGH=1` | one fight with a boss, counted: won or lost, how long, what took his hearts |
 | `HB_FAST=1..4` | blows that are too strong, too many or from another mod, at the part changes |
@@ -163,6 +167,15 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_BLIND=seed`, `HB_SIGNS=1` | a player who has read nothing; with signs he follows the picture show |
 | `HB_LOST=floor:times`, `HB_CARD=1` | he has lost there so often already; how high each page of the boss tips is |
 | `HB_DUMP=folder` | the whole memory of 660 frames after every 1800th, to compare a recording with its replay in the real program |
+| `HB_HAUNT=floor`, `HB_DARK=floor` | that floor is haunted, that one without light (-1: none is; `HB_PROVE` does not look at it, `HB_RULES=4` has none); any floor with rooms will do |
+| `HB_TRICKSAY=n`, `HB_NOFOES=1` | every n frames how the furniture and the lights are, and every blow on a floor without light; no foes |
+| `HB_BAT=1` (2), `HB_KINDLE=frame` | he strikes the flying furniture back (only holds the shield to it; neither goes with `HB_REPLAY`); he stands under the first candlestick and strikes |
+| `HB_SOLVE=frame` | the floor's goal is done |
+| `HB_TRICKART=1` | the pictures of these floors and of Gerald's window, as `trick_*.png` |
+| `HB_SPECIAL=Haunted` (LightsOut) | with `HB_PROVE=n`: only such floors, and whether their furniture is in anybody's way |
+| `HB_TRICKS=0` (1 yes, 2 no) | "Tricks outside the game" as if windows could be opened here; what would be seen is in the log. 0: Gerald asks in the next garden whose gifts are chosen |
+| `HB_RING=1`, `HB_CLICK=n` | with `HB_TRICKS=1`: he rings on every floor; a click into his window every n frames |
+| `HB_HEAVY=frame,...`, `HB_TILT=k` | with `HB_TRICKS=1`: heavy blows that hang the picture crooked and straight; begins with the k-th angle (5: the steepest) |
 
 ### Built towers (`Lab/BlueTest.cs`, `Lab/BlueWinner.cs`, `Lab/BuildTest.cs`)
 
@@ -177,3 +190,14 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_BUILD=every` (`small`, `cruel`, `empty`, `here`: the tower he stands in, rebuilt as the page closes; or a file), `HB_BUILDFLOOR=n`, `HB_BUILDRUPEES=n` | the building page opens; with rupees it also locks the bosses and one look. Pictures with `HB_PAGES`, buttons with `HB_KEYS` |
 | `HB_MOUSE=frame:x:y:buttons;...`, `HB_TYPE=frame:text` | the mouse on a page (1 left, 2 right, 4 and 8 the wheel), until the next entry; letters of a keyboard |
 | `HB_CLIP=file` | the clipboard of this run: it never touches the PC's own. What was copied last is in `shots/clipboard.txt` |
+
+### The tower's hand (`Lab/HandTest.cs`)
+
+| Switch | What it does |
+|---|---|
+| `HB_HANDACT=frame:act:x:y,...` | a hand with a full purse does this (0 loosen, 1 pot, 2 machine, 3 hen, 4 foe, 5 lamps, 6 door, 7 Gerald, 8 rope, 9 fairy, 10 sign, 11 light); 40 frames between two. The log says why not |
+| `HB_HANDBOT=1` | a hand that does something all the time, with the purse it really has; `2`: with a full one, as fast as it may |
+| `HB_HANDLOOK=1`, `HB_HANDMAP=frame` | which acts each floor has; where one can stand on it |
+| `HB_CHAIR=frame:player,...` | puts that one before the landlord's chair (courtyard, garden); he sits down with A |
+| `HB_TOWERIS=player` | that one is the tower from the first floor on, without a chair |
+| `HB_TOWERBOT=1`, `HB_TOWERFROM=frame` | buttons for whoever is the tower (players 2 to 4): moves, turns, acts |

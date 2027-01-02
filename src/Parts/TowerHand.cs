@@ -62,7 +62,7 @@ internal enum HandNo
 /// gives it his buttons or a place, once a frame, and draws it; what an act does on the floor the part Hand does (Hand.Works).
 ///
 ///     _hand ??= new TowerHand(TowerHand.Help, color) { Pays = rupees => House.Take(rupees) };
-///     _hand.Frame(floor, held, pressed);          // the cross moves it; or _hand.FrameAt(floor, x, y, held, pressed) with a place
+///     _hand.Frame(floor, held, pressed);          // the cross moves it; or _hand.FrameAt(floor, x, y, pressed) with a place
 ///     _hand.Draw(floor);                          // the glove, its shadow, the mark
 ///     _hand.Name, _hand.Price, _hand.No, _hand.Icon  // for a display
 ///
@@ -111,7 +111,7 @@ internal sealed class TowerHand
     public uint Color { get; set; }
 
     /// Who pays: is given the price in rupees and says whether it was paid. Null: its own purse of trouble.
-    /// (A snapshot does not keep it: set it every frame, or in Resume.)
+    /// (A snapshot does not keep it, and it is put back after Resume: set it every frame, before Frame.)
     public Func<int, bool> Pays { get; set; }
 
     /// The buttons: to do it, to the act before, to the next one.

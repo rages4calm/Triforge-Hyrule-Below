@@ -301,6 +301,7 @@ internal sealed class Goals : Part
     {
         Goal.Foes => "Somebody is still here. They don't leave by themselves.",
         Goal.Key => "There is a key on this floor. Keys like company.",
+        Goal.Trick when floor.Storey.Again != null => "All plates at once. Ring the bell: whatever you do then, you will do again. Beside yourself.",
         Goal.Trick => "The sign beside the stairs counts what is still missing.",
         _ => "Look at the sign beside the stairs. It knows what they want.",
     };
@@ -319,6 +320,8 @@ internal sealed class Goals : Part
             Goal.Switch when setup?.Echo == true => "Stand on one plate for a moment, then walk to the other. Five seconds later your echo stands on the first.",
             Goal.Switch when setup?.Below == true => "Push the block into the hole right above the plate.",
             Goal.Switch => "Push the block onto one plate. Then stand on the other one yourself.",
+            _ when floor.Storey.Again is { Grilles.Count: > 0 } => "First walk: stand on the green plate and stay. Second walk: another plate. Last walk: the one behind the bars.",
+            _ when floor.Storey.Again != null => "One plate for each walk. Stand still on it and the clock hurries. Then take another one.",
             _ => "Do what the floor does best, and watch the sign beside the stairs. Every step counts there.",
         };
     }
@@ -894,7 +897,7 @@ internal sealed class Goals : Part
             var of = (floor.Number, count, done);
             if (_sign == null || _signOf != of)
             {
-                _sign = GoalsArt.Sign(goal, floor.Storey.Trick, setup?.Block != null, setup?.Echo == true, count, done, false);
+                _sign = GoalsArt.Sign(goal, floor.Storey.Trick, setup?.Block != null, setup?.Echo == true || floor.Storey.Again != null, count, done, false);
                 _signOf = of;
             }
             Put(_sign, SignX(s), s.Up.Y * 8 + 7);

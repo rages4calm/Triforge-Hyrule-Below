@@ -58,6 +58,26 @@ internal sealed class LandView
         return all.ToArray();
     }
 
+    /// The land looks different there from now on (px: w x h pixels in its full size, all multiples of 64): in every picture but the
+    /// full-sized one, which the gardens are cut from and only the lowest floors see.
+    public void Change(bool dark, int left, int top, int w, int h, uint[] px)
+    {
+        var mips = dark ? _dark : _light; var s = px; int sw = w, side = Side;
+        for (int k = 1; k < mips.Length; k++)
+        {
+            int x0 = left >> k, y0 = top >> k, dw = Math.Max(1, w >> k), dh = Math.Max(1, h >> k); var d = new uint[dw * dh]; side /= 2; bool whole = (w >> k - 1) % 2 == 0 && (h >> k - 1) % 2 == 0;
+            for (int y = 0; y < dh; y++)
+                for (int x = 0; x < dw; x++)
+                {
+                    uint p, q, r, u; if (whole) { int i = 2 * y * sw + 2 * x; (p, q, r, u) = (s[i], s[i + 1], s[i + sw], s[i + sw + 1]); }
+                    else { var a = mips[k - 1]; int i = (2 * (y0 + y)) * side * 2 + 2 * (x0 + x); (p, q, r, u) = (a[i], a[i + 1], a[i + side * 2], a[i + side * 2 + 1]); }
+                    uint rb = ((p & 0xff00ff) + (q & 0xff00ff) + (r & 0xff00ff) + (u & 0xff00ff) + 0x020002) >> 2 & 0xff00ff, g = ((p & 0xff00) + (q & 0xff00) + (r & 0xff00) + (u & 0xff00) + 0x0200) >> 2 & 0xff00;
+                    d[y * dw + x] = mips[k][(y0 + y) * side + x0 + x] = 0xff000000 | rb | g;
+                }
+            s = d; sw = dw;
+        }
+    }
+
     static byte[] Clouds()
     {
         var f = new float[Cloud * Cloud]; int seed = 3;

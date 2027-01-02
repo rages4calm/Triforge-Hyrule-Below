@@ -461,6 +461,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
             if (lane.Age == LaneWarns + LaneShuts)
             {
                 Game.Sound.PlayEffect(SoundEffect.Crash);
+                Crooked.Heavy("the Lift's doors");
                 for (int k = 0; k < 8; k++)
                 {
                     Motes.Add(lane.Meet, lane.Y, 6 + k * 6, MathF.Cos(k * 2.4f) * 1.4f, .5f, .5f, 24, 5, Spark, Brass);
@@ -539,6 +540,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         Do(Does.Bursts, 48);
         LiftSign.Ring();
         Game.Sound.PlayEffect(SoundEffect.Crash);
+        Crooked.Heavy("the Lift, from below");
         for (int k = 0; k < 14; k++)
         {
             float turn = k * MathF.Tau / 14;
@@ -653,6 +655,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         }
         Z = 0;
         Game.Sound.PlayEffect(SoundEffect.Crash);
+        Crooked.Heavy("the Lift");
         for (int k = 0; k < 14; k++)
         {
             float turn = k * MathF.Tau / 14;

@@ -40,6 +40,7 @@ internal static class Prove
             TrickPlan.Old = rules < 2;
             typeof(Storey).GetProperty("FirmChests").SetValue(null, rules >= 3);
             typeof(Storey).GetProperty("SureChests")?.SetValue(null, rules >= 4);
+            Specials.On = rules >= 5;
             LootPlaces.Forget();
             Array.Clear(floors);
             Set("Climb", climb);
@@ -50,12 +51,17 @@ internal static class Prove
                 {
                     continue;
                 }
+                if (Enum.TryParse(Lab.Text("SPECIAL"), out Special kind) && Specials.Of(seed, f) != kind)
+                {
+                    continue;
+                }
                 var floor = tower[f];
                 if (floor.Kind is FloorKind.Rooms or FloorKind.Treasure)
                 {
                     One(floor, seed);
                     GeraldTest.Look(floor, seed, Count, Bad);
                     RivalTest.Look(floor, seed, Count, Bad);
+                    TricksTest.Look(floor, seed, Count, Bad);
                 }
             }
             tower.Plans.Stop();

@@ -124,7 +124,7 @@ internal sealed class Hud : Part
         }
         var climb = Tower.Climb;
         var row = GiftRow(GiftShelf.Of(climb));
-        var clock = Tower.Part<BossRush>().Plate();
+        var clock = Tower.Part<BossRush>().Plate() ?? Tower.Part<Repeat>().Plate();
         int over = clock?.Height ?? 0;
         Place(over + (row?.Height ?? 0));
         Draw(FloorPlate(), 0);

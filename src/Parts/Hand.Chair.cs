@@ -20,7 +20,9 @@ internal sealed partial class Hand
     private int _sits, _leaves, _lost, _told, _quiet, _lastFall;
     private TowerHand _tower;
     private ActorPicture _sitter;
-    private (int X, int Y) _mouse;
+    private (float X, float Y, bool Known) _mouse;
+    private bool _leads;                    // the mouse moves the hand
+    private (int Left, int Top, int Right, int Bottom) _room = (48, 48, 464, 464);
     private ModHudPart _part;
 
     /// He sits in the chair, or is the tower: nobody helps him up.
@@ -48,12 +50,12 @@ internal sealed partial class Hand
     }
 
     // the climb is over
+    // The climb ends here (the title, another file, a state that is loaded). Nobody is raised and nothing is taken out of the
+    // notes: the players are as the state that comes now has them, and a saved climb keeps its tower.
     private void Unseat()
     {
-        if (_seat >= 0)
-        {
-            Up(Tower.Here);
-        }
+        (_seat, _out, _rules, _sitter) = (-1, false, false, null);
+        Game.Players.SpectatorControls = true;
         Away(Tower.Here);
         _part.Shown = false;
     }
@@ -278,7 +280,7 @@ internal sealed partial class Hand
         }
         _quiet = Math.Max(0, _quiet - 1);
         _tower.Within = Around(floor);
-        if (!ByMouse(floor, pressed))
+        if (!ByMouse(floor, held, pressed))
         {
             _tower.Frame(floor, held, pressed);
         }
@@ -287,32 +289,41 @@ internal sealed partial class Hand
         one.Do(link => (link.X, link.Y) = (x, y));
     }
 
-    // the mouse is the first player's: where it was moved, the hand is there
-    private bool ByMouse(Floor floor, Buttons pressed)
+    // The mouse is the first player's: once it is moved or clicked the hand is where it points, until he takes the buttons for
+    // the ways again. (A mouse that only lies there says nothing. It is kept in a replay as the buttons are.)
+    private bool ByMouse(Floor floor, Buttons held, Buttons pressed)
     {
         if (_seat != 0 || Crew.All.Any(p => p.Device == PlayerDevice.Elsewhere) || Game.Players.HaveViews)
         {
             return false;
         }
         var mouse = Game.Mouse;
-        var at = (mouse.X - floor.ToWorldX(0), mouse.Y - floor.ToWorldY(0));
-        if (!mouse.IsOver)
+        var at = (mouse.PictureX, mouse.PictureY);
+        bool first = !_mouse.Known;
+        if (!first && mouse.IsOver && (MathF.Abs(at.PictureX - _mouse.X) + MathF.Abs(at.PictureY - _mouse.Y) > 1 || mouse.Left.IsPressed))
+        {
+            _leads = true;
+        }
+        if (mouse.IsOver || first)
+        {
+            _mouse = (at.PictureX, at.PictureY, mouse.IsOver);
+        }
+        if ((held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) != 0 || !mouse.IsOver)
+        {
+            _leads = false;
+        }
+        if (!_leads)
         {
             return false;
         }
         pressed |= (mouse.Left.IsPressed ? Buttons.A : 0) | (mouse.Right.IsPressed || mouse.Wheel < 0 ? Buttons.R : 0) | (mouse.Wheel > 0 ? Buttons.L : 0);
-        if (at == _mouse && !mouse.Left.IsPressed)
-        {
-            return false;
-        }
-        _mouse = at;
-        _tower.FrameAt(floor, at.Item1, at.Item2, pressed);
+        _tower.FrameAt(floor, mouse.X - floor.ToWorldX(0), mouse.Y - floor.ToWorldY(0), pressed);
         return true;
     }
 
     /// The hand reaches as far as the climbers see in the old picture: around all of them who stand. (Never what is seen on this
     /// screen: a replay on another one has to come out the same.)
-    private static (int X, int Y, int W, int H) Around(Floor floor)
+    private (int X, int Y, int W, int H) Around(Floor floor)
     {
         int left = 512, right = 0, top = 512, bottom = 0;
         for (int k = 0; k < Crew.Count; k++)
@@ -324,7 +335,31 @@ internal sealed partial class Hand
                 (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
             }
         }
-        return left > right ? (32, 32, 448, 448) : (left - 120, top - 92, right - left + 240, bottom - top + 196);
+        if (left > right)
+        {
+            return (_room.Left, _room.Top, _room.Right - _room.Left, _room.Bottom - _room.Top);
+        }
+        (left, right, top, bottom) = (Math.Max(left - 120, _room.Left), Math.Min(right + 120, _room.Right), Math.Max(top - 92, _room.Top), Math.Min(bottom + 88, _room.Bottom));
+        return (left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
+    }
+
+    // from the outermost piece of floor to the outermost: outside the walls there is nothing to annoy
+    private static (int Left, int Top, int Right, int Bottom) Room(Floor floor)
+    {
+        if (floor.Storey is not { } storey)
+        {
+            return (48, 48, 464, 464);
+        }
+        int left = Storey.N, right = 0, top = Storey.N, bottom = 0;
+        for (int i = 0; i < Storey.N * Storey.N; i++)
+        {
+            int x = i % Storey.N, y = i / Storey.N;
+            if (storey.At(x, y) == Storey.Floor)
+            {
+                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
+            }
+        }
+        return left > right ? (48, 48, 464, 464) : (left * 8 + 4, top * 8 + 4, right * 8 + 4, bottom * 8 + 4);
     }
 
     private void Enters(Floor floor, Way way)
@@ -348,6 +383,7 @@ internal sealed partial class Hand
         _rules = true;
         _tower.Arrive();
         var (x, y) = floor.LinkAt;
+        (_room, _leads) = (Room(floor), false);
         _tower.Within = Around(floor);
         _tower.Put(x + 8, y + 64);
         _told = 0;
@@ -447,6 +483,6 @@ internal sealed partial class Hand
         {
             _tower.Draw(floor);
         }
-        HandPlate.Draw(_part, Crew.All[_seat], _tower, rests, _told, _leaves / (float)LeavesAfter);
+        HandPlate.Draw(_part, Crew.All[_seat], _tower, rests, _told, _leaves / (float)LeavesAfter, Tower.Part<Voice>().IsSpeaking, floor.ToWorldX((int)_tower.X), floor.ToWorldY((int)_tower.Y));
     }
 }

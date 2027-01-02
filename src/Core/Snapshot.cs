@@ -27,6 +27,7 @@ internal static class Snapshot
     [
         typeof(Tower), typeof(Climb), typeof(FloorRecord), typeof(Builder), typeof(Plans), typeof(Scene), typeof(TowerView), typeof(TowerView.Level),
         typeof(Trip), typeof(Files), typeof(HeroPage), typeof(RoomDefinition), typeof(uint[]), typeof(StoreyDraw.Drawn), typeof(Pic), typeof(Show), typeof(BlowSigns),
+        typeof(Crooked), typeof(GeraldCalls),   // (what is outside of the game's picture is in no replay)
     ];
 
     private static readonly string[] s_ofTower = ["_left", "_save", "_hurtAt", "_arriving", "_beaten", "_held", "_pressed"];
