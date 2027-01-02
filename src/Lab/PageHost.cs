@@ -57,6 +57,10 @@ internal static class PageHost
             typeof(ScreenInput).GetField("RepeatTick", Own).SetValue(s_input, s_held > 20 && s_held % 5 == 0);
             s_before = Keys;
             var watch = System.Diagnostics.Stopwatch.StartNew();
+            if (TowerPost.IsBusy)
+            {
+                Thread.Sleep(15);   // (the lab is faster than any letter)
+            }
             page.Update(s_input);
             if (page is BuildScreen && s_input.Frame > 1)
             {

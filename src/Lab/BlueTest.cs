@@ -13,9 +13,25 @@ internal sealed class BlueTest : Part
         {
             "" => null,
             "plain" => Plain(),
+            "house" => House(),
             _ when System.IO.File.Exists(name) => Blueprint.FromCode(System.IO.File.ReadAllText(name), out _),
             _ => Blueprints.Of(name),
         };
+    }
+
+    // one hall with everything a visitor can use, in a row
+    private static Blueprint House()
+    {
+        var tower = new Blueprint { Name = "House", Author = "" };
+        var floor = new BlueFloor { Shape = BlueShape.Hall, Look = 2 };
+        int x = 3;
+        foreach (var what in new[] { Thing.Vending, Thing.Bed, Thing.Gerald, Thing.Bench, Thing.Jukebox })
+        {
+            floor.Things.Add(new BlueThing { What = what, X = (byte)x, Y = 9 });
+            x += 4;
+        }
+        tower.Floors.Add(floor);
+        return tower;
     }
 
     // the outlines alone, one after the other
@@ -45,9 +61,34 @@ internal sealed class BlueTest : Part
                 Tower.Climb.BlueId = id;
                 if (id != null)
                 {
-                    TowerPost.Fetch(id, (found, no) => Tower.Say($"POST: back {found?.Name} by {found?.Author}, {found?.Floors} floors, {no ?? "fine"}, tower {(Blueprint.FromCode(found?.Code, out string bad) is { } again && again.ToCode() == tower.ToCode() ? "the same" : "NOT THE SAME " + bad)}"));
+                    TowerPost.Fetch(id, (found, no) =>
+                    {
+                        Tower.Say($"POST: back {found?.Name} by {found?.Author}, {found?.Floors} floors, {no ?? "fine"}, tower {(Blueprint.FromCode(found?.Code, out string bad) is { } again && again.ToCode() == tower.ToCode() ? "the same" : "NOT THE SAME " + bad)}");
+                        TowerPost.Tell(id, 3, 2, 4, true, (word, not) => Tower.Say($"POST: told, {word}, {not ?? "fine"}"));
+                    });
                 }
             });
+        }
+        if (Lab.Number("BUILTTELL", 0) is > 0 and var stars && Tower.Frame > 20)
+        {
+            // HB_BUILTTELL=stars: a review of the tower with the letters of HB_BUILTID (another key than the builder's: another run)
+            TowerPost.Take();
+            if (Tower.Frame == 21)
+            {
+                TowerPost.Tell(Tower.Climb.BlueId, Tower.Blue.Floors.Count, 2, stars, true, (word, not) => Tower.Say($"POST: told, {word}, {not ?? "fine"}"));
+            }
+        }
+        foreach (var map in Lab.List("BUILTMAP").Where(m => m[0] == Tower.Frame && Tower.Here != null))
+        {
+            // HB_BUILTMAP=frame:floor: the page of the map button, at this floor
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            int wide = Lab.Number("WIDE", 426);
+            var canvas = (Canvas)Activator.CreateInstance(typeof(Canvas), own, null, [wide, 240], null);
+            var page = new TowerMapPage(Tower);
+            typeof(TowerMapPage).GetField("_at", own).SetValue(page, map[1]);
+            page.Draw(canvas);
+            var px = (Microsoft.Xna.Framework.Color[])typeof(Canvas).GetField("Pixels", own).GetValue(canvas);
+            File.WriteAllBytes(Path.Combine(Game.Launch.Get("OUT"), $"page_{map[0]}.raw"), px.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray());
         }
         if (Tower.Frame == 5 && Lab.Has("BUILTBAD"))
         {

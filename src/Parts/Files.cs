@@ -107,6 +107,12 @@ internal sealed class Files : Part
                         (candidate.Name, candidate.Seed) = (Rng.NameOf(name, page.Number), Rng.SeedOf(name, page.Number));
                         Context.Settings.Set(TowersKey(name), Math.Max(page.Number, next - 1));
                     }
+                    if (page.Mode == Mode.Guest && page.Friend is { } friend)
+                    {
+                        // (the same dice for everybody who climbs it)
+                        (candidate.Blue, candidate.BlueId) = (friend.ToCode(), page.FriendId);
+                        candidate.Seed = Rng.SeedOf(candidate.Blue);
+                    }
                     Modes.Set(candidate, page.Mode, page.Day);
                     Create(file, candidate);
                 }
@@ -123,7 +129,7 @@ internal sealed class Files : Part
         {
             foreach (var climb in new[] { First(other), Second(other) })
             {
-                if (other == file || climb == null || climb.Notes == null || Modes.Of(climb) is Mode.Day or Mode.Rush)
+                if (other == file || climb == null || climb.Notes == null || climb.Blue != null || Modes.Of(climb) is Mode.Day or Mode.Rush)
                 {
                     continue;
                 }

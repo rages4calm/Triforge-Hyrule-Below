@@ -317,7 +317,7 @@ internal sealed partial class BuildScreen
             if (k < text.Length)
             {
                 var picture = Numbers.Words(text[k].ToString(), Numbers.Gold);
-                canvas.DrawImage(picture, 0, left + 3, y + 4, 2);
+                canvas.DrawImage(picture, 0, left + 1, y + 5, 2);
             }
         }
     }

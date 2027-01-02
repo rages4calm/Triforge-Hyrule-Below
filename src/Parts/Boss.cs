@@ -170,7 +170,8 @@ internal sealed class Boss : Part
         }
         if (floor == _floor && _fight.Greeting(floor) is { } line)
         {
-            Tower.Announce(line);
+            // (in a built tower he works on another floor than at home)
+            Tower.Announce(floor.Blue == null ? line : line.Replace(" Half way.", "").Replace($"Floor {_fight.Floors[0]}.", $"Floor {floor.Number}."));
         }
         if (floor == _floor && floor.Platform is { } platform)
         {

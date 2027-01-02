@@ -104,7 +104,7 @@ internal sealed class TextPage(string title, string text, params string[] answer
 }
 
 /// A new file: the tower, or the normal adventure? Up is the tower, down is the ground, and the picture goes there.
-internal sealed class NewFilePage(string name, int next, string reason, bool tell) : FilePage
+internal sealed partial class NewFilePage(string name, int next, string reason, bool tell) : FilePage
 {
     private const uint White = 0xFFF8F8F8, Gold = 0xFF58D0F8, Grey = 0xFFB8B0A8;
 
@@ -120,8 +120,8 @@ internal sealed class NewFilePage(string name, int next, string reason, bool tel
     /// Which of the towers of his name: the first he has not climbed yet, until he chooses another.
     public int Number { get; private set; } = next;
 
-    /// The tower of the day and the boss rush are the same whatever he is called.
-    public bool HasNumber => Mode is not (Mode.Day or Mode.Rush);
+    /// The tower of the day, the boss rush and what somebody built are the same whatever he is called.
+    public bool HasNumber => Mode is not (Mode.Day or Mode.Rush or Mode.Landlord or Mode.Guest);
 
     /// How he wants to climb.
     public Mode Mode => _modes[_mode];
@@ -162,6 +162,11 @@ internal sealed class NewFilePage(string name, int next, string reason, bool tel
                 Close();   // (it does not start by itself: then he does it at the file select)
             }
             return;   // (the button that ended the name)
+        }
+        if (_asks)
+        {
+            Asking(input);
+            return;
         }
         if (input.IsPressed(Buttons.B))
         {
@@ -212,6 +217,12 @@ internal sealed class NewFilePage(string name, int next, string reason, bool tel
                 if (_telling)
                 {
                     Told?.Invoke();
+                    _telling = false;
+                }
+                if (_tower && Mode == Mode.Guest && Friend == null)
+                {
+                    Ask();
+                    return;
                 }
                 Game.Sound.PlayEffect(SoundEffect.SwordShine);
                 if (_tower)
@@ -231,6 +242,7 @@ internal sealed class NewFilePage(string name, int next, string reason, bool tel
         var upper = (X: middle - 124, Y: 26, W: 248, H: _modes.Length > 1 ? 84 : 62);
         var lower = (X: middle - 124, Y: high - 76, W: 248, H: 62);
         var words = (X: middle - 134, Y: 16, W: 268, H: high - 32);
+        var ask = AskBox(middle, high, Friend != null);
         var pixels = _view?.Render();
         int left = -(canvas.Width - 256) / 2 - Scene.Left, top = -(high - 224) / 2 - Scene.Top;
         float light = Math.Clamp((_frame - 4) / 24f, 0, 1);
@@ -246,6 +258,10 @@ internal sealed class NewFilePage(string name, int next, string reason, bool tel
             if (_telling)
             {
                 part *= Inside(words) ? .28f : .6f;
+            }
+            else if (_asks)
+            {
+                part *= Inside(ask) ? .26f : Friend == null ? .5f : y > high - 46 ? .5f : 1;
             }
             else if (Inside(upper))
             {
@@ -268,6 +284,11 @@ internal sealed class NewFilePage(string name, int next, string reason, bool tel
             WriteLines(canvas, "There is an adventure in this profile already. Mods and save states are shared by all files of a profile. The tower is best played in one of its own: in the launcher, press Install at Hyrule Below and choose A new profile.", middle, 50, 244, White);
             Write(canvas, "A: climb here anyway", middle, high - 58, Gold);
             Write(canvas, "B: back", middle, high - 38, White);
+            return;
+        }
+        if (_asks)
+        {
+            DrawAsk(canvas, middle, high);
             return;
         }
         if (_view is { Up: < .02f })

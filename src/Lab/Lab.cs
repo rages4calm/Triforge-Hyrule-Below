@@ -18,6 +18,7 @@ internal static class Lab
     {
         Dice.First = (uint)Number("DICE", 0);   // (before the first part is made)
         SpeedTest.Early();
+        BuildTest.OwnClipboard();
         Parts.All.Add(new Switches());
         Parts.All.Add(new GoalSwitches());
         Parts.All.Add(new Walker());

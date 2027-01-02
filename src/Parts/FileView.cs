@@ -4,21 +4,32 @@ namespace HyruleBelow;
 /// Whoever chooses the normal adventure goes down to the ground with it.
 internal sealed class FileView
 {
-    private const int High = 42;
+    private const int Highest = 42;
+
+    private readonly int High;   // what is seen of it: so many floors
 
     private readonly Scene _scene = new();
-    private readonly Task<TowerView.Level>[] _levels = new Task<TowerView.Level>[High + 1];
-    private float _height = High, _speed;
+    private readonly Task<TowerView.Level>[] _levels = new Task<TowerView.Level>[Highest + 1];
+    private float _height, _speed;
     private int _frame;
+    private bool _told;
+    private readonly int _down;   // the tower lies lower in the picture: words stand above it
 
     /// Only on the game's own thread. The storeys' pictures are made on others: until they are there one sees only the land.
-    public FileView(ulong seed)
+    public FileView(ulong seed) : this(Highest, f => Storeys.Make(seed, f, Storeys.TenLooks.Split(',')))
     {
-        string[] looks = Storeys.TenLooks.Split(',');
+    }
+
+    /// What somebody built, with its roof.
+    public FileView(Blueprint tower) : this(tower.Roof, tower.Make) => _down = 44;
+
+    private FileView(int high, Func<int, Storey> make)
+    {
+        _height = High = high;
         var world = _scene.Land.LightMips[0];
         for (int f = High; f > 0; f--)
         {
-            var storey = Storeys.Make(seed, f, looks);
+            var storey = make(f);
             var drawn = StoreyDraw.Read(storey, StoreyDraw.Define(storey));
             _levels[f] = Task.Run(() =>
             {
@@ -53,6 +64,12 @@ internal sealed class FileView
         _scene.Land.TowerY = Scene.LowTowerY;
         view.CamX = 248 + 10 * MathF.Sin(_frame * .008f);
         view.CamY = 579 - 66 * Scene.Smooth(Up * 1.6f);   // (up there more of its wall in the picture)
+        view.CamY -= _down;
+        if (Array.Find(_levels, t => t is { IsFaulted: true }) is { } bad && !_told)
+        {
+            _told = true;
+            Tower.Say("a floor of the file select's tower: " + bad.Exception?.GetBaseException());
+        }
         int up = IsReady ? (int)MathF.Ceiling(_height - .001f) : 0;
         _scene.Between(_height, up);
         _scene.Floors(_height, up, true, f => _levels[f].Result);

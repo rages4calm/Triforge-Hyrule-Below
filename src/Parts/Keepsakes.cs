@@ -102,6 +102,10 @@ internal sealed class Keepsakes : Part
         {
             return;   // (he did not climb up here)
         }
+        if (Tower.Blue != null)
+        {
+            return;   // (floor 20 of somebody's house is not floor 20)
+        }
         Modes.Reached(climb, floor.Number);
         if (floor.Number >= 10 && floor.IsGarden)
         {
