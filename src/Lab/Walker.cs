@@ -28,7 +28,11 @@ internal sealed class Walker : Part
         {
             return;
         }
-        if (Tower.Playing)
+        if (Tower.Blue != null && Tower.Part<Gifts>().IsOffering)
+        {
+            Robot.Keys = Tower.Frame % 20 < 4 ? (int)Buttons.A : 0;
+        }
+        else if (Tower.Playing)
         {
             Walk(Tower.Here);
         }

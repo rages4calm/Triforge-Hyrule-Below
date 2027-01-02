@@ -52,6 +52,7 @@ internal static class Lab
         Parts.All.Add(new SoundTest());
         Parts.All.Add(new LandTest());
         Parts.All.Add(new BlueTest());
+        Parts.All.Add(new BlueWinner());
         if (Has("CHECK"))
         {
             Check.Run();
@@ -139,8 +140,8 @@ internal static class Lab
         if (BlueTest.Tower_() is { } blue)
         {
             climb.Blue = blue.ToCode();
-            climb.BlueId = Text("BLUEID") is { Length: > 0 } letters ? letters : null;
-            if (Has("BLUECHECK"))
+            climb.BlueId = Text("BUILTID") is { Length: > 0 } letters ? letters : null;
+            if (Has("BUILTCHECK"))
             {
                 BlueTest.Told(blue);
             }

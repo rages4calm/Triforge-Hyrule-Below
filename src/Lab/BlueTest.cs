@@ -2,13 +2,13 @@ using Triforge.Api;
 
 namespace HyruleBelow.Lab;
 
-/// A tower somebody built: HB_BLUE=every, small, cruel (the examples), plain, or a file with a code in it. HB_BLUECHECK=1: what
+/// A tower somebody built: HB_BUILT=every, small, cruel (the examples), plain, or a file with a code in it. HB_BUILTCHECK=1: what
 /// the inspector says of it, and whether its code comes back as the same tower.
 internal sealed class BlueTest : Part
 {
     public static Blueprint Tower_()
     {
-        string name = Lab.Text("BLUE");
+        string name = Lab.Text("BUILT");
         return name switch
         {
             "" => null,
@@ -29,10 +29,10 @@ internal sealed class BlueTest : Part
         return tower;
     }
 
-    // HB_BLUESHARE=frame: seven letters for it from the post office on this PC (HB_TOWERS), and back again; HB_BLUEBAD=1: what nobody should send
+    // HB_BUILTSHARE=frame: seven letters for it from the post office on this PC (HB_TOWERS), and back again; HB_BUILTBAD=1: what nobody should send
     public override void Always()
     {
-        int frame = Lab.Number("BLUESHARE", -1);
+        int frame = Lab.Number("BUILTSHARE", -1);
         if (frame >= 0 && Tower.Frame > frame)
         {
             TowerPost.Take();
@@ -49,7 +49,7 @@ internal sealed class BlueTest : Part
                 }
             });
         }
-        if (Tower.Frame == 5 && Lab.Has("BLUEBAD"))
+        if (Tower.Frame == 5 && Lab.Has("BUILTBAD"))
         {
             Bad();
         }

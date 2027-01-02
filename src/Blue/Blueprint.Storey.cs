@@ -277,7 +277,7 @@ internal sealed partial class Blueprint
         }
         m.Echo = m.Plates.Count == 2;
         m.Carried = floor.Goal == Goal.Key && Carrier(floor) >= 0;
-        if (floor.Goal is not (Goal.Switch or Goal.Lamps or Goal.Key))
+        if (floor.Goal is not (Goal.Foes or Goal.Switch or Goal.Lamps or Goal.Key))
         {
             return m.Lamps.Count > 0 ? m : null;   // (lamps that are only there to be lit)
         }
