@@ -64,9 +64,7 @@ internal sealed class EasyRiddle : Riddle
         }
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk) => walk(X, Y, null);
-#endif
 }
 
 /// Please do not step on the plate.
@@ -137,7 +135,14 @@ internal sealed class DoNotRiddle : Riddle
     private static readonly Pic s_sign = RiddleArt.Paper(["DO NOT STEP"]);
     private static readonly Pic[] s_more = [RiddleArt.Paper(["NO"], 48), RiddleArt.Paper(["STILL NO"]), RiddleArt.Paper(["WHY"], 48), RiddleArt.Paper(["SHAME"])];
 
+    public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
+    {
 #if LAB
-    public override int Play(Func<float, float, Func<int, int, bool>, int> walk) => Lab.Lab.Has("GOOD") ? 0 : _on ? walk(X, Y + 30, null) : walk(X, Y, null);
+        if (Lab.Lab.Has("GOOD"))
+        {
+            return 0;
+        }
 #endif
+        return _on ? walk(X, Y + 30, null) : walk(X, Y, null);
+    }
 }

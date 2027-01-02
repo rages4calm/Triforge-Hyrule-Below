@@ -91,7 +91,7 @@ internal sealed partial class Gifts
 
     public override void Frame(Floor floor)
     {
-        if (IsOffering)
+        if (IsOffering || Landlord.Is)   // (in his own house nobody is given anything)
         {
             return;
         }

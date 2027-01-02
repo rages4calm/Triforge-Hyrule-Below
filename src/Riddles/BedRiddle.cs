@@ -313,7 +313,6 @@ internal sealed class BedRiddle : Riddle
 
     private static readonly ModImage s_z = Numbers.Words("z", Numbers.White);
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
         int here = _far[_at.Y * N + _at.X];
@@ -335,5 +334,4 @@ internal sealed class BedRiddle : Riddle
         }
         return 0;
     }
-#endif
 }

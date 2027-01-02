@@ -63,6 +63,7 @@ internal sealed class HouseTest : Part
                 blue.Floors.Add(from.Floors[blue.Floors.Count % from.Floors.Count].Copy());
             }
             Tower.Rebuild(blue);
+            Tower.Climb.House.Room = Math.Max(Tower.Climb.House.Room, floors);
         }
         if (Lab.Has("HOUSEFAR") && lord.Now == Landlord.Phase.Morning && Tower.Here is { } lawn)
         {

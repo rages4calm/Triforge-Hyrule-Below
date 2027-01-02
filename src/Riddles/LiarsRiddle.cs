@@ -144,8 +144,6 @@ internal sealed class LiarsRiddle : Riddle
         return new Pic(words.Width, words.Height, words.GetPixels());
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
         => _wait > 0 ? 0 : In(X(_key) - 10, 226, 20, 18) ? _held[0] ? 0 : (int)Buttons.A : walk(X(_key), 236, null);
-#endif
 }

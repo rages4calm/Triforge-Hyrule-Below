@@ -165,7 +165,6 @@ internal sealed class CoopRiddle : Riddle
         }
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
         var h = _all.Where(q => !q.Home).MinBy(q => MathF.Abs(q.X - DoorX) + MathF.Abs(q.Y - DoorY));
@@ -179,5 +178,4 @@ internal sealed class CoopRiddle : Riddle
         bool pushes = ((Cx - h.X) * gx + (Cy - h.Y) * gy) / far < -20 && Math.Abs((Cx - h.X) * gy - (Cy - h.Y) * gx) / far < 16;
         return behind || pushes ? walk(h.X - gx / far * 16, h.Y - gy / far * 16, null) : walk(bx, by, (x, y) => (x - h.X) * (x - h.X) + (y - h.Y) * (y - h.Y) < 44 * 44);
     }
-#endif
 }

@@ -166,7 +166,6 @@ internal sealed class FollowRiddle : Riddle
         Stand(RiddleArt.Chicken(walks ? Age / 5 : 0, _right), _hx, _hy, walks ? Math.Abs(3 * MathF.Sin(Age * .4f)) : 0);
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
         if (_at[0] < 0 && _show < _way.Count * PerStep)
@@ -181,5 +180,4 @@ internal sealed class FollowRiddle : Riddle
             return col >= 0 && col < _wide && row is >= 0 and < Rows && (k < 0 || k > _at[0] + 1);
         });
     }
-#endif
 }

@@ -53,6 +53,13 @@ internal sealed partial class Landlord
                 _mouse = at;
             }
         }
+        if (!_far)
+        {
+            // (from near the guest walks on, and the hand comes with the picture)
+            var seen = Game.World.View;
+            _pointX = Math.Clamp(Math.Clamp(_pointX, seen.X - floor.ToWorldX(0) + 24, seen.X + seen.Width - floor.ToWorldX(0) - 24), 40, 472);
+            _pointY = Math.Clamp(Math.Clamp(_pointY, seen.Y - floor.ToWorldY(0) + 48, seen.Y + seen.Height - floor.ToWorldY(0) - 24), 40, 472);
+        }
         _handKeys = Math.Max(0, _handKeys - 1);
         var act = _hand.Act;
         if (!_hand.FrameAt(floor, _pointX, _pointY, pressed))

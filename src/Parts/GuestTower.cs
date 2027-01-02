@@ -181,7 +181,7 @@ internal sealed partial class GuestTower : Part
 
     private void Flag(Floor floor)
     {
-        bool up = Tower.Climb.Notes.ContainsKey(Done);
+        bool up = IsOwn || Tower.Climb.Notes.ContainsKey(Done);   // (the landlord's flies always)
         float part = !up ? 0 : _hoist > 0 ? Math.Clamp((_hoist - 16) / (float)(Rises - 16), 0, 1) : 1;
         part = part * part * (3 - 2 * part);
         int x = floor.ToWorldX(PoleX - 9), foot = floor.ToWorldY(PoleY);

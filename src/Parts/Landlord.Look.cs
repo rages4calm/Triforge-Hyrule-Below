@@ -118,6 +118,16 @@ internal sealed partial class Landlord
         }
     }
 
+    private void Nearer()
+    {
+        _near = !_near;
+        Game.Sound.PlayEffect(SoundEffect.MenuCursor);
+        if (_near && _eye != null && Tower.Here is { } floor && Visitors.LinkOf(_eye) is { } one)
+        {
+            (_pointX, _pointY) = (one.X - floor.ToWorldX(0) + 40, one.Y - floor.ToWorldY(0) + 12);   // (his hand is where he looks)
+        }
+    }
+
     private void Keys()
     {
         var pressed = Visitors.Pressed;
@@ -128,8 +138,7 @@ internal sealed partial class Landlord
         }
         if ((pressed & Buttons.L) != 0)
         {
-            _near = !_near;
-            Game.Sound.PlayEffect(SoundEffect.MenuCursor);
+            Nearer();
         }
         if ((pressed & Buttons.R) != 0 && Visitors.Here.Count > 0)
         {

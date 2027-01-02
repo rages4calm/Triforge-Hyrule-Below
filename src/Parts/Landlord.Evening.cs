@@ -229,7 +229,7 @@ internal sealed partial class Landlord
         switch (chosen)
         {
             case 1:
-                _near = !_near;
+                Nearer();
                 break;
             case 2:
                 _fast = 1 - _fast;

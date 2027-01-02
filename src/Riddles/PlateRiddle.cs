@@ -167,11 +167,9 @@ internal sealed class PlateRiddle : Riddle
         }
     }
 
-#if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
         var p = _all.Where(q => !q.Caught).MinBy(q => MathF.Abs(q.X - Cx) + MathF.Abs(q.Y - Cy));
         return p == null ? 0 : walk(p.X, p.Y, null);
     }
-#endif
 }

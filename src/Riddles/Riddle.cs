@@ -308,8 +308,6 @@ internal abstract class Riddle
     /// A picture with the middle of its foot there.
     protected void Stand(Pic pic, float x, float y, float high = 0) => Put(pic, x - RiddleArt.Middle(pic), y - pic.H - high, y);
 
-#if LAB
-    /// For the robot: the next keys. walk: the keys on the way to a place (feet's middle), around all that "not" says.
+    /// For whoever the computer plays (and for the robot of the tests): the next keys. walk: the keys on the way to a place (feet's middle), around all that "not" says.
     public abstract int Play(Func<float, float, Func<int, int, bool>, int> walk);
-#endif
 }

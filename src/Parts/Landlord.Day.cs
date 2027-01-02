@@ -37,6 +37,12 @@ internal sealed partial class Landlord
                 break;
             }
         }
+        if (_open > House.Room)
+        {
+            // (an example or somebody's code is as high as it is: the town looks only at the door)
+            _open = House.Room;
+            Tower.Announce($"The town allows {House.Room} floors. What is above stays shut.");
+        }
         if (blue.Floors.Count == 0)
         {
             return "There is a lawn. People have one at home. Build a floor first.";
