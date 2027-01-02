@@ -33,6 +33,8 @@ internal sealed partial class Landlord : Part
 
     private static House House => Tower.Climb.House;
 
+    private const string Done = "done";   // the last day whose sums are made
+
     private static Visitors Visitors => Tower.Part<Visitors>();
 
     /// A new house: three floors that were here already, the keys and a little money.
@@ -58,7 +60,12 @@ internal sealed partial class Landlord : Part
         {
             return;
         }
-        if (House.Today == Happening.None)
+        if (House.Notes.GetValueOrDefault(Done) == House.Day)
+        {
+            House.Day++;   // (he stopped in the evening: that day is earned and over)
+            Comes();
+        }
+        else if (House.Today == Happening.None)
         {
             Comes();
         }
@@ -86,7 +93,7 @@ internal sealed partial class Landlord : Part
     {
         if (_phase is not (Phase.None or Phase.Morning))
         {
-            EndDay();
+            Stops();   // (nothing is put back: whatever comes now brings its own game, and the file has this morning: ToKeep)
         }
         ClosePages();
         SkyBack();

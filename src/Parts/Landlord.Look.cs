@@ -58,8 +58,8 @@ internal sealed partial class Landlord
         _hand = null;
         Tower.Part<Hud>().IsShown = true;
         Game.Camera.FollowWith(null);
-        Game.Camera.ZoomTo(1, 1);
-        Game.Camera.ZoomOnFollowed(1);
+        Game.Camera.ZoomTo(1, 0);
+        Game.Camera.ZoomOnFollowed(0);
         Game.Controls.Turbo = false;
         Game.Actors.AreHeld = false;
     }

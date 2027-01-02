@@ -13,16 +13,17 @@ internal sealed class HouseTest : Part
     internal static void Join() => Parts.All.Add(new HouseTest());
 #pragma warning restore CA2255
 
-    private int _evenings, _wait;
-    private bool _grown;
+    private int _evenings, _wait, _opened;
+    private bool _grown, _began;
     private Landlord.Phase _was;
 
     public override void Begin(bool resumed)
     {
-        if (!Lab.Has("HOUSE") || Tower.Climb.House is not { } house)
+        if (!Lab.Has("HOUSE") || Tower.Climb.House is not { } house || _began)
         {
-            return;
+            return;   // (loaded again: as it was written)
         }
+        _began = true;
         house.Said = Lab.Number("HOUSESTARS", house.Said);
         house.Day = Lab.Number("HOUSEDAY", house.Day);
         house.Till = Lab.Number("HOUSETILL", house.Till);
@@ -32,12 +33,36 @@ internal sealed class HouseTest : Part
         house.Reviews = house.Day > 1 ? house.Day * 4 : 0;
     }
 
+    // HB_HOUSESTATE=save:load: a real save state (of this run's own folder) in these frames after the doors opened first; 0:0: in the evening
+    private void States()
+    {
+        if (Lab.List("HOUSESTATE") is not [[var save, var load], ..] || _opened == 0 && !Tower.Part<Landlord>().IsDay)
+        {
+            return;
+        }
+        int cmd = ++_opened == save ? 1 : _opened == load ? 2 : 0;
+        if (save == 0 && Tower.Part<Landlord>().Now == Landlord.Phase.Evening && _evenings == 1)   // (0:0: in the first evening)
+        {
+            cmd = _wait == 100 ? 1 : _wait == 140 ? 2 : 0;
+        }
+        if (cmd == 0)
+        {
+            return;
+        }
+        var game = Type.GetType("Triforge.Game.ZeldaRtl, Triforge.Game") ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetTypes().FirstOrDefault(t => t.Name == "ZeldaRtl")).First(t => t != null);
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        object what = game.GetField(cmd == 1 ? "kSaveLoad_Save" : "kSaveLoad_Load", all).GetValue(null);
+        Tower.Say($"HOUSETEST: state {(cmd == 1 ? "saved" : "loaded")}, day {Tower.Climb.House.Day}, till {Tower.Climb.House.Till}, {Game.Players.Links.Count} Links");
+        game.GetMethod("SaveLoadSlot", all).Invoke(null, [what, 3]);
+    }
+
     public override void Always()
     {
         if (!Lab.Has("HOUSE"))
         {
             return;
         }
+        States();
         var lord = Tower.Part<Landlord>();
         if (lord.Now != _was)
         {

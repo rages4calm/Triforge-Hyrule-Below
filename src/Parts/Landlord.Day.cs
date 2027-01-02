@@ -311,13 +311,19 @@ internal sealed partial class Landlord
         Tower.Say($"REVIEW: {who.Name} ({who.Temper.Name}), {stars} stars: {text} [house {House.Said}]");
     }
 
-    // the last one is out: everything of his own climb is as it was in the morning, and the sums are made
-    private void EndDay()
+    // nobody is in any more, and nobody looks on
+    private void Stops()
     {
         Visitors.Happened -= Happens;
         Visitors.Left -= Writes;
         Visitors.Stop();
         EndLook();
+    }
+
+    // the last one is out: everything of his own climb is as it was in the morning, and the sums are made
+    private void EndDay()
+    {
+        Stops();
         if (_keptClimb == null || Tower.Climb == null)
         {
             return;
@@ -329,17 +335,13 @@ internal sealed partial class Landlord
         climb.Floors = kept.Floors;
         Block.ToGame(_keptBlock);
         (_keptClimb, _keptBlock) = (null, null);
-        if (_phase != Phase.Closes)
-        {
-            climb.House = kept.House;   // (in the middle of a day: this morning begins again)
-            return;
-        }
         var house = climb.House;
         _night.Wages = Events.Wages(house, BuildItems.WageOf(Tower.Blue));
         _night.After = house.Said;
         int stars = _gone.Sum(v => v.Stars * v.Temper.Weight), count = _gone.Sum(v => v.Temper.Weight);
         _night.Today = count == 0 ? house.Said : stars * 100 / count;
         house.Till -= _night.Wages;
+        house.Notes[Done] = house.Day;
         house.Notes["falls"] = house.Notes.GetValueOrDefault("falls") + _gone.Sum(v => v.Falls);
         house.Notes["fainted"] = house.Notes.GetValueOrDefault("fainted") + _gone.Count(v => v.How == Leaves.Fainted);
         EndEvent(Tower.Blue.Floors.Count);

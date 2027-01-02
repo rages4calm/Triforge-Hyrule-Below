@@ -48,6 +48,14 @@ internal sealed class Visitors : Part
     public override void Begin(bool resumed)
     {
         Stop();
+        if (Landlord.Is)
+        {
+            // (a save state made while guests were in brings their Links along, and nobody is in them now)
+            foreach (var left in Game.Players.Computers)
+            {
+                left.Leave();
+            }
+        }
         _listening.Add(Game.Events.Player.FallingBelow.Subscribe(fall =>
         {
             if (_plays && Of(fall.Player) is { } who && Tower.Here is { } floor)

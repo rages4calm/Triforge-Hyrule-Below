@@ -548,17 +548,17 @@ internal sealed class Files : Part
     }
 
     // The climb with everything in it, as text.
-    private string Pack(bool state = false)
+    private string Pack()
     {
         Parts.Each("Save", part => part.Save(Current));
-        if (!state && Tower.Part<Landlord>().ToKeep is var (morning, block))
+        if (Tower.Part<Landlord>().ToKeep is var (morning, block))
         {
-            // (guests are in his house: the file keeps the morning, or half a day's money would be his twice)
+            // (guests are in his house: files and states keep the morning, or half a day's money would be his twice)
             block.CopyTo(_block, 0);
             Block.TakeWorld(_world, _block);
             Block.Settle(_block, Current.Id);
             var kept = Climb.FromText(morning);
-            (kept.Counter, kept.Born, kept.Link) = (Current.Counter, Current.Born, Block.ToText(_block));
+            (kept.Id, kept.Counter, kept.Born, kept.Link) = (Current.Id, Current.Counter, Current.Born, Block.ToText(_block));
             return kept.ToText();
         }
         Current.Link = Block.ToText(_block);
@@ -578,7 +578,7 @@ internal sealed class Files : Part
         {
             Current.Counter++;
         }
-        string text = Pack(!game);
+        string text = Pack();
         data.Set(Climb.Key, text);
         KeepSnapshot(data, game);
         if (game && !_borrowed && !Game.Replay.IsPlaying)
@@ -594,7 +594,7 @@ internal sealed class Files : Part
         string text = null;
         try
         {
-            text = game ? null : Snapshot.Take(Tower);
+            text = game || Tower.Part<Landlord>().ToKeep != null ? null : Snapshot.Take(Tower);
         }
         catch (Exception e)
         {
