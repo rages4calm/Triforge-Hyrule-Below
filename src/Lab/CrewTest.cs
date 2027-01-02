@@ -105,7 +105,11 @@ internal sealed class CrewTest : Part
         foreach (var down in Lab.List("CREWDOWN").Where(d => d[0] == n && d[1] <= Game.Players.Links.Count))
         {
             Tower.Say($"{n}: player {down[1]} loses his last heart");
-            Game.Players.Links[down[1] - 1].Do(link => link.Health = 0);
+            Game.Players.Links[down[1] - 1].Do(link =>
+            {
+                link.Health = 1;
+                link.Damage(250);
+            });
         }
         if (Lab.Number("CREWHEARTS", -1) is > 0 and var hearts && n % 30 == 1)
         {
