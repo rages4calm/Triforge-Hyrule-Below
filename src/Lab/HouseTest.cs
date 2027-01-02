@@ -4,7 +4,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// A landlord's days (HB_MODE=7 HB_FLOOR=0): HB_HOUSE=n plays n days: it opens the doors by the desk, looks on, and reads the evening.
-/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSEEVENT=n, HB_HOUSEANSWER=0/1: what that day brings (Happening) and what he says to it. HB_HOUSEFLOORS=n: it has so many floors, those of HB_HOUSEOF=small/every/cruel again and again. HB_HOUSEFAR=y: the lawn from far away, in the morning. HB_HOUSETELL=n: who is where, every n frames. HB_HOUSEKEEPS=n: it keeps these stars by day, whatever they write. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
+/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSEEVENT=n, HB_HOUSEANSWER=0/1: what that day brings (Happening) and what he says to it. HB_HOUSEFLOORS=n: it has so many floors, those of HB_HOUSEOF=small/every/cruel again and again. HB_HOUSEFAR=y: the lawn from far away, in the morning. HB_HOUSETELL=n: who is where, every n frames. HB_HOUSEKEEPS=n: it keeps these stars by day, whatever they write. HB_HOUSESTARS, HB_HOUSEROOM (floors the town allows), HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
 /// with HB_BUILT it has those floors. HB_HOUSEKEYS=frame:buttons,...: what the landlord presses (each for 4 frames).
 internal sealed class HouseTest : Part
 {
@@ -28,6 +28,7 @@ internal sealed class HouseTest : Part
         house.Till = Lab.Number("HOUSETILL", house.Till);
         house.Today = (Happening)Lab.Number("HOUSEEVENT", (int)house.Today);
         house.Answer = Lab.Number("HOUSEANSWER", 0);
+        house.Room = Lab.Number("HOUSEROOM", house.Room);
         house.Reviews = house.Day > 1 ? house.Day * 4 : 0;
     }
 
