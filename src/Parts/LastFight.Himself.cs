@@ -178,6 +178,7 @@ internal sealed partial class LastFight
             // into the wall
             (_x, _y) = (_x - _dx * DashSpeed, _y - _dy * DashSpeed);
             Game.Sound.PlayEffect(SoundEffect.Thud);
+            Crooked.Heavy("his shadow, into the wall");
             (_again, _tired) = (0, 78);
             Feel(Mood.Tired);
         }
@@ -246,6 +247,7 @@ internal sealed partial class LastFight
             _motes.Add(new Mote { X = _x + 8 + MathF.Cos(way) * 12, Y = _y + 16 + MathF.Sin(way) * 9, Dx = MathF.Cos(way) * 2.6f, Dy = MathF.Sin(way) * 2, Life = 14 });
         }
         Game.Sound.PlayEffect(SoundEffect.Quake);
+        Crooked.Heavy("his shadow, from above");
         Game.Controls.Vibrate(.5f, .3f, 120);
         if (dx * dx + dy * dy * 1.4f < JumpReach * JumpReach)
         {

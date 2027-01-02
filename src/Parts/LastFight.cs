@@ -504,6 +504,7 @@ internal sealed partial class LastFight : Part
         m.countdown_for_blink = 58;
         (link.VelocityX, link.VelocityY, link.VelocityZ) = (vx, vy, 16);
         Game.Sound.PlayEffect(SoundEffect.LinkHurt);
+        Crooked.Heavy("his shadow");
         return true;
     }
 

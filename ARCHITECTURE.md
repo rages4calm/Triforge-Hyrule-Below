@@ -181,6 +181,13 @@ The day tower (`DayTower.cs`: its seed text must never change), the boss rush (`
 
 **The last fight** (floor 100): the roof is made of 9 x 7 slabs (`TrickPlan.Last`, `LastSquares`), of which all but the corner ones may fall. Fourteen blows, three acts: `Echo` (he does what Link did a moment ago), `Mirror` (he stands where Link would stand in a mirror, and only a hole beats him), `Himself` (he fights with the gifts Link has chosen; open to a blow when he is out of breath). Blows are kept in `floor.Record.Wounds`. Then `Ride/LastLight` (dawn), `Parts/LastMorning` (the quiet roof, three ways down) and `Ride/GreatFall` with `last` (the same fall as in the opening, with the names of `Ride/Names`). The tower is won in `GreatFall.Enter`: note `won`.
 
+## Haunted floors, floors without light, and outside the picture
+
+- `Floors/Furniture.cs` finds the places: as far as the ordinary pots from everything, and never a way narrower for it (`Storey.Rooms`). What stands there is a loose tile with our picture on it, so floor is under it when it lifts.
+- `Haunted`: one in each block from 21 on. Four of his pieces come back from a sword in time (five from floor 61 on), then he sleeps. Fewer than four places: the floor is an ordinary one.
+- `LightsOut`: one in each block from 41 on. Every second foe is a shade: `Hides(foe)` is asked in `Foes.Hit` before anything else. A new thing that shines on such a floor goes into its list of lights. Its darkness lies over everything in the world but the menus.
+- `GeraldCalls` and `Crooked` are outside of the game's picture and only with a yes (`Options.Tricks`). They are in no snapshot, they use no dice of the climb, and nothing may ask them anything. A heavy blow of a fight says `Crooked.Heavy("who")`, one line; the rest is decided there.
+
 ## How a floor has to look
 
 - Every wall is closed. A platform (`Open`) before a hall begins eight rows under the hall's last inside row: four for the hall's wall, four for its front, which is as wide as the platform. A gap in the platform's first rows is a `Hole`, so the front goes on over it. `Walls()` does the rest; ends in the open get the wall's outer line.

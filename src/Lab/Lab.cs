@@ -56,6 +56,7 @@ internal static class Lab
         Parts.All.Add(new BuildTest());
         Parts.All.Add(new BlueWinner());
         Parts.All.Add(new StolenTest());
+        Parts.All.Add(new TricksTest());
         if (Has("CHECK"))
         {
             Check.Run();
