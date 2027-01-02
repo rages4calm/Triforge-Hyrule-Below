@@ -105,17 +105,25 @@ internal static class Company
             return;
         }
         s_wait--;
-        var (x, y) = (Game.Link.X, Game.Link.Y);
-        (int X, int Y)[] places = null;
-        foreach (var (number, _, one) in Others.ToList())
+        foreach (var one in Crew.Standing.ToList())
         {
-            if (one.X == x && one.Y == y && Crew.Stands(one))
+            var (x, y) = (one.X, one.Y);
+            (int X, int Y)[] places = null;
+            int next = 0;
+            foreach (var (_, _, other) in Others.ToList())
             {
-                places ??= Beside(floor, x - floor.ToWorldX(0), y - floor.ToWorldY(0));
-                one.Do(link => (link.X, link.Y) = (x + places[number].X, y + places[number].Y));
+                if (other.Number != one.Number && other.X == x && other.Y == y && Crew.Stands(other))
+                {
+                    places ??= Beside(floor, x - floor.ToWorldX(0), y - floor.ToWorldY(0));
+                    var (dx, dy) = places[next++];
+                    other.Do(link => (link.X, link.Y) = (x + dx, y + dy));
+                }
             }
         }
     }
+
+    /// Somebody gets up: the game puts him on another one's feet.
+    public static void SpreadSoon() => s_wait = Math.Max(s_wait, 30);
 
     /// They are there: each of the others beside him, where there is ground to stand on. later: the game moves them once more.
     public static void Arrive(Floor floor, bool later = false)

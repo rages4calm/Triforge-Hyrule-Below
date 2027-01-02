@@ -268,10 +268,12 @@ internal sealed class Scene
             View.Bottom = Math.Clamp(_seen.Y + _seen.Height - y + more - Top, View.Begin + 64, Height);
             return;
         }
-        View.From = only ? Math.Clamp(-shape.Sides - more - Left, 0, Width - 64) & ~7 : 0;
-        View.To = only ? Math.Clamp(256 + shape.Sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
-        View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + more - Top) : Height;
-        View.Begin = only ? Math.Max(0, -8 - Top) & ~(Strip - 1) : 0;
+        // (a ride may begin in a picture that stood back: it is as large until the room is another)
+        int sides = Crew.IsMany ? Math.Max(shape.Sides, (_seen.Width - 256) / 2) : shape.Sides, rows = Crew.IsMany ? Math.Max(0, (_seen.Height - 240) / 2) : 0;
+        View.From = only ? Math.Clamp(-sides - more - Left, 0, Width - 64) & ~7 : 0;
+        View.To = only ? Math.Clamp(256 + sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
+        View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + rows + more - Top) : Height;
+        View.Begin = only ? Math.Max(0, -8 - rows - Top) & ~(Strip - 1) : 0;
     }
 
     /// Gives the picture to the game, behind its room, for this frame. In the pictures between two frames the floor's own

@@ -127,6 +127,7 @@ internal sealed class Companions : Part
         {
             return;
         }
+        Company.SpreadSoon();
         int who = up.Player.Number - 1;
         if (up.FellBelow)
         {
