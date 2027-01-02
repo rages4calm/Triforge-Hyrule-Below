@@ -178,7 +178,7 @@ internal sealed partial class Brain
             return careful;
         }
         // he stands and looks; only what comes near wakes him
-        if (_pause > 0)
+        if (_pause > 0 && !IsBrittle(floor, _tx, _ty))
         {
             if (near)
             {
@@ -199,7 +199,7 @@ internal sealed partial class Brain
             Now = Doing.Rides;
             return boards;
         }
-        if (_wonder > 0)
+        if (_wonder > 0 && !IsBrittle(floor, _tx, _ty))
         {
             _wonder--;
             Now = Doing.Lost;

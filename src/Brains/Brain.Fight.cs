@@ -168,7 +168,7 @@ internal sealed partial class Brain
         int far = side ? Math.Abs(dx) : Math.Abs(dy), off = Math.Abs(side ? dy : dx);
         var face = side ? dx > 0 ? Facing.Right : Facing.Left : dy > 0 ? Facing.Down : Facing.Up;
         int key = side ? dx > 0 ? Right : Left : dy > 0 ? Down : Up;
-        if (far < 31 && off < 12 && !IsBrittle(floor, _tx, _ty))   // (on stones that will not hold he does not stop to strike)
+        if (far < 31 && off < 12 && (!IsBrittle(floor, _tx, _ty) || _rest == 0 && Tower.Part<Crumble>().HoldsFor(_tx, _ty) > 34))   // (on stones that will not hold he strikes in passing)
         {
             if (_rest == 0)
             {
@@ -277,6 +277,20 @@ internal sealed partial class Brain
     private int Step(Floor floor, int want, bool near)
     {
         _want = want;
+        if (IsBrittle(floor, _tx, _ty) && (want & (Sword | Act)) == 0)
+        {
+            // stones that will not hold: no stop here, and soon no dance. On, and if he wanted to stand, to firm ground
+            if (want != 0 && Tower.Part<Crumble>().HoldsFor(_tx, _ty) < 26)
+            {
+                return want;
+            }
+            if (want == 0)
+            {
+                _goals.Clear();
+                _goals.Add(NearestSafe(floor, _x + 8, _y + 16));
+                want = Go(floor);
+            }
+        }
         if (!near || Temper.Skill < .05f || (want & (Sword | Act)) != 0)
         {
             return want;
@@ -303,7 +317,7 @@ internal sealed partial class Brain
             float cost = k == 8 ? want == 0 ? 0 : 7 : want == 0 ? 5 : 7 * (1 - (dx * wx + dy * wy) * l * wl);
             cost += edge && keys != want ? 9 * Math.Min(1, Temper.Care + .2f) : 0;
             cost -= keys == _dodge && keys != want ? 1.5f : 0;
-            cost += Hurts(dx * l, dy * l, free / l) * (.35f + Temper.Skill);
+            cost += Hurts(dx * l, dy * l, free / l, Faces(dx, dy)) * (.35f + Temper.Skill);
             if (keys == want)
             {
                 mine = cost;
@@ -326,8 +340,13 @@ internal sealed partial class Brain
         return best;
     }
 
+    // where he looks when he goes that way
+    private Facing Faces(int dx, int dy) =>
+        dx == 0 && dy == 0 || dx > 0 && _facing == Facing.Right || dx < 0 && _facing == Facing.Left || dy > 0 && _facing == Facing.Down || dy < 0 && _facing == Facing.Up ? _facing
+        : dy != 0 ? dy > 0 ? Facing.Down : Facing.Up : dx > 0 ? Facing.Right : Facing.Left;
+
     // what it costs to go that way for half a second, by all that flies and runs there (and goes on as it does)
-    private float Hurts(float dx, float dy, float free)
+    private float Hurts(float dx, float dy, float free, Facing face)
     {
         float cost = 0;
         for (int i = 0; i < Sight.Count; i++)
@@ -353,8 +372,12 @@ internal sealed partial class Brain
                 }
                 continue;
             }
-            float margin = d.Shot ? 3 : d.Live ? 16 : d.Trap ? 6 : 5;
-            for (int t = 4; t <= 28; t += 4)
+            if (d.Stops && Temper.Skill > .4f && _swing == 0 && face == (MathF.Abs(d.DX) > MathF.Abs(d.DY) ? d.DX > 0 ? Facing.Left : Facing.Right : d.DY > 0 ? Facing.Up : Facing.Down))
+            {
+                continue;   // (his shield is held against it)
+            }
+            float margin = d.Shot ? 3 : d.Live ? 16 : d.Trap ? 6 : 8;
+            for (int t = d.Shot ? 1 : 4; t <= 28; t += d.Shot ? 3 : 4)
             {
                 float go = MathF.Min(1.5f * t, free), x = _x + 4 + dx * go, y = _y + 8 + dy * go, ox = d.X + d.DX * t, oy = d.Y + d.DY * t;
                 float gap = MathF.Max(MathF.Max(ox - x - 8, x - ox - d.W), MathF.Max(oy - y - 8, y - oy - d.H));

@@ -14,6 +14,7 @@ internal static class Sight
         public float DX, DY;           // pixels a frame
         public bool Shot, Trap, Foe;   // Foe: can be beaten with the sword
         public bool Live;              // touching it now hurts worse than a bump (electric, a whirling ball)
+        public bool Stops;             // a shield held against it stops it
         public bool Asleep;            // it lies there and does nothing until somebody runs against it
         public int Turns;              // a bar of fire round its middle: how far it turns in a frame (512: once round); 0: none
         public float Angle;
@@ -116,6 +117,7 @@ internal static class Sight
                 DX = body.VelocityX / 16f, DY = body.VelocityY / 16f,
                 Turns = fire ? id == SpriteId.FireBarClockwise ? -2 : 2 : 0, Angle = fire ? body.VarA | body.VarB << 8 : 0,
                 Shot = shot, Trap = trap, Foe = !shot && !trap && kind is ActorKind.Enemy or ActorKind.Boss,
+                Stops = shot && body.BlockedByShield && Game.Memory.link_shield_type != 0,
                 Asleep = id == SpriteId.Stal && body.AiState == 0,
                 Live = id == SpriteId.BallAndChainTrooper && body.AiState >= 2 || id is SpriteId.BlueBari or SpriteId.RedBari && body.AiState != 0 && body.Timer > 0,
             };

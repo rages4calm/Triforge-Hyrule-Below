@@ -164,7 +164,7 @@ internal sealed partial class Brain
             foreach (var way in floor.Storey.Skyways)
             {
                 // on the bridge: on to the side where he has not been
-                if (way.Stands && ferry.IsOpen(way) && !floor.StandTile(_tx, _ty))
+                if (way.Stands && ferry.IsOpen(way) && !floor.StandTile(_tx, _ty) && _ty > Storeys.Top + 4)
                 {
                     var to = _bell >= 0 && floor.Storey.Bells[_bell].End == 1 ? way.From : way.To;
                     return Way_(to.X * 8 - _x, to.Y * 8 - _y - 8, 2);
