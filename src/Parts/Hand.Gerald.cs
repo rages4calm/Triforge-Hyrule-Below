@@ -6,6 +6,9 @@ namespace HyruleBelow;
 // strikes him sends him home.
 internal sealed partial class Hand
 {
+    /// Gerald was called and is here (room pixels).
+    public Box? GeraldTakes => _gerald.Takes;
+
     private sealed class Called
     {
         private enum Does { Nothing, Rings, Walks, Sweeps, Goes }
@@ -23,6 +26,9 @@ internal sealed partial class Hand
         private static readonly string[] s_struck = ["Right. I am off.", "I also work here.", "That is going in the book."];
 
         public bool Busy => _does != Does.Nothing;
+
+        /// Where he and what he says are on the floor: the glove is not drawn full over it.
+        public Box? Takes => _does is Does.Walks or Does.Sweeps or Does.Goes ? new Box((int)_x - 20, (int)_y - 52, 40, 52) : null;
 
         public void Clear()
         {
