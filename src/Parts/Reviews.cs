@@ -45,6 +45,10 @@ internal sealed class Reviews : Part
 
     public override void Frame(Floor floor)
     {
+        if (Tower.Part<Visitors>().IsOn)
+        {
+            return;   // (a landlord's guests write reviews; nobody writes one of them)
+        }
         if (s_scoring.Running is { } run)
         {
             if (floor.Record.Open)

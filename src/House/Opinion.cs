@@ -23,7 +23,7 @@ internal static class Opinion
         var told = new List<string>();
         foreach (var point in points.Where(p => p.Words.Length > 0).OrderByDescending(p => p.Weight + dice.Below(3)).Take(2))
         {
-            string line = string.Format(New(point.Words), v.FellFrom, v.HurtBy ?? "somebody", v.FaintedBy ?? "somebody", v.Top, v.Falls, v.Door, v.Chests, v.Beaten);
+            string line = string.Format(New(point.Words), v.FellFrom, v.HurtBy ?? "somebody", v.FaintedBy ?? "somebody", Math.Min(v.Top, house.Length), v.Falls, v.Door, v.Chests, v.Beaten);
             told.Add(char.ToUpperInvariant(line[0]) + line[1..]);
         }
         if (told.Count < 2 && dice.Chance(60) || told.Count == 0)
@@ -77,7 +77,7 @@ internal static class Opinion
         // ---- how much house there is, for what people say of it
         if (good && house.Length <= 5)
         {
-            yield return new(-.5f - Math.Max(0, said - 380) / 150f, said > 400 ? 6 : 3, "short", "{3} floors. I have that at home. In a cupboard.", "It was over before my shoes were warm.", "Nice. Short. Like my uncle.");
+            yield return new(-.5f - Math.Max(0, said - 380) / 150f, said > 400 ? 6 : 3, "short", "{3} floors. I have that at home. In a cupboard.", "It was over before my shoes were warm.", "Nice. Short. Like my uncle.", "I looked for the rest of it. There is no rest of it.", "{3} floors. My dog has more stairs. He does not use them.", "I had packed for two days. I ate the second day on the roof.", "Is this the sample?");
         }
         else if (good && house.Length >= 12)
         {
@@ -150,7 +150,17 @@ internal static class Opinion
         if (kind == TemperKind.Tourist)
         {
             int nice = seen.Count(f => f.Shape == BlueShape.Platform) * 2 + Count(Thing.Bench) + Count(Thing.Plant) / 2;
-            yield return nice >= 3 ? new(.9f, 6, "view", "The view! I told everybody. Twice.", "Sat on a bench, looked at Hyrule. Hyrule looked small.", "A plant on floor 1. I have a picture of it.")
+            int plant = Array.FindIndex(seen, f => f.Things.Exists(t => t.What == Thing.Plant));
+            List<string> views = ["The view! I told everybody. Twice.", "I looked down. Hyrule is still there. Good."];
+            if (v.Sits > 0)
+            {
+                views.Add("Sat on a bench, looked at Hyrule. Hyrule looked small.");
+            }
+            if (plant >= 0)
+            {
+                views.Add($"A plant on floor {plant + 1}. I have a picture of it.");
+            }
+            yield return nice >= 3 ? new(.9f, 6, "view", views.ToArray())
                 : new(-.4f, 5, "view", "I came for the view. There was a wall. Good wall.", "No bench. I stood the whole time. On purpose?");
         }
         if (kind == TemperKind.Hurried && v.Top > 0)
@@ -161,13 +171,13 @@ internal static class Opinion
         }
         if (kind == TemperKind.Collector)
         {
-            yield return v.Chests >= 2 ? new(.9f, 6, "chests", "{6} chests. I still hear them open.", "Took everything that was not nailed down.", "{6} chests and a pot with a heart. My heart.")
+            yield return v.Chests >= 2 ? new(.9f, 6, "chests", "{6} chests. I still hear them open.", "Took everything that was not nailed down.", "{6} chests. I said goodbye to each of them.")
                 : v.Chests == 1 ? new(.2f, 4, "chests", "One chest. I opened it very slowly.") : new(-.8f, 6, "chests", "No chest. Not one. I checked the walls.", "I looked into every corner. Corners. That was all.");
         }
         if (kind == TemperKind.Scholar)
         {
             int think = seen.Count(f => f.Goal is Goal.Lamps or Goal.Switch or Goal.Key || f.Machine is Trick.Star or Trick.Blocks);
-            yield return think >= 2 ? new(1f, 6, "riddles", "It made me think. I have notes.", "Lamps, plates, keys. Finally a house with questions.", "The answer was the stairs. It always is. Lovely.")
+            yield return think >= 2 ? new(1f, 6, "riddles", "It made me think. I have notes.", "Finally a house with questions. I had answers with me.", "The answer was the stairs. It always is. Lovely.")
                 : new(-.5f, 5, "riddles", "Nothing to think about. So I thought about leaving.", "I brought a book. I needed it.");
         }
         if (kind == TemperKind.Unlucky && v.Falls == 0 && v.Hurt < 8)
