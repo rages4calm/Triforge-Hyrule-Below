@@ -43,6 +43,17 @@ internal sealed class Slips : Part
         {
             var (lx, ly) = floor.LinkAt;
             var (x, y) = floor.NearestStand(lx, ly + 8);
+            for (int k = 1; k < 24 && (x, y) == (lx, ly + 8) && !floor.IsFirmNow(x, y); k++)   // (made firm, and a hole now)
+            {
+                foreach (var (dx, dy) in new[] { (-8 * k, 0), (8 * k, 0), (0, -8 * k), (0, 8 * k) })
+                {
+                    if (floor.Stand(lx + dx, ly + 8 + dy) && floor.IsFirmNow(lx + dx, ly + 8 + dy))
+                    {
+                        (x, y) = (lx + dx, ly + 8 + dy);
+                        break;
+                    }
+                }
+            }
             Game.Link.X = floor.ToWorldX(x);
             Game.Link.Y = floor.ToWorldY(y - 8);
             m.link_player_handler_state = 0;

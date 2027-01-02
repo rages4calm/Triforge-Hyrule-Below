@@ -106,7 +106,7 @@ internal static class Machine
     /// How far the wide camera moves this frame's picture, as the engine works it out. (Add it to a fixed x for DrawScreenInFront; a place of the world needs none.)
     public static int CameraShift()
     {
-        if (Crew.IsMany)
+        if (Crew.IsMany && !Company.IsOnePicture)
         {
             return Tower.Now?.Scene?.Shift ?? 0;   // (their picture has a camera of its own)
         }
