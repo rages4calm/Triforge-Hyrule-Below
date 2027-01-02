@@ -294,7 +294,7 @@ internal sealed class DayTower : Part
         }
         float part = Math.Min(1, Math.Min(_age, Stays - _age) / (float)Slides), away = (1 - part) * (1 - part);
         int x = Machine.KeepIn(int.MaxValue / 2, _slip.Width) + (int)(away * (_slip.Width + 12));
-        Game.Graphics.DrawWorldInFront(_slip, 0, x, Game.Camera.Y + 92, 3);
+        Game.Graphics.DrawWorldInFront(_slip, 0, x, Machine.Top + 92, 3);
     }
 
     // a ticket of thick paper with a torn edge at the left

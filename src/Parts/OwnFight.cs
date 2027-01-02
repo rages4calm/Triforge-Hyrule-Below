@@ -34,7 +34,8 @@ internal abstract partial class OwnFight : BossFight
     /// Set everything back; Left is known (he may be wounded already: begin in the right phase).
     protected abstract void Begin(Floor floor);
 
-    /// One frame of the fight. feet: Link's.
+    /// One frame of the fight. feet: Link's; of several the one's he goes for now, who is Game.Link then (what may meet
+    /// anybody asks FightCrew).
     protected abstract void Act(Floor floor, (int X, int Y) feet);
 
     /// What is seen, also in moments in which nobody can act. (Motes and Shots are drawn after it.)
@@ -61,6 +62,12 @@ internal abstract partial class OwnFight : BossFight
     /// Link's sword meets him while he is not open. Was it the right thing to do (WasRight)? If not, a clink and a sign say so.
     protected virtual void Clinked(Floor floor) { }
 
+    /// What he begins now may be for another one of several Links. False: it is the second half of what he has shown this one.
+    protected virtual bool LooksRound => true;
+
+    /// What he begins now is for somebody who can be told something: not for one whom the computer plays (if there is another).
+    protected virtual bool NeedsGuest => false;
+
     /// Everything is put back (also when Link falls off).
     protected virtual void Leave() { }
 
@@ -79,8 +86,8 @@ internal abstract partial class OwnFight : BossFight
 
     // ---- small tools
 
-    /// Is Link in the hall in front of the stairs? Leave him alone there.
-    protected static bool IsAtTheStairs(Floor floor) => floor.LinkAt.Y < 206;
+    /// Is Link in the hall in front of the stairs? Leave him alone there. (Several: nobody is anywhere else.)
+    protected static bool IsAtTheStairs(Floor floor) => FightCrew.AllInTheHall(floor);
 
     protected bool Every(int frames) => Age % frames == 0;
 
@@ -103,7 +110,18 @@ internal abstract partial class OwnFight : BossFight
     protected static void Over(Floor floor, ModImage picture, int x, int y) => Game.Graphics.DrawWorldStanding(picture, 0, x, y, floor.ToWorldY(800));
 
     /// On the screen itself, at a place of the world: nothing in the world covers it.
-    private static void OnScreen(ModImage picture, int x, int y) => Game.Graphics.DrawScreenInFront(picture, x - Game.Camera.X, y - Game.Camera.Y);
+    protected static void OnScreen(ModImage picture, int x, int y)
+    {
+        if (Crew.IsMany)
+        {
+            Game.Graphics.DrawWorldInFront(picture, 0, x, y, 3);   // (each of them may have a view of his own)
+            return;
+        }
+        Game.Graphics.DrawScreenInFront(picture, x - Game.Camera.X, y - Game.Camera.Y);
+    }
+
+    /// The uppermost line of the world that is seen.
+    protected static int SeenFrom => Machine.Top;
 
     /// The view keeps this line of the room in its middle as long as Link is not far from it (for a fight whose things lie in the floor
     /// before him); null: it goes with Link.
@@ -112,7 +130,7 @@ internal abstract partial class OwnFight : BossFight
     /// The view leans from Link towards him, so that his head is not lost behind the hearts or over the picture's edge.
     private (int X, int Y)? Look()
     {
-        if (_floor is not { } floor || Tower.Now.Here != floor || Body == null || IsAtTheStairs(floor))
+        if (_floor is not { } floor || Tower.Now.Here != floor || Body == null || Crew.IsMany || IsAtTheStairs(floor))   // (several: the picture has to hold them all)
         {
             return null;
         }
@@ -134,20 +152,35 @@ internal abstract partial class OwnFight : BossFight
             return;
         }
         int x = floor.ToWorldX((int)X), y = floor.ToWorldY((int)(Y - Z)), tall = GeraldArt.Bubble(_words, false).Height;
-        bool below = y - _high - 4 - tall - Game.Camera.Y < 56;   // (the hearts would hide it)
+        bool below = y - _high - 4 - tall - SeenFrom < 56;   // (the hearts would hide it)
         if (below && SpeaksAside > 0)
         {
             var aside = GeraldArt.Bubble(_words, false);
-            OnScreen(aside, Machine.KeepIn(x - SpeaksAside - aside.Width, aside.Width), Math.Max(y - _high + 20, Game.Camera.Y + 60));   // (under the magic meter)
+            OnScreen(aside, Machine.KeepIn(x - SpeaksAside - aside.Width, aside.Width), Math.Max(y - _high + 20, SeenFrom + 60));   // (under the magic meter)
             return;
         }
         var bubble = GeraldArt.Bubble(_words, below);
         // (never over his bar at the foot of the picture)
-        OnScreen(bubble, Machine.KeepIn(x - bubble.Width / 2, bubble.Width), below ? Math.Min(y + 6, Game.Camera.Y + 182 - tall) : y - _high - 4 - tall);
+        OnScreen(bubble, Machine.KeepIn(x - bubble.Width / 2, bubble.Width), below ? Math.Min(y + 6, (Crew.IsMany ? Game.World.View.Y + Game.World.View.Height - 42 : Game.Camera.Y + 182) - tall) : y - _high - 4 - tall);
     }
 
     /// He or what he throws meets Link here (its middle): the engine's own touch, with a push.
     protected void Strike(Floor floor, float x, float y, float halfWide, float halfHigh)
+    {
+        if (Crew.IsMany)
+        {
+            StrikeAll(floor, x, y, halfWide, halfHigh);
+        }
+        else
+        {
+            StrikeHim(floor, x, y, halfWide, halfHigh);
+        }
+    }
+
+    private void StrikeAll(Floor floor, float x, float y, float halfWide, float halfHigh) => Crew.Each(_ => StrikeHim(floor, x, y, halfWide, halfHigh));
+
+    /// Only the one who is Game.Link now.
+    protected void StrikeHim(Floor floor, float x, float y, float halfWide, float halfHigh)
     {
         if (Game.Link.Blinking == 0 && Body != null && BossArt.Meets(floor, x, y, halfWide, halfHigh))
         {
@@ -224,6 +257,18 @@ internal abstract partial class OwnFight : BossFight
         {
             return;
         }
+        if (Crew.IsMany)
+        {
+            Crew.As(Boss.Aimed(floor, Age, LooksRound, NeedsGuest), () => Goes(floor));
+        }
+        else
+        {
+            Goes(floor);
+        }
+    }
+
+    private void Goes(Floor floor)
+    {
         Hurt = Math.Max(0, Hurt - 1);
         if (Body.Health is > 0 and < 99 && !Dying)
         {
@@ -281,10 +326,10 @@ internal abstract partial class OwnFight : BossFight
         }
         else if (_clink == 0 && Hurt == 0 && Body.PendingDamage == 0 && CanBeMet)
         {
-            if (FightTools.IsCut(floor, X + fx + wide / 2f, Y - Z + fy + high * .7f, 24 + wide / 2, 10 + wide / 2))
+            if (FightCrew.WhoCuts(floor, X + fx + wide / 2f, Y - Z + fy + high * .7f, 24 + wide / 2, 10 + wide / 2) is { } cutter)
             {
                 _clink = 20;
-                Meets(floor);
+                MeetsBy(floor, cutter);
             }
             else if (IsMetByOther(floor))
             {
@@ -300,6 +345,8 @@ internal abstract partial class OwnFight : BossFight
     }
 
     private int _clink;
+
+    private void MeetsBy(Floor floor, LinkPlayer cutter) => Crew.As(cutter, () => Meets(floor));
 
     private void Move(Floor floor)
     {
@@ -324,10 +371,21 @@ internal abstract partial class OwnFight : BossFight
         Motes.Draw(floor);
         if (!Dying)
         {
-            DrawHelp(floor);
+            if (Crew.IsMany)
+            {
+                var (one, age) = Boss.GoesFor;
+                FightCrew.Mark(one, age);
+                DrawHelpOf(floor, Crew.First);
+            }
+            else
+            {
+                DrawHelp(floor);
+            }
         }
         Speak(floor);
     }
+
+    private void DrawHelpOf(Floor floor, LinkPlayer one) => Crew.As(one, () => DrawHelp(floor));
 
     public override int Count(Floor floor, Sprite foe, DamageArgs blow)
     {
@@ -355,7 +413,25 @@ internal abstract partial class OwnFight : BossFight
         {
             return;
         }
-        Took(floor, Left - 1);
+        if (Boss.Units == 0)
+        {
+            Felt(floor);
+            return;
+        }
+        Took(floor, Left - Boss.Units);
+    }
+
+    public sealed override void Grazed(Floor floor, Sprite foe, DamageArgs blow)
+    {
+        base.Grazed(floor, foe, blow);
+        Felt(floor);
+    }
+
+    // (several Links: a blow, but not a whole one yet)
+    private void Felt(Floor floor)
+    {
+        Hurt = 24;
+        Counted(floor);
     }
 
     public sealed override void Wounded(Floor floor, Sprite foe, DamageArgs blow, int left)

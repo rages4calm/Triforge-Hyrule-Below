@@ -12,9 +12,9 @@ internal sealed class Blocks : Part
     private readonly Dictionary<Storey.Field, float> _up = new();       // 0 in the floor, 1 up
     private readonly HashSet<Actor> _flew = new();                      // shots that have struck already
     private readonly List<(float X, float Y, float Dx, float Dy, int Age, int State)> _sparks = new();
-    private Storey.Field _under;             // the blocks came up under him: these carry him until he is off them
+    private readonly HashSet<Storey.Field> _under = new();   // the blocks came up under him: these carry him until he is off them
     private Floor _floor, _left;
-    private bool _swung;
+    private readonly bool[] _swung = new bool[Crew.Most];
     private int _struck, _orb;
 
     /// 0: the orange ones are up, 1: the blue ones.
@@ -42,9 +42,9 @@ internal sealed class Blocks : Part
         _up.Clear();
         _flew.Clear();
         _sparks.Clear();
-        _under = null;
+        _under.Clear();
         _floor = null;
-        _swung = true;
+        Array.Fill(_swung, true);
         _struck = -999;
         State = 0;
     }
@@ -124,12 +124,12 @@ internal sealed class Blocks : Part
         {
             return;
         }
-        Strike(floor);
+        Crew.Each(Strike, floor);
         Shots(floor);
-        if (_under != null && !IsOn(floor, _under))
+        if (_under.Count > 0 && _under.RemoveWhere(field => !Crew.Is(IsOn, floor, field)) > 0)
         {
-            _under = null;   // (he has stepped off: now they are in the way like all others)
-            floor.Storey.SetBlocks(State);
+            // (he has stepped off: now they are in the way like all others)
+            floor.Storey.SetBlocks(State, _under.Contains);
             Tell(floor);
         }
         foreach (var field in floor.Storey.Fields)
@@ -156,16 +156,17 @@ internal sealed class Blocks : Part
     private void Strike(Floor floor)
     {
         bool swing = Game.Link.IsSwingingSword || Game.Link.IsDashing || (Tower.Pressed & Buttons.A) != 0;
+        ref bool swung = ref _swung[Crew.Now];
         if (!swing)
         {
-            _swung = false;
+            swung = false;
             return;
         }
-        for (int k = 0; k < floor.Storey.Orbs.Count && !_swung; k++)
+        for (int k = 0; k < floor.Storey.Orbs.Count && !swung; k++)
         {
             if (Reaches(floor, floor.Storey.Orbs[k]))
             {
-                _swung = true;
+                swung = true;
                 Swap(floor, k);
             }
         }
@@ -226,8 +227,16 @@ internal sealed class Blocks : Part
         State = 1 - State;
         _struck = Tower.Frame;
         _orb = orb;
-        _under = floor.Storey.Fields.Find(f => f.IsUp(State) && IsOn(floor, f));
-        floor.Storey.SetBlocks(State, f => f == _under);
+        _under.Clear();
+        if (Crew.IsMany)
+        {
+            _under.UnionWith(floor.Storey.Fields.Where(f => f.IsUp(State) && Crew.Is(IsOn, floor, f)));
+        }
+        else if (floor.Storey.Fields.Find(f => f.IsUp(State) && IsOn(floor, f)) is { } his)
+        {
+            _under.Add(his);
+        }
+        floor.Storey.SetBlocks(State, _under.Contains);
         Tell(floor);
         foreach (var each in floor.Storey.Orbs)
         {

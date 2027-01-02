@@ -125,9 +125,8 @@ internal sealed partial class VendFight
                 }
                 good.Age = 9999;
             }
-            else if (!good.Hit && good.Z < 12 && Game.Link.Blinking == 0 && BossArt.Meets(floor, good.X, good.Y - 3, 5, 3))
+            else if (!good.Hit && good.Z < 12 && FightCrew.Hurt(floor, good.X, good.Y - 3, 5, 3, 4))
             {
-                Game.Link.Damage(4);
                 good.Hit = true;
             }
         }
@@ -214,17 +213,21 @@ internal sealed partial class VendFight
         }
     }
 
+    private bool IsInTheFoam((int X, int Y) feet)
+    {
+        float dx = feet.X - X, dy = feet.Y - 4 - Y, along = dx * MathF.Cos(_jet) + dy * MathF.Sin(_jet), aside = dy * MathF.Cos(_jet) - dx * MathF.Sin(_jet);
+        return along > 20 && along < JetFar && Math.Abs(aside) < 14;
+    }
+
     private void Spray(Floor floor)
     {
         if (Every(12))
         {
             Game.Sound.PlayEffect(SoundEffect.WaterFill);
         }
-        var (fx, fy) = FightTools.Feet(floor);
-        float dx = fx - X, dy = fy - 4 - Y, along = dx * MathF.Cos(_jet) + dy * MathF.Sin(_jet), aside = dy * MathF.Cos(_jet) - dx * MathF.Sin(_jet);
-        if (Age < JetLasts - 8 && along > 20 && along < JetFar && Math.Abs(aside) < 14 && Game.Link.Blinking == 0 && Game.Link.Z < 12)
+        if (Age < JetLasts - 8)
         {
-            Game.Link.Damage(4);
+            FightCrew.HurtWhere(floor, this, static (it, at) => it.IsInTheFoam(at), 4, highest: 12);
         }
         if (Age >= _lasts)
         {
@@ -292,10 +295,7 @@ internal sealed partial class VendFight
                     Game.Sound.PlayEffect(SoundEffect.SmallSplash);
                     Motes.Add(_e5.X, _e5.Y, 1, 0, 0, .2f, 40, 5, Leaf, LeafDark);
                 }
-                if (Game.Link.Blinking == 0 && BossArt.Meets(floor, _e5.X, _e5.Y - 5, 8, 4))
-                {
-                    Game.Link.Damage(8);   // (it only wants to be near him)
-                }
+                FightCrew.Hurt(floor, _e5.X, _e5.Y - 5, 8, 4, 8);   // (it only wants to be near him)
                 break;
             }
         }

@@ -8,6 +8,20 @@ internal static class OwnBulk
     /// Out of it at the nearest side that has floor, a few pixels a frame. x, y: its foot; back and front: how far its floor goes.
     public static void KeepOut(Floor floor, float x, float y, int halfWide, int back = 16, int front = 8)
     {
+        if (Crew.IsMany)
+        {
+            KeepAllOut(floor, x, y, halfWide, back, front);
+        }
+        else
+        {
+            KeepHimOut(floor, x, y, halfWide, back, front);
+        }
+    }
+
+    private static void KeepAllOut(Floor floor, float x, float y, int halfWide, int back, int front) => Crew.Each(_ => KeepHimOut(floor, x, y, halfWide, back, front));
+
+    private static void KeepHimOut(Floor floor, float x, float y, int halfWide, int back, int front)
+    {
         if (Game.Link.State != LinkState.Ground || Game.Memory.link_incapacitated_timer > 0)
         {
             return;

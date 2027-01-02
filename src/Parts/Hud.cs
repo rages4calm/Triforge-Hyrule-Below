@@ -7,6 +7,7 @@ namespace HyruleBelow;
 internal sealed class Hud : Part
 {
     private const int PlateWidth = 61, Height = 13, BarWidth = 132, Margin = 6;
+    private const int OverTheThird = 36;   // (in one picture for all, the third player's hearts are in that corner)
 
     /// Off: for pictures and films.
     public bool IsShown = true;
@@ -147,6 +148,10 @@ internal sealed class Hud : Part
     {
         var view = Game.Graphics.View.Current;
         (_x, _y) = Game.Controls.ByTouch ? (22, 62 + over) : (Margin - view.Sides, (view.Taller ? 240 : 224) - Margin - 2 * Height);
+        if (Crew.Count > 2 && !Crew.All[2].IsComputer && !Game.Controls.ByTouch)
+        {
+            _y -= OverTheThird;
+        }
         _part.Area = new Box(_x, _y - over, PlateWidth, 2 * Height + over);
     }
 
@@ -157,7 +162,11 @@ internal sealed class Hud : Part
         var at = _part.Place;
         int over = _y - _part.Area.Y;
         int y = at.Y + over + down;
-        Game.Graphics.DrawScreenInFront(picture, at.X + Machine.CameraShift(), y - (Game.Graphics.View.Current.Taller ? 8 : 0));
+        Machine.InFront(picture, at.X, y - (Game.Graphics.View.Current.Taller ? 8 : 0));
+        if (Crew.IsMany)
+        {
+            return;   // (that one is in the game's display, which is seen on a ride too)
+        }
         Tower.Scene?.Over.Add((picture, at.X, y));   // (on a ride the game shows no sprites: into the view itself too)
     }
 

@@ -172,7 +172,7 @@ internal sealed class Foes : Part
             OverAHole(floor, foe);
             Restless(floor, foe);
             InAWall(floor, foe);
-            if (foe.Odd > 0 && !foe.Greeted && Math.Abs(foe.Body.X - Game.Link.X) < 100 && Math.Abs(foe.Body.Y - Game.Link.Y) < 80)
+            if (foe.Odd > 0 && !foe.Greeted && Crew.NearestAt(foe.Body.X, foe.Body.Y) is var near && Math.Abs(foe.Body.X - near.X) < 100 && Math.Abs(foe.Body.Y - near.Y) < 80)
             {
                 foe.Greeted = true;
                 Tower.Part<OddOnes>().Greets(foe.Body, OddOnes.Of(foe.Odd), floor);
@@ -187,7 +187,7 @@ internal sealed class Foes : Part
         {
             // not before his nose
             var next = _coming.Peek();
-            var (x, y) = floor.LinkAt;
+            var (x, y) = floor.NearestLink(next.X, next.Y);
             if (Math.Abs(next.X - x) + Math.Abs(next.Y - y) > 90)
             {
                 Put(floor, _coming.Dequeue());
@@ -251,7 +251,8 @@ internal sealed class Foes : Part
         foe.Rest = 0;
         var m = Game.Memory;
         // (the game's own sixteen ways, from up round to the right)
-        double way = Math.Atan2(Game.Link.X - body.X, body.Y - Game.Link.Y - 8);
+        var (lx, ly) = Crew.NearestAt(body.X, body.Y);
+        double way = Math.Atan2(lx - body.X, body.Y - ly - 8);
         m.Set_sprite_A(body.Slot, (byte)((int)Math.Round(way * 8 / Math.PI) & 15));
         m.Set_sprite_B(body.Slot, 64);
         m.Set_sprite_ai_state(body.Slot, 1);
@@ -273,6 +274,12 @@ internal sealed class Foes : Part
         if (unseen.Count == 0)
         {
             return;
+        }
+        if (Crew.IsMany)
+        {
+            // (the one any of them is nearest to, and him it goes for)
+            var one = unseen.MinBy(l => Crew.Nearest(l.Body.X, l.Body.Y).DistanceTo(l.Body.X, l.Body.Y)).Body;
+            (x, y) = floor.NearestLink(one.X - floor.ToWorldX(0), one.Y - floor.ToWorldY(0));
         }
         var body = unseen.OrderBy(l => Far(l.Body)).First().Body;
         bool close = Far(body) <= near;

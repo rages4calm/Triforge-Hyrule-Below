@@ -92,7 +92,7 @@ internal sealed partial class Rival
     private static (int Left, int Top, bool Below) Over(Floor floor, ModImage image, int x, int y, int up)
     {
         int wx = floor.ToWorldX(x), left = wx - image.Width / 2, top = floor.ToWorldY(y - up) - image.Height;
-        bool below = top - Game.Camera.Y < 50;
+        bool below = top - Machine.Top < 50;
         if (below)
         {
             top = floor.ToWorldY(y + 5);
@@ -165,7 +165,7 @@ internal sealed partial class Rival
         }
         // their words go along as long as they can be read
         var sign = GardenArt.Sign(_text, Numbers.Gold);
-        int top = floor.ToWorldY(_y - (int)high - (int)(art.Height / 2 / d)) - sign.Height - 2, eyes = Game.Camera.Y;
+        int top = floor.ToWorldY(_y - (int)high - (int)(art.Height / 2 / d)) - sign.Height - 2, eyes = Machine.Top;
         ToRead(sign, Machine.KeepIn(floor.ToWorldX(_x) - sign.Width / 2, sign.Width), Math.Clamp(top, eyes + 54, eyes + 178));
     }
 
@@ -179,7 +179,7 @@ internal sealed partial class Rival
         if (_medal > 0)
         {
             var medal = OwnArt.Of("rival_medal");
-            var (lx, ly) = floor.LinkAt;
+            var (lx, ly) = Crew.IsMany && _who < Crew.Count ? (Crew.All[_who].X - floor.ToWorldX(0), Crew.All[_who].Y - floor.ToWorldY(0)) : floor.LinkAt;
             int rise = Math.Min(12, 210 - _medal);
             medal.Over(floor, "medal", 0, lx + 8, ly - rise + (_medal / 20 & 1));
         }

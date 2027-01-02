@@ -14,9 +14,9 @@ internal sealed class Ice : Part
     private readonly List<(int X, int Y, int Age)> _glints = new();
     private readonly List<int> _tiles = new();
     private Floor _of;
-    private bool _on;
-    private int _x, _y;                        // where he was a frame ago
-    private (int X, int Y) _free;              // where he last stood clear of every wall
+    private readonly bool[] _on = new bool[Crew.Most];
+    private readonly (int X, int Y)[] _was = new (int, int)[Crew.Most];      // where each of them was a frame ago
+    private readonly (int X, int Y)[] _free = new (int, int)[Crew.Most];     // where he last stood clear of every wall
 
     public override void Begin(bool resumed) => Forget();
 
@@ -25,7 +25,7 @@ internal sealed class Ice : Part
     private void Forget()
     {
         _of = null;
-        _on = false;
+        Array.Clear(_on);
         _glints.Clear();
         _tiles.Clear();
     }
@@ -45,7 +45,7 @@ internal sealed class Ice : Part
             return;
         }
         _of = floor;
-        (_x, _y) = _free = floor.LinkAt;
+        Crew.Each(_ => _was[Crew.Now] = _free[Crew.Now] = floor.LinkAt);
         if (!floor.Record.Open && Tower.Climb.Notes.TryAdd("ice.told", 1))
         {
             Tower.Announce("Somebody mopped up here. In winter. Brake early.");
@@ -60,7 +60,7 @@ internal sealed class Ice : Part
         {
             return;
         }
-        Slide(floor);
+        Crew.Each(Slide, floor);
         if (_glints.Count < 5 && _dice.Next(14) == 0)
         {
             int t = _tiles[_dice.Next(_tiles.Count)];
@@ -95,25 +95,26 @@ internal sealed class Ice : Part
 
     private void Slide(Floor floor)
     {
+        int me = Crew.Now;
         var m = Game.Memory;
         var (x, y) = floor.LinkAt;
         // the game lets a slide at an angle go through the corner of a wall, and there he would be stuck: back to where he was free
         if (Walled(floor, x, y, 4) && m.link_flag_moving != 0)
         {
-            (x, y) = _free;
+            (x, y) = _free[me];
             Game.Link.X = floor.ToWorldX(x);
             Game.Link.Y = floor.ToWorldY(y);
             m.swimcoll_var7[0] = m.swimcoll_var7[1] = 0;
         }
         else if (!Walled(floor, x, y, 1))
         {
-            _free = (x, y);
+            _free[me] = (x, y);
         }
-        int dx = x - _x, dy = y - _y;
-        (_x, _y) = (x, y);
+        int dx = x - _was[me].X, dy = y - _was[me].Y;
+        _was[me] = (x, y);
         bool on = m.link_flag_moving != 0 && Game.Link.State == LinkState.Ground && m.link_is_running == 0;
-        bool comes = on && !_on;
-        _on = on;
+        bool comes = on && !_on[me];
+        _on[me] = on;
         if (!on)
         {
             return;

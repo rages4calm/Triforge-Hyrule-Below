@@ -162,7 +162,7 @@ internal sealed class Prizes : Part
         if (prize == Prize.Heart)
         {
             Game.Link.MaxHealth = Math.Min(160, Game.Link.MaxHealth + 8);
-            Game.Memory.link_health_current = BossRush.Is ? BossRush.Breath() : Game.Memory.link_health_capacity;
+            Crew.Each(_ => Game.Memory.link_health_current = BossRush.Is ? BossRush.Breath() : Game.Memory.link_health_capacity);
         }
         else
         {

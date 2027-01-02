@@ -67,8 +67,21 @@ internal static class Yard
     /// finished picture, so the hour and the shadows are on it too. (After Scene.Render, before Scene.Draw.)
     public static void Cover(Scene scene, Floor yard)
     {
-        const int wide = 48, high = 56;
+        if (Crew.IsMany)
+        {
+            for (int k = 0; k < Crew.Count; k++)
+            {
+                Cover(scene, yard, Crew.All[k].X - yard.ToWorldX(0), Crew.All[k].Y - yard.ToWorldY(0));
+            }
+            return;
+        }
         var (lx, ly) = yard.LinkAt;
+        Cover(scene, yard, lx, ly);
+    }
+
+    private static void Cover(Scene scene, Floor yard, int lx, int ly)
+    {
+        const int wide = 48, high = 56;
         (lx, ly) = (lx - 16, ly - 20);
         uint[] cut = null;
         int left = (int)MathF.Round(lx + OffX - (scene.View.CamX - 128)) - Scene.Left;

@@ -15,7 +15,7 @@ internal sealed class EasyRiddle : Riddle
 
     protected override void Work()
     {
-        if (In(X - 13, Y - 11, 26, 22))
+        if (AnyIn(X - 13, Y - 11, 26, 22))
         {
             Done = 1;
         }
@@ -93,7 +93,7 @@ internal sealed class DoNotRiddle : Riddle
 
     protected override void Work()
     {
-        bool on = In(X - 13, Y - 11, 26, 22);
+        bool on = AnyIn(X - 13, Y - 11, 26, 22);
         _quiet = _steps == 0 ? _quiet + 1 : 0;
         if (on && !_on && Age - _last > 80)   // (what we say wants to be read)
         {

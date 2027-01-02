@@ -42,6 +42,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
     private int _calm, _knock;                        // frames since the last blow on the weight, and until the next one counts
     private float _weightZ, _fall;                    // how high the weight hangs, and how fast it drops
     private bool _iron;                               // it is there
+    private int _rider;                               // of several Links the one who stepped in
 
     public override int[] Floors => [60];
     // (while it hopes, and while he rides: what is played in such a place)
@@ -54,6 +55,8 @@ internal sealed partial class LiftFight : OwnFight, ITaught
     protected override int MostHits => 3;
     protected override bool Bites => false;           // (one walks into it, and that is all)
     protected override (int X, int Y, int Wide, int High) Flesh => _does == Does.Rides ? (-26, -56, 52, 60) : (-24, -46, 48, 48);
+
+    protected override bool LooksRound => _does is not (Does.Hunts or Does.Bursts or Does.Rides or Does.Arrives);
 
     private int Phase => Left > Second ? 1 : Left > Third ? 2 : 3;
     private bool IsLate => Left <= (Phase == 1 ? All - 3 : Phase == 2 ? Second - 3 : 2);
@@ -149,10 +152,17 @@ internal sealed partial class LiftFight : OwnFight, ITaught
                 Fall();
                 break;
             case Does.Asks:
-                Ask(floor, feet);
+                Ask(floor);
                 break;
             case Does.Rides:
-                Ride(floor);
+                if (Crew.IsMany)
+                {
+                    RideOfOne(floor);
+                }
+                else
+                {
+                    Ride(floor);
+                }
                 break;
             case Does.Arrives when Age >= _lasts:
                 Says("Come again. Please.", Tall, 90);
@@ -359,7 +369,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         }
         if (_does == Does.Rides)
         {
-            PutOut(floor);
+            PutHimOut(floor);
             Says("In THERE? During the MUSIC?", Tall, 120);
         }
         else if (Left == Second)
@@ -703,9 +713,19 @@ internal sealed partial class LiftFight : OwnFight, ITaught
 
     private bool IsInside((int X, int Y) feet) => Math.Abs(feet.X - X) < 17 && feet.Y > Y - 16 && feet.Y < Y + 5;
 
-    private void Ask(Floor floor, (int X, int Y) feet)
+    private bool StepsIn(Floor floor)
     {
-        if (Age > 20 && Game.Link.State == LinkState.Ground && IsInside(feet))
+        if (Game.Link.State != LinkState.Ground || !IsInside(FightTools.Feet(floor)))
+        {
+            return false;
+        }
+        _rider = Crew.Now;
+        return true;
+    }
+
+    private void Ask(Floor floor)
+    {
+        if (Age > 20 && (Crew.IsMany ? Crew.Is(StepsIn, floor) : StepsIn(floor)))
         {
             _rides++;
             Do(Does.Rides, 330);
@@ -739,6 +759,20 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         Game.Sound.PlayEffect(SoundEffect.DoorShut);
         _step = 1;       // (the doors come next, and then it asks again)
     }
+
+    // the others wait outside
+    private void RideOfOne(Floor floor)
+    {
+        if (_rider < Crew.Count && Crew.Stands(Crew.All[_rider]))
+        {
+            Crew.As(Crew.All[_rider], () => Ride(floor));
+            return;
+        }
+        Says("He fell asleep. In ME.", Tall, 110);   // (out of hearts in there)
+        Do(Does.Arrives, 190);
+    }
+
+    private void PutHimOut(Floor floor) => Crew.As(_rider < Crew.Count && Crew.Stands(Crew.All[_rider]) ? Crew.All[_rider] : null, () => PutOut(floor));
 
     // it stands where it stood. Nobody tells it
     private void Ride(Floor floor)
@@ -778,13 +812,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
     }
 
     // (the engine's own touch takes nearly half of his hearts up here)
-    private static void Hit(Floor floor, float x, float y, float halfWide, float halfHigh)
-    {
-        if (Game.Link.Blinking == 0 && BossArt.Meets(floor, x, y, halfWide, halfHigh))
-        {
-            Game.Link.Damage(8);
-        }
-    }
+    private static void Hit(Floor floor, float x, float y, float halfWide, float halfHigh) => FightCrew.Hurt(floor, x, y, halfWide, halfHigh, 8);
 
     private static float Ease(float t) => Math.Clamp(t, 0, 1) is var c ? c * c * (3 - 2 * c) : 0;
 

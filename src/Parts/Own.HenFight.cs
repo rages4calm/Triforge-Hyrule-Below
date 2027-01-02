@@ -48,6 +48,8 @@ internal sealed partial class HenFight : OwnFight
     public override int BlowsOn(int floor) => Sitting + Standing + Bare;
     public override string Greeting(Floor floor) => floor.Record.Wounds == 0 ? "Floor 50. Half way. She has heard about you and the chickens." : "Floor 50. She kept your place warm.";
 
+    protected override bool LooksRound => _does is not (Does.Strains or Does.Plops or Does.Flicks or Does.Rears or Does.Pecks or Does.Gusts or Does.Flies or Does.Hangs or Does.Drops or Does.Winds or Does.Throws);
+
     private bool IsBare => Left <= Bare && _does is not Does.Swells;
     private bool IsLate => Left <= (Left > Standing + Bare ? Standing + Bare + 3 : Left > Bare ? Bare + 2 : 2);
 
@@ -77,7 +79,7 @@ internal sealed partial class HenFight : OwnFight
     {
         if (_does == Does.Gusts)
         {
-            Game.Memory.drag_player_x = Game.Memory.drag_player_y = 0;
+            Crew.Each(_ => Drag(0, 0));
         }
         _does = Does.Waits;
         ForgetBrood();
@@ -201,7 +203,7 @@ internal sealed partial class HenFight : OwnFight
                 Cluck(0);
                 break;
             case Does.GetsUp:
-                Shoo(floor, lx, ly);
+                Shoo(floor);
                 if (IsOver)
                 {
                     Upright();
@@ -233,7 +235,7 @@ internal sealed partial class HenFight : OwnFight
                 Game.Sound.PlayEffect(SoundEffect.Pop);
                 break;
             case Does.Frees:
-                Shoo(floor, lx, ly);
+                Shoo(floor);
                 if (IsOver)
                 {
                     Do(Does.Stands, 24);
@@ -248,6 +250,12 @@ internal sealed partial class HenFight : OwnFight
                 break;
             case Does.Gusts:
                 Gust(floor, ly);
+                Crew.Each(Drifts, floor);
+                if (IsOver)
+                {
+                    Crew.Each(_ => Drag(0, 0));
+                    Do(Does.Stands, 40);
+                }
                 break;
             case Does.Crouches when IsOver:
                 Do(Does.Flies, IsLate ? 120 : 140);
@@ -259,7 +267,7 @@ internal sealed partial class HenFight : OwnFight
                 Fly(floor, away ? ((int)X, (int)Y) : feet);
                 break;
             case Does.Lands:
-                Shoo(floor, lx, ly);
+                Shoo(floor);
                 if (IsOver)
                 {
                     Do(Does.Stands, 26);
@@ -387,10 +395,13 @@ internal sealed partial class HenFight : OwnFight
     }
 
     /// Who stands at her side when she comes to is put aside, not bitten (never over the edge).
-    private void Shoo(Floor floor, int lx, int ly)
+    private void Shoo(Floor floor) => Crew.Each(Aside, floor);
+
+    private void Aside(Floor floor)
     {
+        var (lx, ly) = FightTools.Feet(floor);
         float dx = lx - X, dy = ly - Y, far = Math.Max(1, MathF.Sqrt(dx * dx + dy * dy));
-        if (far < 58 && FightTools.IsFloor(floor, lx + 20 * dx / far, ly + 20 * dy / far) && !IsAtTheStairs(floor))
+        if (far < 58 && FightTools.IsFloor(floor, lx + 20 * dx / far, ly + 20 * dy / far) && ly >= FightCrew.Hall)
         {
             Drag((int)MathF.Round(3 * dx / far), (int)MathF.Round(3 * dy / far));
         }
@@ -512,9 +523,9 @@ internal sealed partial class HenFight : OwnFight
     private void Peck(Floor floor)
     {
         var (bx, by) = BeakAt;
-        if (Age is > 1 and < 9 && Game.Link.Blinking == 0 && BossArt.Meets(floor, bx, by - 5, 12, 8))
+        if (Age is > 1 and < 9)
         {
-            Game.Link.Damage(8);   // (Foes says how much it is on this floor; half of what all of her weighs)
+            FightCrew.Hurt(floor, bx, by - 5, 12, 8, 8);   // (Foes says how much it is on this floor; half of what all of her weighs)
         }
         if (Age == 2)
         {
@@ -541,21 +552,20 @@ internal sealed partial class HenFight : OwnFight
         {
             Game.Sound.PlayEffect(SoundEffect.WingFlap);
         }
-        // leaning into it one gets on slowly; who does nothing drifts to the edge
-        if (Age > 8 && Game.Link.State == LinkState.Ground && !IsAtTheStairs(floor) && Age % 5 != 0)
-        {
-            Drag(way, 0);
-        }
         if (Age % (IsLate ? 17 : 22) == 8)
         {
             float y = Math.Clamp(ly + Dice.Next(-44, 45), 216, 456);
             Shots.Add(Dart(way > 0 ? 0 : 4), X + way * 30, y, 4, way * 2.6f, 0, 0, 170, false);
         }
         Scatter(way * 2.4f);
-        if (IsOver)
+    }
+
+    // leaning into it one gets on slowly; who does nothing drifts to the edge
+    private void Drifts(Floor floor)
+    {
+        if (Age > 8 && Game.Link.State == LinkState.Ground && FightTools.Feet(floor).Y >= FightCrew.Hall && Age % 5 != 0)
         {
-            Game.Memory.drag_player_x = Game.Memory.drag_player_y = 0;
-            Do(Does.Stands, 40);
+            Drag(_right ? 1 : -1, 0);
         }
     }
 
@@ -915,14 +925,30 @@ internal sealed partial class HenFight : OwnFight
     // he is behind all of her: a small arrow over her says where
     private void PaintLink(Floor floor)
     {
-        var (lx, ly) = FightTools.Feet(floor);
+        if (!Crew.IsMany)
+        {
+            PaintLink(floor, FightTools.Feet(floor));
+            return;
+        }
+        foreach (var one in Crew.All)
+        {
+            if (Crew.Stands(one))
+            {
+                PaintLink(floor, FightCrew.FeetOf(floor, one));
+            }
+        }
+    }
+
+    private void PaintLink(Floor floor, (int X, int Y) feet)
+    {
+        var (lx, ly) = feet;
         if (Dying || Z > 20 || Math.Abs(lx - X) > 34 || Y - ly is < 8 or > 62)
         {
             return;
         }
         var arrow = OwnArt.Of("henmark");
         var look = _arrow ??= new ModImage(arrow.Width, arrow.Height, arrow.Pixels("here", 0));
-        Game.Graphics.DrawScreenInFront(look, floor.ToWorldX(lx - arrow.Width / 2) - Game.Camera.X, floor.ToWorldY(ly - 38 + Tower.Now.Frame / 12 % 2) - Game.Camera.Y);
+        OnScreen(look, floor.ToWorldX(lx - arrow.Width / 2), floor.ToWorldY(ly - 38 + Tower.Now.Frame / 12 % 2));
     }
 
     private static ModImage _arrow;

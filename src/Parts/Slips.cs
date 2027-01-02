@@ -11,12 +11,15 @@ internal sealed class Slips : Part
     private const int Slipping = 1, Falls = 2;       // the game's own numbers
     private const int Long = 45, TooLong = 100;
 
-    private int _for;
+    private readonly int[] _for = new int[Crew.Most];
 
-    public override void Begin(bool resumed) => _for = 0;
+    public override void Begin(bool resumed) => Array.Clear(_for);
 
-    public override void Frame(Floor floor)
+    public override void Frame(Floor floor) => Crew.Each(Hang, floor);
+
+    private void Hang(Floor floor)
     {
+        ref int hangs = ref _for[Crew.Now];
         var m = Game.Memory;
         if (Game.Link.State == LinkState.Electrocution)
         {
@@ -24,29 +27,40 @@ internal sealed class Slips : Part
         }
         if (m.link_player_handler_state != Slipping || m.player_near_pit_state >= Falls || m.main_module_index != 7 || m.submodule_index != 0)
         {
-            _for = 0;
+            hangs = 0;
             if (Tower.Frame % 60 == 0 && m.link_player_handler_state == 0 && m.main_module_index == 7 && m.submodule_index == 0)
             {
                 FromTheLedge(floor);
             }
             return;
         }
-        _for++;
-        if (_for >= Long)
+        hangs++;
+        if (hangs >= Long)
         {
             m.fallhole_var1 = m.fallhole_var2 = 0;
         }
-        if (_for >= TooLong)
+        if (hangs >= TooLong)
         {
             var (lx, ly) = floor.LinkAt;
             var (x, y) = floor.NearestStand(lx, ly + 8);
+            for (int k = 1; k < 24 && (x, y) == (lx, ly + 8) && !floor.IsFirmNow(x, y); k++)   // (made firm, and a hole now)
+            {
+                foreach (var (dx, dy) in new[] { (-8 * k, 0), (8 * k, 0), (0, -8 * k), (0, 8 * k) })
+                {
+                    if (floor.Stand(lx + dx, ly + 8 + dy) && floor.IsFirmNow(lx + dx, ly + 8 + dy))
+                    {
+                        (x, y) = (lx + dx, ly + 8 + dy);
+                        break;
+                    }
+                }
+            }
             Game.Link.X = floor.ToWorldX(x);
             Game.Link.Y = floor.ToWorldY(y - 8);
             m.link_player_handler_state = 0;
             m.player_near_pit_state = 0;
             m.link_speed_setting = 0;
             Tower.Say($"floor {floor.Number}: he hung at an edge at {lx},{ly}, now at {x},{y - 8}");
-            _for = 0;
+            hangs = 0;
         }
     }
 

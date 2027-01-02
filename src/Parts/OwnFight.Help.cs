@@ -190,13 +190,18 @@ internal abstract partial class OwnFight
     {
         var (fx, fy, wide, high) = Flesh;
         float left = floor.ToWorldX(0) + X + fx, top = floor.ToWorldY(0) + Y - Z + fy;
-        if (Game.Link.ItemInUse == ItemId.Hammer)
+        if (Crew.Is(static () => Game.Link.ItemInUse == ItemId.Hammer))
         {
-            var (x, y) = Spot(floor);
-            var (lx, ly) = FightTools.Feet(floor);
-            return FightTools.Far(x, y, lx, ly - 8) < 30;
+            return Crew.Is(HammersAt, floor);
         }
         return Game.Actors.Ancillas.Any(a => s_weapons.Contains(a.Id) && a.X + 8 > left && a.X < left + wide && a.Y + 8 > top && a.Y < top + high);
+    }
+
+    private bool HammersAt(Floor floor)
+    {
+        var (x, y) = Spot(floor);
+        var (lx, ly) = FightTools.Feet(floor);
+        return Game.Link.ItemInUse == ItemId.Hammer && FightTools.Far(x, y, lx, ly - 8) < 30;
     }
 
     private void DrawHelp(Floor floor)

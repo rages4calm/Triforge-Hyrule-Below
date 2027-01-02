@@ -156,6 +156,15 @@ internal sealed partial class LastFight
         }
     }
 
+    // the mirror is another one's now: the floor comes back, and then his holes
+    private void Afresh()
+    {
+        _squares.RiseAll(20);
+        _beams.Clear();
+        _lay = true;
+        Fade(190);
+    }
+
     // the holes of this round, for the side on which Link is now
     private void Lay(int lx, int ly)
     {
@@ -167,7 +176,7 @@ internal sealed partial class LastFight
             {
                 char hole = holes[r][k];
                 int mine = left ? k : 8 - k, his = 8 - mine;
-                if (hole is 'L' or '#' && !IsUnder(mine, r, lx, ly))
+                if (hole is 'L' or '#' && !IsUnderAny(mine, r))
                 {
                     _squares.Crack(mine, r);
                 }
@@ -178,6 +187,24 @@ internal sealed partial class LastFight
             }
         }
         _under = 0;
+    }
+
+    // under anybody's feet
+    private bool IsUnderAny(int c, int r)
+    {
+        if (!Crew.IsMany)
+        {
+            var (lx, ly) = _floor.LinkAt;
+            return IsUnder(c, r, lx, ly);
+        }
+        foreach (var one in Crew.All)
+        {
+            if (Crew.Stands(one) && IsUnder(c, r, one.X - _floor.ToWorldX(0), one.Y - _floor.ToWorldY(0)))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool IsUnder(int c, int r, int lx, int ly)

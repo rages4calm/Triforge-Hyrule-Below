@@ -45,7 +45,9 @@ internal static class Blows
     public const float EachSword = 1.25f;
 
     /// What a gift adds to every blow (1: nothing). Whoever changes it puts it back in Part.End.
-    public static float Gift { get; set; } = 1;
+    /// Each Link has his own (the bad mood is his).
+    public static float Gift { get => s_gift[Crew.Now]; set => s_gift[Crew.Now] = value; }
+    private static float[] s_gift = [1, 1, 1, 1];
 
     /// What the sword's beam and the canes are worth: more with the gift.
     public static float Beam { get; set; } = .5f;
@@ -205,7 +207,7 @@ internal static class Blows
     private static float s_half;
 
     // the sword's button in the last frames: a sword's blow counts five frames after it struck
-    private static readonly byte[] s_button = new byte[8];
+    private static readonly byte[] s_button = new byte[8 * Crew.Most];   // (of each Link)
     private static int s_at;
     private const int SwordDelay = 5;
 
@@ -213,7 +215,7 @@ internal static class Blows
     public static void Watch()
     {
         s_at = s_at + 1 & 7;
-        s_button[s_at] = Game.Memory.button_b_frames;
+        Crew.Each(_ => s_button[Crew.Now * 8 + s_at] = Game.Memory.button_b_frames);
     }
 
     /// With what he struck.
@@ -242,7 +244,7 @@ internal static class Blows
                     return Stroke.Dash;
                 }
             }
-            byte button = s_button[s_at - SwordDelay + 8 & 7];
+            byte button = s_button[Crew.Now * 8 + (s_at - SwordDelay + 8 & 7)];
             return button >= 0x80 ? Stroke.Spin : button >= 9 ? Stroke.Held : Stroke.Cut;
         }
         return blow.Weapon switch
@@ -304,7 +306,7 @@ internal static class Blows
     /// As a climb starts and ends.
     public static void Reset()
     {
-        Gift = 1;
+        Array.Fill(s_gift, 1);
         Armour = 1;
         Lucky = 10;
         Beam = .5f;

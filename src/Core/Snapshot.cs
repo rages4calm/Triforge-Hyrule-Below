@@ -30,8 +30,8 @@ internal static class Snapshot
         typeof(Crooked), typeof(GeraldCalls),   // (what is outside of the game's picture is in no replay)
     ];
 
-    private static readonly string[] s_ofTower = ["_left", "_save", "_hurtAt", "_arriving", "_beaten"];
-    private static readonly string[] s_shownOfTower = ["Frame", "Height", "Held", "Pressed"];
+    private static readonly string[] s_ofTower = ["_left", "_save", "_hurtAt", "_arriving", "_beaten", "_held", "_pressed"];
+    private static readonly string[] s_shownOfTower = ["Frame", "Height"];
 
     // the mod's own data on foes
     private static readonly object[] s_keys = [.. typeof(Snapshot).Assembly.GetTypes().Where(t => !t.ContainsGenericParameters)

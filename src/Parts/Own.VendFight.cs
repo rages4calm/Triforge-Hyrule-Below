@@ -32,7 +32,8 @@ internal sealed partial class VendFight : OwnFight, IWished
 
     private readonly bool[] _sold = new bool[3];
     private Does _does;
-    private int _lasts, _turn, _order, _pressed, _stands, _said, _paid, _tips;
+    private int _lasts, _turn, _order, _said, _paid, _tips;
+    private readonly int[] _pressed = new int[Crew.Most], _stands = new int[Crew.Most];   // (each Link's own feet)
     private int _wag;                                  // its finger says no for so long
     private bool _right;                               // the side it is stuck at, or it falls to
     private bool _pushed, _late;                       // (late: only E5 is left)
@@ -59,7 +60,9 @@ internal sealed partial class VendFight : OwnFight, IWished
     {
         Leave();
         (X, Y) = (HomeX, HomeY);
-        (_turn, _order, _pressed, _stands, _said, _paid, _tips, _beat) = (0, -1, -1, 0, 0, 0, 0, 0);
+        (_turn, _order, _said, _paid, _tips, _beat) = (0, -1, 0, 0, 0, 0);
+        Array.Fill(_pressed, -1);
+        Array.Clear(_stands);
         (_right, _pushed, _late, _swing, _lean) = (false, false, Phase == 3, Rest, 0);
         for (int k = 0; k < 3; k++)
         {
@@ -75,6 +78,8 @@ internal sealed partial class VendFight : OwnFight, IWished
         _e5.Is = Crawls.Inside;
     }
 
+    protected override bool LooksRound => _does is not (Does.Spits or Does.Tosses or Does.Sprays);
+
     private void Do(Does what, int lasts = 0) => (_does, Age, _lasts) = (what, 0, lasts);
 
     private void Mutters(string[] lines) => Says(lines[_said++ % lines.Length], High, 96);
@@ -88,7 +93,14 @@ internal sealed partial class VendFight : OwnFight, IWished
         bool away = IsAtTheStairs(floor);
         MoveGoods(floor);
         MoveE5(floor, feet);
-        Press(feet);
+        if (Crew.IsMany)
+        {
+            Crew.Each(Press, floor);
+        }
+        else
+        {
+            Press(floor);
+        }
         switch (_does)
         {
             case Does.Waits: Wait(away); break;
@@ -134,19 +146,19 @@ internal sealed partial class VendFight : OwnFight, IWished
 
     private bool Sells(int pad) => Phase == 1 ? !_sold[pad] : Phase == 3 && pad == 1 && _e5.Is == Crawls.Inside && _does is not (Does.Rises or Does.Goes or Does.Lies or Does.Gulps);
 
-    private void Press((int X, int Y) feet)
+    private void Press(Floor floor)
     {
-        int now = Game.Link.State == LinkState.Ground ? PadUnder(feet) : -1;
-        if (now == _pressed)
+        int me = Crew.Now, now = Game.Link.State == LinkState.Ground ? PadUnder(FightTools.Feet(floor)) : -1;
+        if (now == _pressed[me])
         {
             // (it lit up under his feet: whoever stays on it means it)
-            _stands = now >= 0 && _order < 0 && Sells(now) ? _stands + 1 : 0;
-            if (_stands < 30)
+            _stands[me] = now >= 0 && _order < 0 && Sells(now) ? _stands[me] + 1 : 0;
+            if (_stands[me] < 30)
             {
                 return;
             }
         }
-        (_pressed, _stands) = (now, 0);
+        (_pressed[me], _stands[me]) = (now, 0);
         if (now < 0)
         {
             return;
@@ -364,10 +376,7 @@ internal sealed partial class VendFight : OwnFight, IWished
                 Motes.Add(X + foot * 26, Y, 1, foot * .8f * Dice.NextSingle() + (k - 2.5f) * .3f, .4f * (Dice.NextSingle() - .3f), .3f, 22, 5, Light, Dust);
             }
             // toes
-            if (!away && Math.Abs(feet.X - X - foot * 34) < 8 && Math.Abs(feet.Y - Y + 6) < 18 && Game.Link.Blinking == 0)
-            {
-                Game.Link.Damage(4);
-            }
+            FightCrew.HurtWhere(floor, (X: X + foot * 34, Y: Y - 6), static (toes, at) => Math.Abs(at.X - toes.X) < 8 && Math.Abs(at.Y - toes.Y) < 18, 4, true);
             int steps = _beat / Half, coins = Fair(5, 7);
             if (steps % coins == coins - 3 && !away)
             {
@@ -632,7 +641,7 @@ internal sealed partial class VendFight : OwnFight, IWished
         if (_order < 0 && Phase != 2)
         {
             int pad = Phase == 3 ? 1 : Array.FindIndex(_sold, s => !s);
-            if (pad >= 0 && Sells(pad) && _pressed != pad)
+            if (pad >= 0 && Sells(pad) && _pressed[Crew.Now] != pad)
             {
                 // (from behind it: round its corner first)
                 return fy < Y - 8 && Math.Abs(fx - X) < 46 ? new Wish(X + near * 60, fy) : new Wish(s_padX[pad], PadY);

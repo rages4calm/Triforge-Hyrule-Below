@@ -59,7 +59,7 @@ internal sealed class Riddles : Part
         _all.Clear();
         _now = null;
         Asks = false;
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, _, _) =>
         {
             if (Asks && Tower.Playing)
             {
@@ -164,7 +164,7 @@ internal sealed class Riddles : Part
         bool clean = _now.Slips == 0;
         int rupees = 10 + 2 * floor.Block + (clean ? 10 : 0) + _now.Extra;
         Game.Link.Rupees += rupees;
-        Game.Link.Health = Math.Min(Game.Link.MaxHealth, Game.Link.Health + 8);
+        Crew.Each(static link => link.Health = Math.Min(link.MaxHealth, link.Health + 8));
         // (as much as the foes who are not here would have been worth)
         Tower.Part<Levels>().Gain(90 + 4 * floor.Block, Game.Link.X + 8, Game.Link.Y - 20);
         Tower.Part<Numbers>().Show((clean ? "FIRST TRY! +" : "+") + rupees, clean ? Numbers.Gold : Numbers.White, Game.Link.X + 8, Game.Link.Y - 18);

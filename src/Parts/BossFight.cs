@@ -65,6 +65,13 @@ internal abstract class BossFight
         blow.Amount = 1;
     }
 
+    /// A blow that was only a part of a whole one (against several Links it takes more of them): he feels it, and that is all.
+    public virtual void Grazed(Floor floor, Sprite foe, DamageArgs blow)
+    {
+        foe.Health = Math.Min(255, foe.Health + 1);
+        blow.Amount = 1;
+    }
+
     /// A blow that he did not count.
     public virtual void Missed(Floor floor, Sprite foe, DamageArgs blow) { }
 

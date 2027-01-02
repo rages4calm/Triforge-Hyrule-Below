@@ -78,7 +78,7 @@ internal sealed partial class BossRush : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _reading = Game.Events.Input.Read.Subscribe(input =>
+        _reading = Crew.Listen((input, _, _) =>
         {
             if (IsShowing)
             {
@@ -108,7 +108,7 @@ internal sealed partial class BossRush : Part
         (_goes, _away) = (false, false);
         if (_paid > 0)
         {
-            Tower.Part<Numbers>().Show("ONE HEART", Numbers.Red, Game.Link.X + 8, Game.Link.Y - 14);
+            Crew.Each(link => Tower.Part<Numbers>().Show("ONE HEART", Numbers.Red, link.X + 8, link.Y - 14));
             _paid = 0;
         }
         if (floor.Number == Roof && floor.Record.Open)
@@ -132,7 +132,7 @@ internal sealed partial class BossRush : Part
         m.link_sword_type = (byte)Math.Max((int)m.link_sword_type, floor > 80 ? 4 : floor > 50 ? 3 : floor > 20 ? 2 : 1);
         if (climb.Notes.TryAdd(Begun, 1))
         {
-            m.link_health_current = m.link_health_capacity;
+            Garden.Refresh();
             Tower.Announce("Ten bosses, one clock. It only rests between them.");
         }
     }
@@ -198,11 +198,13 @@ internal sealed partial class BossRush : Part
     // the lift asks him (GardenRush); the stairs up lead to the same place, whoever would rather walk
     private void GoesOn(Floor floor)
     {
-        var (x, y) = floor.LinkAt;
-        var (ux, uy) = floor.Storey.Up;
-        if (Math.Abs(x - ux * 8 - 8) < 18 && y < uy * 8 + 28 && (Tower.Held & Buttons.Up) != 0)
+        if (Crew.IsMany)
         {
-            Next(floor);
+            Crew.Each(AtTheStairs, floor);
+        }
+        else
+        {
+            AtTheStairs(floor);
         }
         if (_goes && !Tower.Part<Gifts>().IsOffering && floor.Record.Notes.ContainsKey(Gifts.Chosen))
         {
@@ -212,6 +214,16 @@ internal sealed partial class BossRush : Part
         else if (floor.Record.Notes.ContainsKey(Gifts.Chosen) && Tower.Climb.Notes.TryAdd(Told, 1))
         {
             Tower.Announce($"Floor {floor.Number + 10} is next. Lift or stairs, it is the same lift.");
+        }
+    }
+
+    private void AtTheStairs(Floor floor)
+    {
+        var (x, y) = floor.LinkAt;
+        var (ux, uy) = floor.Storey.Up;
+        if (Math.Abs(x - ux * 8 - 8) < 18 && y < uy * 8 + 28 && (Tower.Held & Buttons.Up) != 0)
+        {
+            Next(floor);
         }
     }
 
@@ -263,7 +275,7 @@ internal sealed partial class BossRush : Part
     private static void Mend(Floor floor)
     {
         var record = floor.Record;
-        Game.Memory.link_health_current = Game.Memory.link_health_capacity;
+        Crew.Each(_ => Game.Memory.link_health_current = Game.Memory.link_health_capacity);
         if (floor.Number == Roof)
         {
             record.Wounds = record.Wounds >= LastFight.Alone ? LastFight.Alone : record.Wounds >= LastFight.Mirrors ? LastFight.Mirrors : 0;
@@ -341,6 +353,8 @@ internal sealed partial class BossRush : Part
         _over = 1;
     }
 
+    private static bool IsAway() => Tower.Here.LinkAt.Y > 210;
+
     private void AtTheEnd(Floor floor)
     {
         if (!floor.Record.Open || IsShowing)
@@ -354,9 +368,8 @@ internal sealed partial class BossRush : Part
             return;
         }
         // (later: up at the stairs once more)
-        int y = floor.LinkAt.Y;
-        _away |= y > 210;
-        if (_away && y < 150)
+        _away |= Crew.IsMany ? Crew.AllAre(IsAway) : floor.LinkAt.Y > 210;
+        if (_away && (Crew.IsMany ? Crew.Is(static f => f.LinkAt.Y < 150, floor) : floor.LinkAt.Y < 150))
         {
             _away = false;
             ShowPage();

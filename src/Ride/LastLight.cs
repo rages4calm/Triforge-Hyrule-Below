@@ -22,6 +22,7 @@ internal sealed class LastLight : Trip
     private readonly List<Bit> _bits = new();
     private readonly Random _dice = new(100);
     private ActorPicture _first;
+    private List<Company.Fellow> _fellows = new();
     private Chickens _chickens;
     private float _camX, _camY;
     private int _lx, _ly, _t, _held;
@@ -52,6 +53,7 @@ internal sealed class LastLight : Trip
         Game.Actors.AreHeld = true;
         (_lx, _ly) = from.LinkAt;
         _first = LinkPicture.Now(false);
+        _fellows = Company.Fellows(from, Game.Players.Current);
         (_camX, _camY) = (Game.Camera.X - from.ToWorldX(0) + from.OffX, Game.Camera.Y - from.ToWorldY(0) + from.OffY);
         // first what is seen first
         _looks.Want(BodyPose.Lifting, 0, 0, Facing.Down);
@@ -64,8 +66,8 @@ internal sealed class LastLight : Trip
     {
         Frame++;
         _t++;
-        _held = (Tower.Held & Buttons.A) != 0 ? _held + 1 : 0;
-        _skips |= Frame > 20 && ((Tower.Pressed & Buttons.Start) != 0 || _held > 24);
+        _held = (Tower.HeldByAny & Buttons.A) != 0 ? _held + 1 : 0;
+        _skips |= Frame > 20 && ((Tower.PressedByAny & Buttons.Start) != 0 || _held > 24);
         _looks.Work();
         if (_skips && _t < Over - 30 && _looks.IsReady)
         {
@@ -123,7 +125,7 @@ internal sealed class LastLight : Trip
     {
         Game.Actors.AreHeld = false;
         Game.Link.Pose = null;
-        Game.Link.Facing = Facing.Down;
+        Crew.Each(link => link.Facing = Facing.Down);
         Game.Memory.INIDISP_copy = 15;
         Machine.ShowSprites();
         Tower.Part<LastMorning>().Comes(_looks, _chickens ?? new Chickens(To, Hen.X, Hen.Y));
@@ -144,7 +146,11 @@ internal sealed class LastLight : Trip
         float day = Scene.Smooth((_t - Dawn) / 150f);
         Tower.Part<Outside>().Instead = (.06f * (1 - day), .8f - .35f * Scene.Smooth((_t - White) / 200f), 0);
 
-        var cast = new List<(float Y, Action Draw)> { (_ly, () => Link(view)) };
+        var cast = new List<(float Y, Action Draw)> { (_ly, () => Link(view, _lx, _ly, _first, null)) };
+        foreach (var one in _fellows)
+        {
+            cast.Add((one.Y, () => Link(view, one.X, one.Y, one.First, one.One)));
+        }
         if (_t < Breaks && !_again)
         {
             cast.Add((_y, () => He(view)));
@@ -160,7 +166,7 @@ internal sealed class LastLight : Trip
         }
     }
 
-    private void Link(TowerView view)
+    private void Link(TowerView view, int _lx, int _ly, ActorPicture _first, LinkPlayer who)
     {
         // he looks at the other one, and in the end over the land
         float dx = _x - _lx, dy = _y - _ly;
@@ -170,6 +176,7 @@ internal sealed class LastLight : Trip
         {
             return;
         }
+        look = who != null && look != _first ? Company.Dressed(look, who) : look;
         if (look != _first && _looks.Shadow is { } under)
         {
             view.Things.Add(new(under.Image.GetPixels(), under.Image.Width, under.Image.Height, _lx + under.OffsetX, _ly + under.OffsetY, 0, 1, 0, 0));

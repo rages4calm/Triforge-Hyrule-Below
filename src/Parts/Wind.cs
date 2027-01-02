@@ -20,7 +20,8 @@ internal sealed class Wind : Part
     private Floor _floor;
     private int _at, _turn;                    // frames in this wind, and which one it is
     private float _force;                      // 0 to 1: how hard it blows now
-    private float _x, _y, _fx, _fy;            // what is left of a pixel: Link's, the foes'
+    private readonly float[] _x = new float[Crew.Most], _y = new float[Crew.Most];   // what is left of a pixel: of each Link's
+    private float _fx, _fy;                    // and the foes'
     private bool _sounds;
     private SoundBus _bus;
     private volatile float _loud = 1;
@@ -28,7 +29,7 @@ internal sealed class Wind : Part
     // the riddle
     private (int X, int Y) _way = (1, 0);      // where the weathercock points
     private int _gust, _struck = -99, _tries, _pause;
-    private bool _swung;
+    private readonly bool[] _swung = new bool[Crew.Most];
     private Ball _ball;
     private float _bx, _by, _speed, _deep, _rolled;
     private (int X, int Y) _cell;
@@ -98,9 +99,11 @@ internal sealed class Wind : Part
         _solid.Clear();
         _floor = null;
         _at = _turn = _gust = _tries = _pause = 0;
-        _force = _x = _y = _fx = _fy = 0;
+        _force = _fx = _fy = 0;
+        Array.Clear(_x);
+        Array.Clear(_y);
         _struck = -99;
-        _swung = false;
+        Array.Clear(_swung);
         _pressed = [];
         _loud = 1;
     }
@@ -199,7 +202,9 @@ internal sealed class Wind : Part
         _solid.Clear();
     }
 
-    private static bool Overlaps(Floor floor, (int X, int Y) cell, int more)
+    private static bool Overlaps(Floor floor, (int X, int Y) cell, int more) => Crew.Is(static (f, at) => Touches(f, at.cell, at.more), floor, (cell, more));
+
+    private static bool Touches(Floor floor, (int X, int Y) cell, int more)
     {
         var (lx, ly) = floor.LinkAt;
         return Math.Abs(lx - cell.X * 8) < 16 + more && Math.Abs(ly + 8 - cell.Y * 8) < 16 + more;
@@ -299,27 +304,13 @@ internal sealed class Wind : Part
     {
         if (_force <= 0)
         {
-            _x = _y = _fx = _fy = 0;
+            _fx = _fy = 0;
+            Array.Clear(_x);
+            Array.Clear(_y);
             return;
         }
         var way = Direction;
-        var link = Game.Link;
-        var (lx, ly) = floor.LinkAt;
-        if (link.State is LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion or LinkState.StopDash && link.Z == 0 && !IsCalm(lx + 8, ly + 16))
-        {
-            // against it he comes forward slowly, with it he flies along
-            var held = Tower.Held;
-            bool east = (held & Buttons.Right) != 0, west = (held & Buttons.Left) != 0, south = (held & Buttons.Down) != 0, north = (held & Buttons.Up) != 0;
-            int along = way.X != 0 ? (east ? way.X : 0) - (west ? way.X : 0) : (south ? way.Y : 0) - (north ? way.Y : 0);
-            float push = Push * _force * (along < 0 ? 2.4f : along > 0 ? 1.5f : 1);
-            _x += way.X * push;
-            _y += way.Y * push;
-            int dx = (int)_x, dy = (int)_y;
-            _x -= dx;
-            _y -= dy;
-            Game.Memory.drag_player_x = (ushort)(short)dx;
-            Game.Memory.drag_player_y = (ushort)(short)dy;
-        }
+        Crew.Each(CarryLink, floor);
         if (floor.Storey.IsRiddle)
         {
             return;
@@ -347,6 +338,29 @@ internal sealed class Wind : Part
                 continue;
             }
             foe.Push(fx, fy, true);
+        }
+    }
+
+    private void CarryLink(Floor floor)
+    {
+        ref float ox = ref _x[Crew.Now], oy = ref _y[Crew.Now];
+        var way = Direction;
+        var link = Game.Link;
+        var (lx, ly) = floor.LinkAt;
+        if (link.State is LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion or LinkState.StopDash && link.Z == 0 && !IsCalm(lx + 8, ly + 16))
+        {
+            // against it he comes forward slowly, with it he flies along
+            var held = Tower.Held;
+            bool east = (held & Buttons.Right) != 0, west = (held & Buttons.Left) != 0, south = (held & Buttons.Down) != 0, north = (held & Buttons.Up) != 0;
+            int along = way.X != 0 ? (east ? way.X : 0) - (west ? way.X : 0) : (south ? way.Y : 0) - (north ? way.Y : 0);
+            float push = Push * _force * (along < 0 ? 2.4f : along > 0 ? 1.5f : 1);
+            ox += way.X * push;
+            oy += way.Y * push;
+            int dx = (int)ox, dy = (int)oy;
+            ox -= dx;
+            oy -= dy;
+            Game.Memory.drag_player_x = (ushort)(short)dx;
+            Game.Memory.drag_player_y = (ushort)(short)dy;
         }
     }
 
@@ -381,11 +395,19 @@ internal sealed class Wind : Part
             near = _force;
         }
         int cx = Game.Camera.X - floor.ToWorldX(0), cy = Game.Camera.Y - floor.ToWorldY(0);
-        const int side = 110;   // (a wide picture shows more on both sides)
+        int side = 110, high = 224;   // (a wide picture shows more on both sides)
         int want = (int)(near * 120);
+        if (Crew.IsMany)
+        {
+            // (all that the several Links see)
+            var seen = Game.World.View;
+            (side, high) = (Math.Max(0, (seen.Width - 256) / 2), seen.Height);
+            (cx, cy) = (seen.X + side - floor.ToWorldX(0), seen.Y - floor.ToWorldY(0));
+            want = Math.Min(240, want * (256 + 2 * side) / 476);
+        }
         for (int k = 0; k < 10 && _streaks.Count < want; k++)
         {
-            int x = cx - side + _dice.Next(256 + 2 * side), y = cy + _dice.Next(224);
+            int x = cx - side + _dice.Next(256 + 2 * side), y = cy + _dice.Next(high);
             if (!Blows(s, x, y))
             {
                 continue;
@@ -448,10 +470,17 @@ internal sealed class Wind : Part
                 Sound(false);
             }
         }
+        Crew.Each(StrikeCock, floor);
+    }
+
+    private void StrikeCock(Floor floor)
+    {
+        var s = floor.Storey;
+        ref bool swung = ref _swung[Crew.Now];
         bool swing = Game.Link.IsSwingingSword || (Tower.Pressed & Buttons.A) != 0;
-        if (!swing || _swung)
+        if (!swing || swung)
         {
-            _swung = swing && _swung;
+            swung = swing && swung;
             return;
         }
         var (lx, ly) = floor.LinkAt;
@@ -468,7 +497,7 @@ internal sealed class Wind : Part
         {
             return;
         }
-        _swung = true;
+        swung = true;
         Game.Sound.PlayEffect(SoundEffect.Clank);
         if (_gust > 0 || _ball != Ball.Rests || floor.Record.Open)
         {

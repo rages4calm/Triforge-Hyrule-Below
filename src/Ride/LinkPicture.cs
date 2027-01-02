@@ -9,12 +9,19 @@ internal static class LinkPicture
     public const float InTheAir = .935f;
 
     private static ActorPicture s_last;
+    private static LinkPlayer s_whose;   // of several: the one these pictures are of
 
     /// Keeps how the game draws him now. air: without the shadow under his feet.
-    public static void Take(bool air) => s_last = Now(air) ?? s_last;
+    public static void Take(bool air)
+    {
+        if (Now(air) is { } now)
+        {
+            (s_last, s_whose) = (now, Game.Players.Current);
+        }
+    }
 
     /// How the game draws him now; null: not at all. air: without the shadow under his feet.
-    public static ActorPicture Now(bool air) => air ? Without(shadow: true) : Game.Link.Picture();
+    public static ActorPicture Now(bool air) => air ? Without(shadow: true) : Crew.PictureOf(Game.Players.Current);
 
     /// Only the shadow under his feet; null: he has none now.
     public static ActorPicture ShadowNow() => Without(shadow: false);
@@ -34,7 +41,7 @@ internal static class LinkPicture
                 m.SetByte(o + 1, 0xf0);
             }
         }
-        var picture = Game.Link.Picture();
+        var picture = Crew.PictureOf(Game.Players.Current);
         foreach (var (at, y) in hidden)
         {
             m.SetByte(at, y);
@@ -58,7 +65,12 @@ internal static class LinkPicture
     public static void Remember()
     {
         int way = Game.Link.Facing switch { Facing.Down => 0, Facing.Left => 1, Facing.Up => 2, _ => 3 };
+        if (Crew.IsMany && s_whose != null && !s_whose.IsCurrent)
+        {
+            Array.Clear(s_ways);
+        }
         s_ways[way] = Now(true) ?? s_ways[way];
+        s_whose = Game.Players.Current;
     }
 
     /// In a pit he turns round and round (upright: he hangs quietly), as he was remembered.
@@ -72,13 +84,25 @@ internal static class LinkPicture
     }
 
     /// Into the view's picture; x, y: his body's left upper corner on the screen; size: 1 as the game draws him.
-    public static void Paint(Scene scene, float x, float y, float size)
+    /// With several Links the others are beside him. frame: since they set off; end: 1 as they arrive.
+    public static void Paint(Scene scene, float x, float y, float size, int frame, float end)
     {
         if (s_last == null)
         {
             return;
         }
-        var image = s_last.Image;
+        if (Crew.IsMany)
+        {
+            var ways = s_ways.Where(way => way != null).ToArray();
+            foreach (var (number, who, one) in Company.Others)
+            {
+                var (ox, oy) = Company.InTheAir(number, who, frame, end);
+                var look = ways.Length > 1 && end < .97f ? ways[(frame / 7 + number + 1) % ways.Length] : s_last;
+                look = Company.Dressed(look, one, s_whose);
+                scene.Put(look.Image.GetPixels(), look.Image.Width, look.Image.Height, x + ox + 8 + (look.OffsetX - 8) * size, y + oy + 12 + (look.OffsetY - 12) * size, size);
+            }
+        }
+        var image = Crew.IsMany && s_whose != null ? Company.Dressed(s_last.Image, Game.Players.Current, s_whose) : s_last.Image;
         scene.Put(image.GetPixels(), image.Width, image.Height, x + 8 + (s_last.OffsetX - 8) * size, y + 12 + (s_last.OffsetY - 12) * size, size);
     }
 }

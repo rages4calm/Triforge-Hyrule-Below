@@ -102,6 +102,9 @@ internal sealed class Floor
     /// Link's own place here (left upper corner of his body), in room pixels.
     public (int X, int Y) LinkAt => (Game.Link.X - ToWorldX(0), Game.Link.Y - ToWorldY(0));
 
+    /// The same of the one who stands nearest to a place of the room (room pixels).
+    public (int X, int Y) NearestLink(int x, int y) => Crew.IsMany && Crew.Nearest(ToWorldX(x), ToWorldY(y)) is { } one ? (one.X - ToWorldX(0), one.Y - ToWorldY(0)) : LinkAt;
+
     /// Where he stands when he comes by a door, a lift or a loaded file: below the stairs down, in a garden in the middle.
     public (int X, int Y) Entry
     {
@@ -232,6 +235,24 @@ internal sealed class Floor
             _ = Level;
         }
         return (uint)x < 63 && (uint)y < 63 && _stand[y * 64 + x];
+    }
+
+    /// The ground is firm now under somebody whose feet begin there and a little around him (a star, a fallen square: Stand knows only how the floor was made).
+    public bool IsFirmNow(int x, int y)
+    {
+        for (int ty = y >> 3; ty <= y + 15 >> 3; ty++)
+        {
+            for (int tx = x - 4 >> 3; tx <= x + 19 >> 3; tx++)
+            {
+                int tile = ty * 64 + tx;
+                if ((uint)tile < 4096 && (((_changed.TryGetValue(tile, out var now) ? now : null) ?? KindFor(tile)) == TileBehavior.Pit
+                    || _tower.Shown == this && Game.World.IsIndoors && Game.Memory.Get_dung_bg2_attr_table(tile) == (byte)TileBehavior.Pit))
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /// What a tile does from now on and at every later visit; null: again what the room's own tile does.

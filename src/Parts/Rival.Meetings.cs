@@ -198,6 +198,8 @@ internal sealed partial class Rival
 
     // ---- what happens
 
+    public override (int X, int Y)? About(Floor floor) => IsHere && _meet != Meet.None ? (floor.ToWorldX(_x), floor.ToWorldY(_y)) : null;
+
     public override void Frame(Floor floor)
     {
         _near = false;
@@ -209,6 +211,10 @@ internal sealed partial class Rival
         {
             Climbs();
             Tells(floor);
+        }
+        if (_medal == 0)
+        {
+            _who = Crew.Now;
         }
         _age++;
         _medal = Math.Max(0, _medal - 1);
@@ -274,7 +280,7 @@ internal sealed partial class Rival
         {
             return false;
         }
-        _near = true;
+        (_near, _who) = (true, Crew.Now);
         if (_text == null)
         {
             var sign = GardenArt.Sign("A: " + hint, Numbers.White);
@@ -395,6 +401,11 @@ internal sealed partial class Rival
     private static (int X, int Y)? Window(Floor floor)
     {
         int left = Game.Camera.X - floor.ToWorldX(0), top = Game.Camera.Y - floor.ToWorldY(0);
+        if (Crew.IsMany)
+        {
+            var seen = Game.World.View;
+            (left, top) = (seen.X + (seen.Width - 256) / 2 - floor.ToWorldX(0), seen.Y - floor.ToWorldY(0));
+        }
         for (int far = 40; far >= 12; far -= 7)
         {
             for (int k = 0; k < 7 * 29; k++)
@@ -526,14 +537,19 @@ internal sealed partial class Rival
 
     // ---- shut ground: only while he does not stand on it, and gone when he goes
 
+    private static bool StandsThere(Floor floor, Spot spot)
+    {
+        var (lx, ly) = floor.LinkAt;
+        return lx + 16 > spot.X * 8 - 4 && lx < (spot.X + spot.Firm) * 8 + 4 && ly + 24 > spot.Y * 8 - 4 && ly + 8 < spot.Y * 8 + 20;
+    }
+
     private void Harden(Floor floor, bool on)
     {
         if (_firm == on || !_spots.TryGetValue(floor, out var spot) || spot.Firm == 0)
         {
             return;
         }
-        var (lx, ly) = floor.LinkAt;
-        if (on && lx + 16 > spot.X * 8 - 4 && lx < (spot.X + spot.Firm) * 8 + 4 && ly + 24 > spot.Y * 8 - 4 && ly + 8 < spot.Y * 8 + 20)
+        if (on && Crew.Is(StandsThere, floor, spot))
         {
             return;
         }

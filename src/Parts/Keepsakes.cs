@@ -17,7 +17,7 @@ internal sealed class Keepsakes : Part
         new("heart", "SPARE HEART", "A spare heart. Every climb now begins with one more.", () =>
         {
             Game.Link.MaxHealth += 8;
-            Game.Memory.link_health_current = Game.Memory.link_health_capacity;
+            Crew.Each(_ => Game.Memory.link_health_current = Game.Memory.link_health_capacity);
         }),
         new("lamp", "BLUE LANTERN", "A blue lantern. Every climb now begins with one.", () => Game.Items[ItemId.Lamp].Give(1)),
         new("bottle", "BLUE BOTTLE", "A blue bottle, with company. Every climb now begins with a fairy.", () => Game.Items.Bottles[0].Content = BottleContent.Fairy),

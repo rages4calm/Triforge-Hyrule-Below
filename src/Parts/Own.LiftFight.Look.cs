@@ -98,7 +98,7 @@ internal sealed partial class LiftFight
     // from here up out of the picture
     private static void Cable(Floor floor, float x, float low, float foot)
     {
-        int high = (floor.ToWorldY((int)low) - Game.Camera.Y + 24) / 16 * 16;
+        int high = (floor.ToWorldY((int)low) - SeenFrom + 24) / 16 * 16;
         if (high <= 0)
         {
             return;

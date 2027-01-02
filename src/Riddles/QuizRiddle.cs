@@ -120,8 +120,8 @@ internal sealed class QuizRiddle : Riddle
             }
             return;
         }
-        int on = -1;
-        for (int k = 0; k < 3; k++)
+        int on = Crew.IsMany ? MostOn() : -1;
+        for (int k = 0; k < 3 && !Crew.IsMany; k++)
         {
             if (In(X(k) - 22, Y - 14, 44, 32))
             {
@@ -150,6 +150,24 @@ internal sealed class QuizRiddle : Riddle
             Say(_q.No, 256, 348, 150);
         }
         (_wait, _stay) = (on == _q.Right ? 120 : 150, 0);
+    }
+
+    // several players vote: the slab where most of them stand; as many on two of them: it stays with the one it was
+    private int MostOn()
+    {
+        var votes = new int[3];
+        Everybody(() =>
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                votes[k] += In(X(k) - 22, Y - 14, 44, 32) ? 2 : 0;
+            }
+        });
+        if (_on >= 0 && votes[_on] > 0)
+        {
+            votes[_on]++;
+        }
+        return votes.Max() == 0 ? -1 : Array.IndexOf(votes, votes.Max());
     }
 
     private Pic _paper;

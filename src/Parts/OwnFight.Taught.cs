@@ -18,6 +18,20 @@ internal static class Solid
     /// Nobody walks through it: Link is pushed out of this box round its foot, at the nearest side that has floor.
     public static void KeepOut(Floor floor, float x, float y, int halfWide, int back, int front)
     {
+        if (Crew.IsMany)
+        {
+            KeepAllOut(floor, x, y, halfWide, back, front);
+        }
+        else
+        {
+            KeepHimOut(floor, x, y, halfWide, back, front);
+        }
+    }
+
+    private static void KeepAllOut(Floor floor, float x, float y, int halfWide, int back, int front) => Crew.Each(_ => KeepHimOut(floor, x, y, halfWide, back, front));
+
+    private static void KeepHimOut(Floor floor, float x, float y, int halfWide, int back, int front)
+    {
         if (Game.Link.State != LinkState.Ground || Game.Memory.link_incapacitated_timer > 0)
         {
             return;

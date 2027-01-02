@@ -9,7 +9,7 @@ internal sealed partial class CriticFight
     private enum Tricks { Stamp, Blot, Pen, Dart }
 
     /// It comes down at a marked place after Warns frames. (A pen comes from the side and runs along its line.)
-    private sealed class Trick { public Tricks Kind; public float X, Y; public int Age, Warns; public bool Done, Judged; }
+    private sealed class Trick { public Tricks Kind; public float X, Y; public int Age, Warns, Judged; public bool Done; }   // (Judged: a bit for each Link)
 
     /// One line of his review: a paper across the whole roof, with a blank at Gap. Up: it comes from the front edge.
     private sealed class Page { public string Before, After; public float Gap, Y; public int Age; public bool Up, Struck, Past; }
@@ -32,6 +32,7 @@ internal sealed partial class CriticFight
     private readonly List<Page> _pages = new();
     private int _line;
     private bool _struck, _close;                      // by what came down since he last looked
+    private int _brave;                                // who stood in the gold
 
     private void Drop(Tricks kind, float x, float y, int warns) => _tricks.Add(new Trick { Kind = kind, X = x, Y = Math.Max(y, 222), Warns = warns });
 
@@ -45,7 +46,7 @@ internal sealed partial class CriticFight
             trick.Age++;
             if (trick.Kind == Tricks.Pen)
             {
-                Underline(floor, trick, feet);
+                Underline(floor, trick);
                 continue;
             }
             if (trick.Age != trick.Warns)
@@ -56,15 +57,7 @@ internal sealed partial class CriticFight
             var (wide, high, outX, outY) = trick.Kind switch { Tricks.Stamp => (23, 12, Fair(57, 65), Fair(38, 45)), Tricks.Blot => (11, 6, Fair(40, 47), Fair(27, 33)), _ => (6, 4, 0, 0) };
             Game.Sound.PlayEffect(trick.Kind switch { Tricks.Stamp => SoundEffect.HammerPound, Tricks.Blot => SoundEffect.SmallSplash, _ => SoundEffect.Thud });
             Splash(trick);
-            if (BossArt.Meets(floor, trick.X, trick.Y - 2, wide, high))
-            {
-                Hit(trick.Kind == Tricks.Stamp ? 8 : 4);
-            }
-            else if (outX > 0)
-            {
-                float dx = (feet.X - trick.X) / outX, dy = (feet.Y - trick.Y) / outY;
-                _close |= dx * dx + dy * dy < 1;
-            }
+            Lands(floor, trick, wide, high, outX, outY);
         }
         _tricks.RemoveAll(t => t.Kind == Tricks.Pen ? t.Age > t.Warns + 64 : t.Age > t.Warns + (t.Kind == Tricks.Dart ? 24 : 22));
         foreach (var print in _prints)
@@ -84,7 +77,29 @@ internal sealed partial class CriticFight
         }
     }
 
-    private void Underline(Floor floor, Trick pen, (int X, int Y) feet)
+    private void Lands(Floor floor, Trick trick, int wide, int high, float outX, float outY) => Crew.Each(_ =>
+    {
+        if (BossArt.Meets(floor, trick.X, trick.Y - 2, wide, high))
+        {
+            Hit(trick.Kind == Tricks.Stamp ? 8 : 4);
+        }
+        else if (outX > 0)
+        {
+            var at = FightTools.Feet(floor);
+            float dx = (at.X - trick.X) / outX, dy = (at.Y - trick.Y) / outY;
+            Dares(dx * dx + dy * dy < 1);
+        }
+    });
+
+    private void Dares(bool near)
+    {
+        if (near)
+        {
+            (_close, _brave) = (true, Crew.Now);
+        }
+    }
+
+    private void Underline(Floor floor, Trick pen)
     {
         float before = PenAt(pen);
         if (pen.Age < pen.Warns)
@@ -99,15 +114,31 @@ internal sealed partial class CriticFight
         {
             Motes.Add(before, pen.Y, 2, 0, 0, .5f, 24, 5, Ink, InkDark, true);
         }
+        if (Crew.IsMany)
+        {
+            Crew.Each(Passes, floor, pen);
+        }
+        else
+        {
+            Passes(floor, pen);
+        }
+    }
+
+    // it goes by him, or through him
+    private void Passes(Floor floor, Trick pen)
+    {
+        var feet = FightTools.Feet(floor);
+        float before = PenAt(pen);
         if (Math.Abs(before - feet.X) < 10 && Math.Abs(pen.Y - feet.Y) < 9)
         {
             Hit(8);
         }
         bool past = pen.X < 256 ? before > feet.X : before < feet.X;
-        if (past && !pen.Judged)
+        int me = 1 << Crew.Now;
+        if (past && (pen.Judged & me) == 0)
         {
-            pen.Judged = true;
-            _close |= Math.Abs(pen.Y - feet.Y) < Fair(36, 43);
+            pen.Judged |= me;
+            Dares(Math.Abs(pen.Y - feet.Y) < Fair(36, 43));
         }
     }
 
@@ -160,7 +191,7 @@ internal sealed partial class CriticFight
         Game.Sound.PlayEffect(SoundEffect.MenuOpen);
     }
 
-    private void Read(Floor floor, (int X, int Y) feet, bool away)
+    private void Read(Floor floor, (int X, int Y) feet)
     {
         // the second time he turns the page before he is through, and goes on from the other edge
         if (Again && _pages.Count == 1 && Age == Unrolls + 30)
@@ -176,10 +207,10 @@ internal sealed partial class CriticFight
             }
             page.Y += (page.Up ? -Reads : Reads) * (Again ? 1.25f : 1);
             page.Past |= page.Up ? page.Y < feet.Y - 8 : page.Y > feet.Y + 8;
-            if (!away && Math.Abs(feet.Y - page.Y) < 6 && Math.Abs(feet.X - page.Gap) > Blank - Fair(6, 0) && Game.Link.Blinking == 0)
+            if (FightCrew.HurtWhere(floor, page, static (p, at) => Math.Abs(at.Y - p.Y) < 6 && Math.Abs(at.X - p.Gap) > Blank - Fair(6, 0), 8, true))
             {
-                page.Struck = true;
-                Hit(8);
+                (page.Struck, _struck) = (true, true);
+                _hurts++;
             }
         }
         if (Every(16))
@@ -232,9 +263,10 @@ internal sealed partial class CriticFight
                 continue;
             }
             star.Turn += Again ? Fair(.013f, .010f) : Fair(.009f, .007f);
-            if (!away && Game.Link.Blinking == 0 && BossArt.Meets(floor, star.X, star.Y - 5, 7, 4))
+            if (FightCrew.Hurt(floor, star.X, star.Y - 5, 7, 4, 4, true))   // (they have points)
             {
-                Hit(4);   // (they have points)
+                _struck = true;
+                _hurts++;
             }
             if (FightTools.IsCut(floor, star.X, star.Y - 8, Fair(36, 40), Fair(20, 24)))
             {

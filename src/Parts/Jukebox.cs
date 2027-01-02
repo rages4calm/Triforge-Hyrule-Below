@@ -29,9 +29,9 @@ internal sealed class Jukebox : Part
     {
         Quiet();
         _near = false;
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, _, who) =>
         {
-            if (_near && Tower.Playing)
+            if (_near && Tower.Playing && IsFrom(who))
             {
                 input.Held &= ~Buttons.A;
             }
@@ -93,6 +93,8 @@ internal sealed class Jukebox : Part
         return Math.Abs(lx + 8 - X - Wide / 2) <= 16 && ly + 16 >= Y + High && ly <= Y + High + 6 && Game.Link.Facing == Facing.Up && Stands(floor);
     }
 
+    public override (int X, int Y)? About(Floor floor) => (floor.ToWorldX(X + Wide / 2), floor.ToWorldY(Y + High + 8));
+
     public override void Frame(Floor floor)
     {
         _near = false;
@@ -110,6 +112,7 @@ internal sealed class Jukebox : Part
             return;
         }
         _near = true;
+        With = Crew.Now;
         if ((Tower.Pressed & Buttons.A) != 0)
         {
             Game.Sound.PlayEffect(SoundEffect.Thud);   // (the same for everybody, whatever comes next)

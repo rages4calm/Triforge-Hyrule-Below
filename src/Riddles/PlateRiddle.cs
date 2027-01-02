@@ -56,6 +56,7 @@ internal sealed class PlateRiddle : Riddle
 
     private void Run(Runner p)
     {
+        Near(p.X, p.Y);
         float dx = p.X - Cx, dy = p.Y - Cy, far = MathF.Sqrt(dx * dx + dy * dy);
         if (p.Hop > 0)
         {

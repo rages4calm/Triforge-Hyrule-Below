@@ -80,6 +80,7 @@ internal sealed class Captain : Part
 
     private Rank _rank;
     private int _vain, _told = -Again;
+    private int _part;              // towards the next whole blow (several Links)
     private Floor _floor;
     private static readonly PropertyKey<bool> s_mark = new("HyruleBelow.Captain");
 
@@ -90,7 +91,7 @@ internal sealed class Captain : Part
     public bool IsFighting => _bodies.Exists(b => b.Doing is not (Doing.Waits or Doing.Gone));
 
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
-    public (string Name, float Left)? Bar => IsFighting && !_rank.OnlyTheEdge ? (_rank.Name, 1 - _floor.Record.Wounds / (float)_rank.Blows) : null;
+    public (string Name, float Left)? Bar => IsFighting && !_rank.OnlyTheEdge ? (_rank.Name, 1 - (_floor.Record.Wounds + _part / (float)FightCrew.Costs) / _rank.Blows) : null;
 
     /// Where he hangs now (room pixels, left upper corner of his body); null: nobody does.
     public (int X, int Y)? RimPlace => _bodies.Find(b => b.Doing == Doing.Hangs) is { } b ? (b.RimX + b.OutX * 15, b.RimY + b.OutY * 15) : null;
@@ -111,7 +112,7 @@ internal sealed class Captain : Part
     private void Forget()
     {
         _bodies.Clear();
-        _vain = 0;
+        (_vain, _part) = (0, 0);
         _signs.Clear();
         _rank = null;
         _floor = null;
@@ -245,7 +246,7 @@ internal sealed class Captain : Part
         }
         // (of two the second looks on at first, but not on the hard climb: until his colleague is beaten, or he is struck, or for so long)
         bool looksOn = !Modes.IsHard && _bodies[0] != body && _bodies[0].Doing != Doing.Gone && !(_bodies[0].Doing == Doing.Fights && _bodies[0].Age > LooksOn);
-        if (floor.LinkAt.Y > 212 && !looksOn || body.Foe.RecoilTimer > 0)
+        if (Crew.Is(f => f.LinkAt.Y > 212, floor) && !looksOn || body.Foe.RecoilTimer > 0)
         {
             foreach (var other in _bodies.Where(b => b == body || Modes.IsHard && b.Doing == Doing.Waits))
             {
@@ -406,7 +407,7 @@ internal sealed class Captain : Part
         }
         ShowHands(floor, body);
         body.Sore = Math.Max(0, body.Sore - 1);
-        if (body.Sore == 0 && Struck(floor, x, y))
+        if (body.Sore == 0 && Crew.Is(() => Struck(floor, x, y)))
         {
             if (--body.Hands > 0)
             {
@@ -534,7 +535,7 @@ internal sealed class Captain : Part
         _vain = 0;
         var record = _floor.Record;
         int before = record.Wounds;
-        record.Wounds = Math.Min(_rank.Blows, before + whole);
+        record.Wounds = Math.Min(_rank.Blows, before + FightCrew.Whole(ref _part, whole));   // (several Links: more blows)
         Blows.Tell(foe, record.Wounds, false);
         Tower.Say($"floor {_floor.Number}: blow {record.Wounds} of {_rank.Blows} on {_rank.Name} ({Blows.Of(blow)})");
         // of two, each has his share

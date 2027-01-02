@@ -44,6 +44,9 @@ internal sealed partial class LastFight : Part
     private int _safe, _flash, _held, _clanks;
     private bool _still;            // Link may do nothing
     private bool _caught;           // he has the gift as well: one fall does not count
+    // several Links: he is the shadow of one of them at a time. Whose (his place in the row), for how long, the first of his
+    // marks on the trail, and what has been struck towards the next whole blow
+    private int _whose, _whoseFor, _fresh, _part;
 
     private int Wounds => _floor.Record.Wounds;
     private readonly BlowSigns _signs = new();
@@ -106,7 +109,7 @@ internal sealed partial class LastFight : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _reading = Game.Events.Input.Read.Subscribe(input =>
+        _reading = Crew.Listen((input, _, _) =>
         {
             if (_still)
             {
@@ -151,6 +154,7 @@ internal sealed partial class LastFight : Part
         (_floor, _squares, _act) = (floor, new LastSquares(floor), Act.Waits);
         (_t, _clock, _n, _away, _blade, _safe, _flash, _held, _clanks) = (0, 0, 0, 0, 0, 0, 0, 0, 0);
         (_x, _y, _way, _forming, _caught) = (s_stand.X, s_stand.Y, Facing.Down, Forms, false);
+        (_whose, _whoseFor, _fresh, _part) = (0, 0, int.MinValue, 0);
         _said.Clear();
         _sky = 0;
         _own = (Tower.View.Night, Tower.View.Dusk, Tower.View.Dark);
@@ -165,6 +169,57 @@ internal sealed partial class LastFight : Part
         {
             return;
         }
+        if (Crew.IsMany)
+        {
+            FollowOne(floor);
+        }
+        else
+        {
+            Goes(floor);
+        }
+    }
+
+    private void FollowOne(Floor floor)
+    {
+        _whoseFor++;
+        if (!Fits(_whose) && NextOne())
+        {
+            // the one he followed lies there, or has left the roof: he takes shape again behind another one
+            if (_act == Act.Echo)
+            {
+                Fade(Behind + 2);
+            }
+            else if (_act == Act.Mirror)
+            {
+                Afresh();
+            }
+        }
+        Crew.As(_whose < Crew.Count && Crew.Stands(Crew.All[_whose]) ? Crew.All[_whose] : Crew.First, () => Goes(floor));
+        if (_whoseFor < 70 && _act is Act.Echo or Act.Mirror or Act.Himself && _whose < Crew.Count)
+        {
+            FightCrew.Mark(Crew.All[_whose], _whoseFor);
+        }
+    }
+
+    private bool Fits(int place) => place < Crew.Count && Crew.Stands(Crew.All[place]) && Crew.All[place].Y - _floor.ToWorldY(0) >= 212;
+
+    /// Another one's turn to have him behind him. False: there is no other.
+    private bool NextOne()
+    {
+        for (int k = 1; k < Crew.Count; k++)
+        {
+            int next = (_whose + k) % Crew.Count;
+            if (Fits(next))
+            {
+                (_whose, _whoseFor, _fresh) = (next, 0, _n);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void Goes(Floor floor)
+    {
         _t++;
         _clock++;
         _now = LinkPicture.Now(true) ?? _now;
@@ -192,7 +247,7 @@ internal sealed partial class LastFight : Part
         {
             return;
         }
-        Beams(lx, ly);
+        Beams();
         if (_body is { Exists: true })
         {
             _body.X = floor.ToWorldX((int)_x);
@@ -221,20 +276,26 @@ internal sealed partial class LastFight : Part
     private void Waits(int lx, int ly)
     {
         Stand("Down");
-        int dx = lx - s_stand.X, dy = ly - s_stand.Y;
-        if (ly > 214 && (dx * dx + dy * dy < 62 * 62 || _t > 900))
+        if (Crew.IsMany ? Crew.Is(Comes) : Comes())
         {
             Go(Act.Meets);
             _still = Wounds == 0;
         }
     }
 
+    private bool Comes()
+    {
+        var (lx, ly) = _floor.LinkAt;
+        int dx = lx - s_stand.X, dy = ly - s_stand.Y;
+        return ly > 214 && (dx * dx + dy * dy < 62 * 62 || _t > 900);
+    }
+
     private void Meets()
     {
         bool before = Wounds > 0;
         int t = before ? _t + (_t < 20 ? Turns - 4 : Draws - 20) : _t;
-        _held = (Tower.Held & Buttons.A) != 0 ? _held + 1 : 0;
-        if (!before && t > 8 && t < Draws - 1 && ((Tower.Pressed & Buttons.Start) != 0 || _held > 24))
+        _held = (Tower.HeldByAny & Buttons.A) != 0 ? _held + 1 : 0;
+        if (!before && t > 8 && t < Draws - 1 && ((Tower.PressedByAny & Buttons.Start) != 0 || _held > 24))
         {
             Tower.Part<Voice>().Hush();
             _t = t = Draws - 1;
@@ -309,7 +370,7 @@ internal sealed partial class LastFight : Part
         {
             Game.Sound.PlayEffect(SoundEffect.PoofIn);
         }
-        int behind = s_behind[Math.Min(Wounds, s_behind.Length - 1)];
+        int behind = Behind;
         var mark = _trail[_n - 1 - behind & 255];
         if (mark.Look == null)
         {
@@ -326,7 +387,7 @@ internal sealed partial class LastFight : Part
             Fall();   // (he does what Link did. The floor does not.)
             return;
         }
-        if (Touch(lx, ly))
+        if (TouchAll(lx, ly))
         {
             int stood = 0;
             for (int k = 1; k < 60 && _trail[_n - 1 - k & 255] is var old && old.X == lx && old.Y == ly; k++)
@@ -346,6 +407,18 @@ internal sealed partial class LastFight : Part
 
     // he is gone, and comes back after so many frames
     private void Vanish(int frames)
+    {
+        if (Crew.IsMany && NextOne() && _act == Act.Echo)
+        {
+            frames = Math.Max(frames, Behind + 2);   // (till then the trail is another one's)
+        }
+        Fade(frames);
+    }
+
+    // so many frames he is behind Link now
+    private int Behind => s_behind[Math.Min(Wounds, s_behind.Length - 1)];
+
+    private void Fade(int frames)
     {
         if (_look != null && _away == 0)
         {
@@ -379,7 +452,11 @@ internal sealed partial class LastFight : Part
             Parry();
             return;
         }
-        if (Blows.Whole(blow) > 0)
+        if (Blows.Whole(blow) > 0 && Crew.IsMany && FightCrew.Whole(ref _part, 1) == 0)
+        {
+            Grazed();
+        }
+        else if (Blows.Whole(blow) > 0)
         {
             Wounded(Blows.Of(blow).ToString());
             if (_act == Act.Himself && _away == 0)
@@ -403,6 +480,17 @@ internal sealed partial class LastFight : Part
         }
         var (lx, ly) = _floor.LinkAt;
         Burst((_x + lx) / 2 + 8, (_y + ly) / 2 + 12, 6, 1.5f);
+    }
+
+    // several Links: a part of a blow. He stays where he is, and out of breath a little longer
+    private void Grazed()
+    {
+        (_flash, _safe, _dry) = (8, 24, 0);
+        _tired += 30;
+        _signs.Counted(_x + 8, _y + 8, true);
+        Game.Sound.PlayEffect(SoundEffect.BossHit);
+        Game.Controls.Vibrate(.3f, .3f, 90);
+        Burst(_x + 8, _y + 12, 7, 1.8f);
     }
 
     /// One blow more, by a sword or by a hole.
@@ -481,6 +569,32 @@ internal sealed partial class LastFight : Part
         return touched && Harm(_x, _y, push, far);
     }
 
+    // the same for each of them; true: the one he is after was hurt
+    private bool TouchAll(int lx, int ly, int push = 26, bool far = false) => Crew.IsMany ? TouchMany(push, far) : Touch(lx, ly, push, far);
+
+    private bool TouchMany(int push, bool far)
+    {
+        var he = Game.Players.Current;
+        bool hurt = false;
+        Crew.Each(_ =>
+        {
+            var (x, y) = _floor.LinkAt;
+            hurt |= Touch(x, y, push, far) && he.IsCurrent;
+        });
+        return hurt;
+    }
+
+    /// Link is struck if he is so near to him (flat: how much a step up or down counts more than one aside).
+    private void HarmNear(float reach, float flat, int push)
+    {
+        var (lx, ly) = _floor.LinkAt;
+        float dx = lx - _x, dy = ly - _y;
+        if (dx * dx + dy * dy * flat < reach * reach)
+        {
+            Harm(_x, _y, push, false);
+        }
+    }
+
     /// Link is struck from there. far: he may be knocked over an edge.
     private bool Harm(float fromX, float fromY, int push, bool far)
     {
@@ -536,7 +650,13 @@ internal sealed partial class LastFight : Part
         Game.Sound.PlayEffect(SoundEffect.SwordBeam);
     }
 
-    private void Beams(int lx, int ly)
+    private bool Meets(Beam beam)
+    {
+        var (lx, ly) = _floor.LinkAt;
+        return Math.Abs(beam.X - lx - 8) < 10 && Math.Abs(beam.Y - ly - 14) < 11 && Harm(beam.X - beam.Dx * 8 - 8, beam.Y - beam.Dy * 8 - 14, 26, false);
+    }
+
+    private void Beams()
     {
         for (int k = _beams.Count - 1; k >= 0; k--)
         {
@@ -545,13 +665,13 @@ internal sealed partial class LastFight : Part
             beam.X += beam.Dx;
             beam.Y += beam.Dy;
             bool gone = beam.Age > 130 || beam.X is < 70 or > 442 || beam.Y is < 130 or > 480;
-            if (IsCut(beam.X, beam.Y))
+            if (Crew.IsMany ? Crew.Is(IsCut, beam.X, beam.Y) : IsCut(beam.X, beam.Y))
             {
                 gone = true;
                 Game.Sound.PlayEffect(SoundEffect.Clank);
                 Burst(beam.X, beam.Y, 7, 1.7f);
             }
-            else if (Math.Abs(beam.X - lx - 8) < 10 && Math.Abs(beam.Y - ly - 14) < 11 && Harm(beam.X - beam.Dx * 8 - 8, beam.Y - beam.Dy * 8 - 14, 26, false))
+            else if (Crew.IsMany ? Crew.Is(Meets, beam) : Meets(beam))
             {
                 gone = true;
                 Burst(beam.X, beam.Y, 7, 1.7f);

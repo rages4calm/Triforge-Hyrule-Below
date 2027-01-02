@@ -32,7 +32,8 @@ internal sealed partial class TowerView
                 (net.Px, net.Foot, net.Same) = (new uint[size], new byte[size], new byte[size]);
             }
         }
-        Parallel.For(0, bands, _all, i =>
+        int begin = Math.Clamp(Begin, 0, _bottom) / 16;
+        Parallel.For(begin, bands, _all, i =>
         {
             int from = i * 8, to = Math.Min(_bottom / 2 + 2, from + 8);
             if (!Moving || mix > 0)
@@ -44,7 +45,7 @@ internal sealed partial class TowerView
                 Knots(_net1, 1, _under1, from, to);
             }
         });
-        Parallel.For(0, bands, _all, i =>
+        Parallel.For(begin, bands, _all, i =>
         {
             int from = i * 8, to = Math.Min(_bottom / 2 + 1, from + 8);
             if (!Moving || mix > 0)

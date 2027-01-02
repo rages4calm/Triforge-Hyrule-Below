@@ -23,7 +23,7 @@ internal sealed class Captives : Part
     private readonly Dictionary<string, ModImage> _looks = new();
     private string _bubble;
     private int _bubbleAge, _open;
-    private bool _near;
+    private readonly bool[] _near = new bool[Crew.Most];
     private IDisposable _listening;
 
     /// The seller asks a fifth less.
@@ -44,9 +44,9 @@ internal sealed class Captives : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, _, who) =>
         {
-            if (_near && Tower.Playing)
+            if (_near[who] && Tower.Playing)
             {
                 input.Held &= ~Buttons.A;
             }
@@ -62,7 +62,8 @@ internal sealed class Captives : Part
 
     private void Forget()
     {
-        (_bubble, _open, _near) = (null, 0, false);
+        (_bubble, _open) = (null, 0);
+        Array.Clear(_near);
     }
 
     // the cage: on firm, bare ground with room all round it, away from the stairs
@@ -144,7 +145,7 @@ internal sealed class Captives : Part
         {
             return false;
         }
-        _near = true;
+        _near[Crew.Now] = true;
         var sign = GardenArt.Sign("A: " + hint, Numbers.White);
         Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(x + 8 - sign.Width / 2), sign.Width), floor.ToWorldY(y - 30), 3);
         return (Tower.Pressed & Buttons.A) != 0;
@@ -152,7 +153,7 @@ internal sealed class Captives : Part
 
     public override void Frame(Floor floor)
     {
-        _near = false;
+        Array.Clear(_near);
         if (At(floor) is { } captive && Sits(floor, captive) && Cage(floor) is { } cage)
         {
             if (_open > 0)
@@ -164,7 +165,7 @@ internal sealed class Captives : Part
                     Tower.SaveSoon();
                 }
             }
-            else if (Close(floor, cage.X, cage.Y, 27) && Asks(floor, "Open the cage", cage.X, cage.Y))
+            else if (Crew.Is(() => Crew.IsGuest && Close(floor, cage.X, cage.Y, 27) && Asks(floor, "Open the cage", cage.X, cage.Y)))
             {
                 _open = 1;
                 Game.Sound.PlayEffect(SoundEffect.Secret);
@@ -176,12 +177,16 @@ internal sealed class Captives : Part
         }
         if (Garden.StandsOn(floor))
         {
-            Help(floor);
+            Crew.Each(Help, floor);
         }
     }
 
     private void Help(Floor floor)
     {
+        if (!Crew.IsGuest)
+        {
+            return;
+        }
         for (int k = 0; k < s_all.Length; k++)
         {
             var who = s_all[k];
@@ -286,7 +291,7 @@ internal sealed class Captives : Part
             if (Keepsakes.IsFreed(s_all[k].Id))
             {
                 Stand(floor, s_all[k], s_places[k].X, s_places[k].Y);
-                if (_bubble != null && Close(floor, s_places[k].X, s_places[k].Y, 60))
+                if (_bubble != null && Crew.Is(f => Close(f, s_places[k].X, s_places[k].Y, 60), floor))
                 {
                     var sign = GardenArt.Sign(_bubble, Numbers.Gold);
                     Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(s_places[k].X + 8 - sign.Width / 2), sign.Width), floor.ToWorldY(s_places[k].Y - 46), 3);

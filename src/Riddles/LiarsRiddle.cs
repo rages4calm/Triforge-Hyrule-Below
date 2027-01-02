@@ -11,7 +11,7 @@ internal sealed class LiarsRiddle : Riddle
 
     private int _key, _honest, _made, _wrong, _wait;
     private string[] _says = ["", "", ""];
-    private bool _held;
+    private readonly bool[] _held = new bool[Crew.Most];
 
     public override string Hello => _honest == 1 ? "One of these three has the key. Only one of them tells the truth." : "One of these three has the key. Two of them tell the truth.";
     public override string Help => "Walk up to each guard and read. Then ask yourself who can be right.";
@@ -86,7 +86,14 @@ internal sealed class LiarsRiddle : Riddle
             }
             return;
         }
-        for (int k = 0; k < 3; k++)
+        Everybody(Ask);
+    }
+
+    // who stands before one of them hears what he says, and may ask for the key
+    private void Ask()
+    {
+        ref bool was = ref _held[Crew.Now];
+        for (int k = 0; k < 3 && _wait == 0; k++)
         {
             if (!In(X(k) - 22, 214, 44, 34))
             {
@@ -96,12 +103,12 @@ internal sealed class LiarsRiddle : Riddle
             Say(_says[k], X(k), 188, 3);
             Say("A: Hand it over", X(k), 262, 3, Numbers.Gold);
             bool held = (Tower.Pressed & Buttons.A) != 0;
-            if (!held || _held)
+            if (!held || was)
             {
-                _held = held;
+                was = held;
                 return;
             }
-            _held = true;
+            was = true;
             if (k == _key)
             {
                 Done++;
@@ -116,7 +123,7 @@ internal sealed class LiarsRiddle : Riddle
             _wait = 125;
             return;
         }
-        _held = false;
+        was = false;
     }
 
     public override void Draw(bool here)
@@ -139,6 +146,6 @@ internal sealed class LiarsRiddle : Riddle
 
 #if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
-        => _wait > 0 ? 0 : In(X(_key) - 10, 226, 20, 18) ? _held ? 0 : (int)Buttons.A : walk(X(_key), 236, null);
+        => _wait > 0 ? 0 : In(X(_key) - 10, 226, 20, 18) ? _held[0] ? 0 : (int)Buttons.A : walk(X(_key), 236, null);
 #endif
 }

@@ -59,6 +59,18 @@ internal abstract class Part
     /// Every frame in which he can act on a floor.
     public virtual void Frame(Floor floor) { }
 
+    /// With several Links in the tower: the place (world pixels) this part's Frame is about just now. Game.Link, Tower.Held and
+    /// Tower.Pressed are those of the one standing nearest to it then. Null: of the one the game follows.
+    public virtual (int X, int Y)? About(Floor floor) => null;
+
+    /// With several Links: the one this part talks with, or offers something to (his place in an array, see Crew.Now). As long as
+    /// IsTalking, Frame is his.
+    protected internal int With;
+    protected internal virtual bool IsTalking => false;
+
+    /// These buttons are an answer: they are those of the one it talks with.
+    protected bool IsFrom(int who) => !Crew.IsMany || With == who || With >= Crew.Count;
+
     /// Every frame of the climb: also on the stairs, in a fall, in a menu, in a text.
     public virtual void Always() { }
 

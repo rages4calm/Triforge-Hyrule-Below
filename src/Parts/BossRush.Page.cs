@@ -121,13 +121,13 @@ internal sealed partial class BossRush
         // (whoever still strikes at the air has not chosen anything)
         if (++_age > 50)
         {
-            if ((Tower.Pressed & (Buttons.Up | Buttons.Down)) != 0)
+            if ((Tower.PressedByAny & (Buttons.Up | Buttons.Down)) != 0)
             {
                 _at = 1 - _at;
                 Game.Sound.PlayEffect(SoundEffect.MenuCursor);
             }
-            bool take = (Tower.Pressed & (Buttons.A | Buttons.Start)) != 0;
-            if (take || (Tower.Pressed & Buttons.B) != 0)
+            bool take = (Tower.PressedByAny & (Buttons.A | Buttons.Start)) != 0;
+            if (take || (Tower.PressedByAny & Buttons.B) != 0)
             {
                 bool again = take && _at == 1;
                 Game.Sound.PlayEffect(again ? SoundEffect.SwordShine : SoundEffect.MenuCursor);
@@ -140,12 +140,12 @@ internal sealed partial class BossRush
             }
         }
         float t = 1 - Math.Min(1, _age / 12f);
-        int x = 128 - Width / 2 + Machine.CameraShift(), y = 48 + (int)(190 * t * t * t);
-        Game.Graphics.DrawScreenInFront(_page, x, y);
+        int x = 128 - Width / 2, y = 48 + (int)(190 * t * t * t);
+        Machine.InFront(_page, x, y);
         string[] choices = ["STAY UP HERE", "ONCE MORE"];
         for (int k = 0; k < 2; k++)
         {
-            Game.Graphics.DrawScreenInFront(Numbers.Words((k == _at ? "> " : "  ") + choices[k], k == _at ? Numbers.Gold : Pale), x + 10, y + Height - 26 + k * 11);
+            Machine.InFront(Numbers.Words((k == _at ? "> " : "  ") + choices[k], k == _at ? Numbers.Gold : Pale), x + 10, y + Height - 26 + k * 11);
         }
     }
 
