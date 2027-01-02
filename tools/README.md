@@ -159,7 +159,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_BLIND=seed`, `HB_SIGNS=1` | a player who has read nothing; with signs he follows the picture show |
 | `HB_LOST=floor:times`, `HB_CARD=1` | he has lost there so often already; how high each page of the boss tips is |
 | `HB_DUMP=folder` | the whole memory of 660 frames after every 1800th, to compare a recording with its replay in the real program |
-| `HB_HAUNT=floor`, `HB_DARK=floor` | that floor is haunted, that one without light (-1: none is); any floor with rooms will do |
+| `HB_HAUNT=floor`, `HB_DARK=floor` | that floor is haunted, that one without light (-1: none is; `HB_PROVE` does not look at it, `HB_RULES=4` has none); any floor with rooms will do |
 | `HB_TRICKSAY=n`, `HB_NOFOES=1` | every n frames how the furniture and the lights are, and every blow on a floor without light; no foes |
 | `HB_BAT=1` (2), `HB_KINDLE=frame` | he strikes the flying furniture back (only holds the shield to it; neither goes with `HB_REPLAY`); he stands under the first candlestick and strikes |
 | `HB_SOLVE=frame` | the floor's goal is done |
