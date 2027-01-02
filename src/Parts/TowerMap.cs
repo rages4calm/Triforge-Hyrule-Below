@@ -54,6 +54,9 @@ internal sealed class TowerMapPage : ModScreen
     private const int High = 200, Wide = 40, Side = 128;   // the tower: two rows a floor; a floor: two dots a tile
 
     // the stone of the ten blocks, as they look outside
+    /// The stone of the ten houses, in their order.
+    internal static uint[] Stones => s_stone;
+
     private static readonly uint[] s_stone = [0xFF317E9C, 0xFF5F985B, 0xFF5B5D96, 0xFF507B8E, 0xFF367396, 0xFF868886, 0xFF8C7A73, 0xFFB06939, 0xFF32609A, 0xFF616995];
 
     private readonly Tower _tower;
@@ -193,7 +196,7 @@ internal sealed class TowerMapPage : ModScreen
         var (first, second) = Words(seen);
         Write(canvas, first, middle, y + 169, White);
         Write(canvas, second, middle, y + 184, White);
-        Write(canvas, "Up, Down: 1   Left, Right: 10", middle, y + 199, Grey);
+        Write(canvas, _top > 12 ? "Up, Down: 1   Left, Right: 10" : "Up, Down: another floor", middle, y + 199, Grey);
     }
 
     private string Kind(bool seen)

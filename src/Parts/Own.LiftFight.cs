@@ -761,7 +761,7 @@ internal sealed partial class LiftFight : OwnFight, ITaught
         }
         PutOut(floor);
         LiftSign.Ring();
-        Tower.Now.Announce("Floor 60. We have arrived.");
+        Tower.Now.Announce($"Floor {floor.Number}. We have arrived.");
         Says("Best. Ride. EVER.", Tall, 130);
         Do(Does.Arrives, 190);
     }

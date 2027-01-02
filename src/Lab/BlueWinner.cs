@@ -55,6 +55,15 @@ internal sealed class BlueWinner : Part
             Robot.Finished = true;
             return;
         }
+        if (floor.Kind == FloorKind.Boss)
+        {
+            // (who can beat him is tested elsewhere: here he falls by himself, and the garden has to grow)
+            if (n == 260)
+            {
+                typeof(Boss).GetMethod("EndHim", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(Tower.Part<Boss>(), [floor]);
+            }
+            return;
+        }
         var setup = goals.SetupOf(floor);
         switch (floor.Plan.Goal)
         {

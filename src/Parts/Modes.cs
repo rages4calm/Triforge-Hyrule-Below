@@ -69,6 +69,7 @@ internal static class Modes
             open.Add(Mode.Rush);
             open.Add(Mode.Day);
             open.Add(Mode.Landlord);
+            open.Add(Mode.Guest);
             return open.ToArray();
         }
     }
@@ -86,7 +87,7 @@ internal static class Modes
         _ => ("Climb", "The tower as it was meant to be"),
     };
 
-    // {0}: "floor 23" or "the lawn"; {1}: the day of a tower of the day
+    // {0}: "floor 23" or "the lawn"; {1}: the day of a tower of the day; {2}: what a built tower is called
     private static string[] Greetings(Mode mode) => mode switch
     {
         Mode.Walk =>
@@ -127,9 +128,15 @@ internal static class Modes
         ],
         Mode.Landlord =>
         [
-            "Welcome back. Your house, {0}. It is still standing. Mostly.",
-            "Your house, {0}. Nobody paid while you were away.",
-            "Welcome back. Your house, {0}. The holes missed you.",
+            "Welcome back, landlord. {2}, {0}. It stood the whole time.",
+            "{2}, {0}. Somebody asked for you. We said you are building.",
+            "Welcome back, landlord. {2}, {0}. Nobody swept.",
+        ],
+        Mode.Guest =>
+        [
+            "Welcome back. {2}, {0}. Every hole here is somebody's idea.",
+            "{2}, {0}. The builder is not here. You may speak freely.",
+            "Welcome back. {2}, {0}. It was not built in a day. Nearly.",
         ],
         _ =>
         [
@@ -144,7 +151,8 @@ internal static class Modes
     public static string Greeting(Climb climb)
     {
         var lines = Greetings(Of(climb));
-        return string.Format(lines[climb.Counter % lines.Length], climb.Floor == 0 ? "the lawn" : "floor " + climb.Floor, DayTower.Of(climb) is > 0 and var day ? DayTower.Long(day) : "");
+        return string.Format(lines[climb.Counter % lines.Length], climb.Floor == 0 ? "the lawn" : "floor " + climb.Floor, DayTower.Of(climb) is > 0 and var day ? DayTower.Long(day) : "",
+            climb.Blue != null && Blueprint.FromCode(climb.Blue, out _)?.Name is { Length: > 0 } house ? house : "The house");
     }
 
     /// What is left of a blow against him.

@@ -31,6 +31,9 @@ internal sealed class Captain : Part
         public int Resting = -1;
     }
 
+    /// Who he is: the captain of that floor.
+    internal static SpriteId IdOf(int floor) => Array.Find(s_ranks, r => r.Floor == floor)?.Id ?? SpriteId.BallAndChainTrooper;
+
     private static readonly Rank[] s_ranks =
     [
         new() { Floor = 5, Name = "Iron Ball", Id = SpriteId.BallAndChainTrooper, Blows = 8, Resting = 1 },
