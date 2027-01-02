@@ -56,7 +56,11 @@ internal sealed class Foes : Part
 
     public override void Plan(Floor floor)
     {
-        if (floor.Kind == FloorKind.Rooms && floor.Storey.Puzzle == Puzzle.None)
+        if (floor.Blue is { } built)
+        {
+            Blueprint.Staff(built, floor.Plan.Foes);
+        }
+        else if (floor.Kind == FloorKind.Rooms && floor.Storey.Puzzle == Puzzle.None)
         {
             floor.Plan.Foes.AddRange(FoePlan.Make(floor.Storey, floor.Number, Tower.Climb.Seed, Modes.IsHard));
         }

@@ -7,6 +7,8 @@ namespace HyruleBelow;
 /// lead into the GreatFall, and this time the names ride along. The tower is won when he is in the air.
 internal sealed class LastMorning : Part
 {
+    public override bool OnlyInHundred => true;
+
     private const int Thanks = 46, Asks = 210, Patience = 900, Silence = 84, TheEnd = 250;
 
     private Wardrobe _looks;

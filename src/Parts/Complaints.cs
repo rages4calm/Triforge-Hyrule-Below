@@ -7,6 +7,8 @@ namespace HyruleBelow;
 /// can be picked up in a fight.
 internal sealed class Complaints : Part
 {
+    public override bool OnlyInHundred => true;
+
     private sealed record Letter(int Floor, string Text, string From);
 
     private static readonly Letter[] s_all =

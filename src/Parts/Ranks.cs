@@ -8,7 +8,7 @@ using Triforge.Api;
 namespace HyruleBelow;
 
 /// The online rankings: how far he came in a Tower of the day, how fast he was in a Boss rush, sent to the boards on
-/// carl-prewitt.com/mods. The only place in this mod that goes on the Internet, and it is OFF until the player turns it on
+/// carl-prewitt.com/mods. With TowerPost the only place in this mod that goes on the Internet, and it is OFF until the player turns it on
 /// (Options > Mods > Hyrule Below > Online rankings). What is sent stands in Message(), all of it: the name of the game file,
 /// a random key made up for this alone, and the result. Nothing is read of the player or his computer, nothing is loaded and
 /// run: of the answer only a ticket and two numbers are used.
@@ -100,13 +100,28 @@ internal sealed partial class Ranks : Part
         })
         .Text("Sent: your file's name, floor, time, falls, losses, level, foes, gifts, boss times, the mod's version and a random player number. With Show my mods also your mods. Nothing else.")
         .Text("The boards: carl-prewitt.com/mods, Hyrule Below, Online rankings.")
-        .Button("Delete my results", Forget, "Takes everything of you off the boards, at once, and turns this off.", () => !s_busy && Read().Key != null);
+        .Button("Delete my results", Forget, "Takes everything of you off the boards, at once, with the towers you shared and your reviews, and turns this off.", () => !s_busy && Read().Key != null);
+
+    private const string NotDeleted = "Not deleted: the server did not answer. Try again later.";
 
     private static void Forget()
     {
         Kept.Set(Setting, s_on = false);
         s_status = "Deleting ...";
-        Send(null, "forget", false, new() { ["do"] = "forget", ["key"] = Read().Key });
+        string key = Read().Key;
+        s_busy = true;
+        // (the towers he shared and his reviews first: the key belongs to both, and is thrown away only after the second)
+        TowerPost.Forget(key, (_, why) =>
+        {
+            s_busy = false;
+            if (why != null && TowerPost.IsThere)
+            {
+                s_status = NotDeleted;
+                Tower.Say("RANKS: " + s_status);
+                return;
+            }
+            Send(null, "forget", false, new() { ["do"] = "forget", ["key"] = key });
+        });
     }
 
     // ---- the climb
@@ -224,12 +239,7 @@ internal sealed partial class Ranks : Part
             s_next = long.MaxValue;
             return;
         }
-        var book = Read();
-        if (book.Key == null)
-        {
-            book.Key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-            Write();
-        }
+        Key();
         var message = Message(climb, "start");
         message["mode"] = rush ? "rush" : "day";
         message["day"] = DayTower.Of(climb);
@@ -267,18 +277,31 @@ internal sealed partial class Ranks : Part
         Send(RunOf(climb), "result", tell, message);
     }
 
+    /// His random number, made up when it is needed for the first time. (For TowerPost, too.)
+    public static string Key()
+    {
+        var book = Read();
+        if (book.Key == null)
+        {
+            book.Key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+            Write();
+        }
+        return book.Key;
+    }
+
     // what every message has
     private static Dictionary<string, object> Message(Climb climb, string what) => new()
     {
         ["do"] = what, ["key"] = Read().Key, ["name"] = climb.Name, ["version"] = Version,
     };
 
-    private static readonly string Version = new HyruleBelowMod().Version.ToString(3);
+    public static readonly string Version = new HyruleBelowMod().Version.ToString(3);
 
     // ---- the answers, in the game's own time
 
     private void TakeAll()
     {
+        TowerPost.Take();
         while (s_answers.TryDequeue(out var answer))
         {
             Take(answer);
@@ -296,7 +319,7 @@ internal sealed partial class Ranks : Part
                 (book.Key, book.Runs) = (null, new());
                 Write();
             }
-            s_status = answer.Why == null && answer.Arrived ? "Deleted." : "Not deleted: the server did not answer. Try again later.";
+            s_status = answer.Why == null && answer.Arrived ? "Deleted." : NotDeleted;
             if (!s_on)
             {
                 Tower.Say("RANKS: " + s_status);

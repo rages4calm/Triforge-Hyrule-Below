@@ -84,12 +84,18 @@ internal sealed class Tower
     /// Known without making it: null when nobody has asked for it yet.
     internal Floor Known(int number) => (uint)number < (uint)_floors.Length ? _floors[number] : null;
 
-    /// Any floor of this tower, 0 to 100; null outside of that. Its plan is there at once, its picture when it is asked for.
+    /// The tower somebody built that is climbed now (Climb.Blue); null: the hundred floors of the seed.
+    public Blueprint Blue { get; private set; }
+
+    /// The number of its roof: 100, or one more than a built tower has floors.
+    public int Top => Blue?.Roof ?? 100;
+
+    /// Any floor of this tower, 0 to Top; null outside of that. Its plan is there at once, its picture when it is asked for.
     public Floor this[int number]
     {
         get
         {
-            if (!Climbing || number < 0 || number >= Rooms.Count)
+            if (!Climbing || number < 0 || number > Top)
             {
                 return null;
             }
@@ -104,7 +110,7 @@ internal sealed class Tower
     }
 
     /// The drop chest of a block (0-9): its island and the hole above it.
-    public LootPlaces.Drop DropOf(int block) => LootPlaces.DropOf(Climb.Seed, block, s_looks);
+    public LootPlaces.Drop DropOf(int block) => Blue != null ? default : LootPlaces.DropOf(Climb.Seed, block, s_looks);
 
     /// The part of this kind: Tower.Part<Levels>().
     public T Part<T>() where T : Part
@@ -166,6 +172,8 @@ internal sealed class Tower
             return false;
         }
         Climb = climb;
+        Blue = climb.Blue == null ? null : Blueprint.FromCode(climb.Blue, out _) ?? new Blueprint();   // (GuestTower.Refuse has looked at it)
+        climb.Floor = Math.Min(climb.Floor, Top);
         Frame = 0;
         Height = climb.Floor;
         Array.Fill(_hurtAt, -1000);
@@ -178,12 +186,12 @@ internal sealed class Tower
         Storey.SureChests = climb.Rules >= 4;
         Specials.On = climb.Rules >= 5 && climb.Blue == null && Modes.Of(climb) != Mode.Rush;
         LootPlaces.Forget();
-        Plans = new Plans(climb.Seed, s_looks, climb.Floor);
+        Plans = Blue != null ? new Plans(Blue, climb.Floor) : new Plans(climb.Seed, s_looks, climb.Floor);
         Builder = new Builder(this);
         Listen();
         Parts.Each("Begin", part => part.Begin(resumed));
         // a new climb begins with the opening
-        if (resumed || climb.Floor != 0 || !Part<Opening>().Play())
+        if (resumed || climb.Floor != 0 || Blue != null || !Part<Opening>().Play())
         {
             var floor = this[climb.Floor];
             Go(climb.Floor, floor.Entry.X, floor.Entry.Y);
@@ -195,6 +203,54 @@ internal sealed class Tower
             _goingFor = 1;   // (the file that loads brings him there: see Files.Aim)
         }
         return true;
+    }
+
+    /// The built tower was changed (the building page), or it is another one now: every floor that is not as it was is made
+    /// anew, and nothing is known of it any more. Who stands on such a floor comes in by its stairs again.
+    public void Rebuild(Blueprint blue)
+    {
+        string code = blue.ToCode();
+        var (old, now) = (Blue, Blueprint.FromCode(code, out _));
+        if (!Climbing || old == null || now == null || Riding)
+        {
+            return;
+        }
+        int at = (Here ?? Shown ?? _going?.Floor)?.Number ?? 0;
+        bool[] same = new bool[Math.Max(old.Roof, now.Roof) + 1];
+        for (int n = 1; n < same.Length; n++)
+        {
+            same[n] = n <= old.Floors.Count && n <= now.Floors.Count ? old[n].IsLike(now[n]) : n == old.Roof && n == now.Roof && old[n - 1]?.Look == now[n - 1]?.Look;
+        }
+        Climb.Blue = code;
+        Blue = now;
+        Plans.Stop();
+        Plans = new Plans(now, Math.Min(at, now.Roof));
+        bool his = at > 0 && !same[at];
+        if (his)
+        {
+            Parts.Each("Leave", part => part.Leave(_floors[at], Way.Load));
+            Here = Shown = null;
+        }
+        for (int n = 1; n < same.Length; n++)
+        {
+            if (!same[n])
+            {
+                Builder.Drop(n);
+                _floors[n] = null;
+                Climb.Floors.Remove(n);
+            }
+        }
+        Climb.Highest = Math.Min(Climb.Highest, Top);
+        if (his)
+        {
+            int to = Math.Min(at, Top);
+            Go(to, this[to].Entry.X, this[to].Entry.Y);
+        }
+        else
+        {
+            Builder.Around(at);
+        }
+        SaveSoon();
     }
 
     /// Where he is going without a ride: right after Begin the place where the climb begins or goes on.
@@ -241,6 +297,7 @@ internal sealed class Tower
         Plans = null;
         Scene = null;
         Climb = null;
+        Blue = null;
         Here = Shown = null;
         _next = null;
         _going = null;

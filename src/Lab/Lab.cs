@@ -51,6 +51,9 @@ internal static class Lab
         Parts.All.Add(new RanksTest());
         Parts.All.Add(new SoundTest());
         Parts.All.Add(new LandTest());
+        Parts.All.Add(new BlueTest());
+        Parts.All.Add(new BuildTest());
+        Parts.All.Add(new BlueWinner());
         if (Has("CHECK"))
         {
             Check.Run();
@@ -86,14 +89,15 @@ internal static class Lab
         if (Has("PAGES"))
         {
             PageHost.Load();
+            BuildTest.Early();
         }
         int frames = 0;
         Game.Events.Frame.Starting.Subscribe(_ =>
         {
             ++frames;
-            foreach (var key in List("KEYS"))   // HB_KEYS=frame:buttons,...: pressed for four frames, counted from the program's start (also in menus)
+            foreach (var key in List("KEYS"))   // HB_KEYS=frame:buttons,... or frame:buttons:frames: pressed for four frames (or so many), counted from the program's start (also in menus)
             {
-                if (frames - key[0] is 0 or 4)
+                if (frames == key[0] || frames - key[0] == (key.Length > 2 ? key[2] : 4))
                 {
                     int now = frames == key[0] ? key[1] : 0;
                     (PageHost.Keys, Robot.Keys) = PageHost.IsOpen ? (now, 0) : (0, now);
@@ -135,6 +139,15 @@ internal static class Lab
         };
         Modes.Set(climb, (Mode)Number("MODE", 0), Number("DAY", 0));
         climb.Floor = Number("FLOOR", climb.Floor);
+        if (BlueTest.Tower_() is { } blue)
+        {
+            climb.Blue = blue.ToCode();
+            climb.BlueId = Text("BUILTID") is { Length: > 0 } letters ? letters : null;
+            if (Has("BUILTCHECK"))
+            {
+                BlueTest.Told(blue);
+            }
+        }
         Puzzles.Only = Enum.TryParse(Text("PUZZLE"), out Puzzle only) ? only : Puzzle.None;
         Puzzles.OnlyHard = Number("PUZZLEHARD", -1);
         OddOnes.Only = Number("ODD", 0);

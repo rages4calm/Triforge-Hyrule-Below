@@ -66,6 +66,15 @@ internal sealed class Goals : Part
             floor.Plan.Goal = Goal.Open;
             return;
         }
+        if (floor.Blue is { } built)
+        {
+            floor.Plan.Goal = built.Goal;   // (Captain and Boss set their own)
+            if (Tower.Blue.SetupOf(floor.Number, floor.Storey) is { } his)
+            {
+                _setups.Add(floor, his);
+            }
+            return;
+        }
         var goal = GoalSetup.For(Tower.Climb.Seed, floor.Number);
         if (floor.Storey.Puzzle != Puzzle.None)
         {
@@ -786,7 +795,7 @@ internal sealed class Goals : Part
         int near = (int)MathF.Round(Tower.Height);
         for (int f = near - 1; f <= near + 1; f++)
         {
-            if (f >= 1 && f <= 100 && Tower.Known(f) is { } floor)
+            if (f >= 1 && f <= Tower.Top && Tower.Known(f) is { } floor)
             {
                 Show(floor);
             }

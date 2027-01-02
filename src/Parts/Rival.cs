@@ -9,6 +9,8 @@ namespace HyruleBelow;
 /// (The meetings are in Rival.Meetings.cs, the gardens in Rival.Rest.cs, all words in RivalLines.cs.)
 internal sealed partial class Rival : Part
 {
+    public override bool OnlyInHundred => true;
+
     private const string On = "rival.on", At = "rival.at", Top = "rival.top", Since = "rival.since", Pace = "rival.pace", Known = "rival.known";
     private const string Race = "rival.race", Result = "rival.result", Wins = "rival.wins", Defeats = "rival.defeats", Bitten = "rival.bitten", Kind = "rival.kind";
     private const string Lead = "rival.lead", Spoke = "rival.spoke";

@@ -166,7 +166,7 @@ internal sealed partial class Tunes : Part
         {
             return MusicTrack.None;   // (it is quiet up there at first)
         }
-        if (floor.IsGarden)
+        if (floor.IsGarden || floor.IsCalmRoof)
         {
             return MusicTrack.FairyFountain;
         }
@@ -178,7 +178,7 @@ internal sealed partial class Tunes : Part
         {
             return floor.Kind switch { FloorKind.Captain => MusicTrack.ZeldaRescue, FloorKind.Roof => MusicTrack.GanonFight, _ => MusicTrack.Boss };
         }
-        return s_blocks[floor.Block];
+        return s_blocks[floor.House];
     }
 
     private static bool Song(MusicTrack track) => (int)track is > 0 and < 0xf0;

@@ -5,6 +5,8 @@ namespace HyruleBelow;
 /// Some floors have a number worth a word. The lift says it once in a climb, and only when nobody else has anything to say.
 internal sealed class FloorJokes : Part
 {
+    public override bool OnlyInHundred => true;
+
     private const int Wait = 70, Nervous = 300;
 
     private static readonly Dictionary<int, string> s_lines = new()

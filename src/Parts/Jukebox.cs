@@ -208,7 +208,7 @@ internal sealed class Jukebox : Part
     private static readonly ModImage s_note = Note();
 
     // Drawn by hand, dot by dot: a round-headed box of dark wood with two glass tubes, the record in its window, a row of keys.
-    private static ModImage Look(int light)
+    internal static ModImage Look(int light)
     {
         uint line = GardenArt.C(32, 20, 24), wood = GardenArt.C(136, 64, 40), bright = GardenArt.C(192, 104, 56), deep = GardenArt.C(88, 40, 32);
         uint brass = GardenArt.C(232, 184, 72), dark = GardenArt.C(24, 24, 48), vinyl = GardenArt.C(56, 56, 80), shine = GardenArt.C(248, 240, 208);

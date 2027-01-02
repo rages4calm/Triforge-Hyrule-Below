@@ -683,7 +683,7 @@ internal sealed class Wind : Part
         // the sand behind the low walls: there it is calm
         if (!s.IsRiddle)
         {
-            s.Sand ??= s.Breaks.SelectMany(at => s.Winds.Select(wind => TrickArt.Drift(s, wind, at, floor.Block == 7))).ToList();
+            s.Sand ??= s.Breaks.SelectMany(at => s.Winds.Select(wind => TrickArt.Drift(s, wind, at, floor.House == 7))).ToList();
             foreach (var (pic, x, y) in s.Sand)
             {
                 Put(pic, x, y);

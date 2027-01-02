@@ -28,7 +28,11 @@ internal sealed class Walker : Part
         {
             return;
         }
-        if (Tower.Playing)
+        if (Tower.Blue != null && Tower.Part<Gifts>().IsOffering)
+        {
+            Robot.Keys = Tower.Frame % 20 < 4 ? (int)Buttons.A : 0;
+        }
+        else if (Tower.Playing)
         {
             Walk(Tower.Here);
         }
@@ -42,7 +46,7 @@ internal sealed class Walker : Part
     public override void Arrive(Floor floor, Way way)
     {
         _aim = null;
-        if (floor.Number >= Lab.Number("TOP", 1000))
+        if (floor.Number >= Lab.Number("TOP", Lab.Has("ROBOT") && Tower.Blue != null ? Tower.Blue.Roof : 1000))
         {
             Robot.Finished = true;
         }
