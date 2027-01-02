@@ -44,6 +44,10 @@ internal sealed class GoalSetup
         {
             return (seed & 1) == 0 == (floor == 2) ? Goal.Foes : Goal.Switch;
         }
+        if (Specials.Of(seed, floor) == Special.Stolen)
+        {
+            return For(seed, floor - 1) == Goal.Foes || For(seed, floor - 1) != Goal.Key && rng.Chance(40) ? Goal.Key : Goal.Foes;   // (lamps and plates would stand in somebody's garden)
+        }
         Goal before = step == 1 ? Goal.Open : For(seed, floor - 1);
         Goal[] all = step == 7 ? [Goal.Foes, Goal.Key] : [Goal.Foes, Goal.Switch, Goal.Lamps, Goal.Key];   // (after a riddle: something else)
         return rng.Of(all.Where(g => g != before).ToArray());

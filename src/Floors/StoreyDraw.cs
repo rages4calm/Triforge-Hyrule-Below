@@ -133,8 +133,8 @@ internal static partial class StoreyDraw
         return tiles;
     }
 
-    /// Tiles the view draws instead of the game: the slanted walls' two edges, the ends of a wall's front, the wall beside the stairs, a garden, squares that come and go.
-    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Ends.ContainsKey(tile) || s.Well.Wall.Contains(tile) || s.Lawn.Contains(tile) || s.Furnished.Contains(tile) || s.Loose.Contains(tile) || s.Kind[tile] is Storey.Belt or Storey.Frozen;
+    /// Tiles the view draws instead of the game: the slanted walls' two edges, the ends of a wall's front, the wall beside the stairs, a garden, a piece of Hyrule, squares that come and go.
+    public static bool Own(Storey s, int tile) => s.Slant.ContainsKey(tile) || s.Seam.ContainsKey(tile) || s.Ends.ContainsKey(tile) || s.Well.Wall.Contains(tile) || s.Lawn.Contains(tile) || s.Furnished.Contains(tile) || s.Loose.Contains(tile) || s.Kind[tile] is Storey.Belt or Storey.Frozen || s.Stolen?.Covers(tile) == true;
 
     /// All tiles that only the view draws: those, and the stairwells behind the wall.
     public static IEnumerable<int> Ours(Storey s) => Enumerable.Range(0, 4096).Where(i => Own(s, i) || s.Well.Roof.Contains(i));
@@ -230,6 +230,7 @@ internal static partial class StoreyDraw
             tiles[i] = Changed(s, map, i, rim) ?? tiles[i];
         }
         var px = Paint(tiles, drawn);
+        s.Stolen?.Paint(px);
         var floor = s_floorPictures.GetOrAdd(drawn.Look, _ => Paint(drawn.Floor, drawn));
         bool grown = garden && s.Lawn.Count > 0;
         if (grown)

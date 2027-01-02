@@ -709,8 +709,19 @@ internal sealed class Tower
             return;
         }
         _beaten[foe.Slot] = foe;
-        Climb.Foes++;
         var floor = Here;
+        if (Part<Repeat>().Knows(foe, floor))   // (the bell brought him back: he was paid for already)
+        {
+            Parts.Each("Beaten", part =>
+            {
+                if (part is Foes)
+                {
+                    part.Beaten(foe, floor, pushed);
+                }
+            });
+            return;
+        }
+        Climb.Foes++;
         Parts.Each("Beaten", part => part.Beaten(foe, floor, pushed));
     }
 

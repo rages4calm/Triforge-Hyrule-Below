@@ -69,7 +69,7 @@ internal static class LootPlaces
             for (int k = 0; k < 4; k++)
             {
                 int low = block * 10 + steps[(first + k) % 4];
-                if (Puzzles.Of(seed, low).What != Puzzle.None)
+                if (Puzzles.Of(seed, low).What != Puzzle.None || Specials.Owns(seed, low) || Specials.Owns(seed, low + 1))
                 {
                     continue;
                 }
