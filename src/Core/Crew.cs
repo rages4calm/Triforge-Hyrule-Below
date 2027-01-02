@@ -21,11 +21,8 @@ internal static class Crew
     /// The place in an array of four of the one Game.Link is now: what a part remembers about each of them by himself.
     public static int Now => IsMany ? Game.Players.Current.Number - 1 : 0;
 
-    // who is in a hole just now and comes back (see Companions): he stands nowhere
-    internal static readonly bool[] Away = new bool[Most];
-
-    /// He is there and on his feet.
-    public static bool Stands(LinkPlayer one) => !one.IsDown && !Away[one.Number - 1];
+    /// He is there and on his feet: he does not lie there, watch, or hang on Gerald's line in a hole.
+    public static bool Stands(LinkPlayer one) => !one.IsDown;
 
     /// Those who stand.
     public static IEnumerable<LinkPlayer> Standing => Game.Players.Links.Where(Stands);
@@ -58,11 +55,8 @@ internal static class Crew
     /// The hearts of the one who has the fewest.
     public static int FewestHearts => IsMany ? Standing.Select(p => p.Health).DefaultIfEmpty(Game.Link.Health).Min() : Game.Link.Health;
 
-    /// Whom the computer plays: nobody asks him anything, and he gets no turn at the cards (Visitors says who).
-    internal static readonly bool[] ByComputer = new bool[Most];
-
-    /// The nearest one who can be asked something.
-    public static LinkPlayer NearestGuest(int worldX, int worldY) => Standing.Where(p => !ByComputer[p.Number - 1]).MinBy(p => p.DistanceTo(worldX, worldY)) ?? Nearest(worldX, worldY);
+    /// The nearest one who can be asked something: not one whom the computer plays.
+    public static LinkPlayer NearestGuest(int worldX, int worldY) => Standing.Where(p => !p.IsComputer).MinBy(p => p.DistanceTo(worldX, worldY)) ?? Nearest(worldX, worldY);
 
     /// Everybody's buttons before the game gets them, after the tower's own look at them: what(the input, those pressed just now, whose: his place in an array).
     public static IDisposable Listen(Action<InputArgs, Buttons, int> what)
@@ -107,7 +101,7 @@ internal static class Crew
     };
 
     /// Him as the game last drew him, for where the tower draws him itself (a ride, the lift). Null: he was not drawn.
-    public static ActorPicture PictureOf(LinkPlayer one) => Game.Link.Picture();
+    public static ActorPicture PictureOf(LinkPlayer one) => IsMany ? one.Picture() : Game.Link.Picture();
 
     /// All of them so, in their order.
     public static ActorPicture[] Pictures()
@@ -202,7 +196,7 @@ internal static class Crew
     private static LinkPlayer OneOfMany<T, U>(Func<T, U, bool> what, T with, U and) => One(() => what(with, and));
 
     /// He can be asked something: he is not played by the computer.
-    public static bool IsGuest => !IsMany || !ByComputer[Now];
+    public static bool IsGuest => !IsMany || !Game.Players.Current.IsComputer;
 
     /// True for everybody who stands.
     public static bool AllAre(Func<bool> what) => IsMany ? One(() => !what()) == null : what();

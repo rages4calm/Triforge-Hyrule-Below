@@ -115,7 +115,7 @@ internal sealed partial class Ranks : Part
     private static bool Counts(Climb climb) => climb is { Helped: false } && !Game.Replay.IsPlaying && Ranked(climb) && BoardOf(climb) is var board && (board == Ordinary || board == WithMods && s_show);
 
     // a way to play that has a board
-    private static bool Ranked(Climb climb) => Modes.Of(climb) is Mode.Day or Mode.Rush;
+    private static bool Ranked(Climb climb) => Modes.Of(climb) is Mode.Day or Mode.Rush && !Companions.Had(climb);   // (with company it is another tower)
 
     // Another mod that may change the fights runs in this climb: it keeps that for good, whether the rankings are on or not.
     // (Not in a replay: it goes on with the notes it was recorded with, whatever runs here.)
