@@ -268,7 +268,7 @@ internal sealed partial class Landlord
             Game.Graphics.DrawWorldStanding(him, 0, gx, gy, foot - 3, 2, true);
             if (Says() is { } line && Tower.Playing && !HasPage)
             {
-                var words = Cached("gerald" + line, () => GeraldArt.Bubble(line, false));
+                var words = Cached("gerald" + line, () => GeraldArt.Bubble(line, false, 0, 210));
                 Game.Graphics.DrawWorldInFront(words, 0, Machine.KeepIn(gx + 8 - words.Width / 2, words.Width), gy - words.Height - 1, 3);
             }
         }

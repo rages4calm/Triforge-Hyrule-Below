@@ -4,7 +4,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// A landlord's days (HB_MODE=7 HB_FLOOR=0): HB_HOUSE=n plays n days: it opens the doors by the desk, looks on, and reads the evening.
-/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSEEVENT=n, HB_HOUSEANSWER=0/1: what that day brings (Happening) and what he says to it. HB_HOUSEFLOORS=n: it has so many floors, those of HB_HOUSEOF=small/every/cruel again and again. HB_HOUSEFAR=y: the lawn from far away, in the morning. HB_HOUSETELL=n: who is where, every n frames. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
+/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSEEVENT=n, HB_HOUSEANSWER=0/1: what that day brings (Happening) and what he says to it. HB_HOUSEFLOORS=n: it has so many floors, those of HB_HOUSEOF=small/every/cruel again and again. HB_HOUSEFAR=y: the lawn from far away, in the morning. HB_HOUSETELL=n: who is where, every n frames. HB_HOUSEKEEPS=n: it keeps these stars by day, whatever they write. HB_HOUSESTARS, HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
 /// with HB_BUILT it has those floors. HB_HOUSEKEYS=frame:buttons,...: what the landlord presses (each for 4 frames).
 internal sealed class HouseTest : Part
 {
@@ -47,6 +47,10 @@ internal sealed class HouseTest : Part
             }
         }
         _wait++;
+        if (Lab.Number("HOUSEKEEPS", 0) is > 0 and var keeps && lord.IsDay && Tower.Climb.House is { } kept)
+        {
+            kept.Said = keeps;   // (whatever they write)
+        }
         if (Lab.Number("HOUSEFLOORS", 0) is > 0 and var floors && !_grown && Tower.Here != null)
         {
             _grown = true;
@@ -86,6 +90,10 @@ internal sealed class HouseTest : Part
         else if (lord.Now == Landlord.Phase.Evening)
         {
             Robot.Keys = _wait % 220 is > 210 and < 214 ? (int)Buttons.A : 0;
+            if (_wait % 220 == 200)
+            {
+                AppContext.SetData("lab.shot", $"evening{_evenings}.{_wait / 220}");   // (each of its pages)
+            }
         }
         if (Lab.Number("HOUSETELL", 0) is > 0 and var every && Tower.Frame % every == 0 && lord.IsDay)
         {

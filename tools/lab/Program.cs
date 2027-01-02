@@ -41,7 +41,7 @@ internal static class Lab
         var cfg = GameStartup.LoadSettings(); GameStartup.LoadGame(cfg); runner.ApplySettings(); GameStartup.ConfigureGame(cfg); GameStartup.ApplyPictureShape(cfg);
         ModImage.Decoder = Png.Read; ModLoader.LoadAll(); if (!ModLoading.Finished) ModLoading.Finish(); ModStartup.FinishMods(); if (!ModHooks.Started) ModHooks.Start();
         foreach (var e in ModLoader.Entries) if (e.Problem.Length != 0) Console.WriteLine($"mod not loaded: {e.Folder}: {e.Problem}");
-        long boot = t.ElapsedMilliseconds; var shots = Get("SHOT").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet(); string dir = Get("OUT", ".");
+        long boot = t.ElapsedMilliseconds; var shots = Get("SHOT").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet(); string dir = Get("OUT", "."); var names = new Dictionary<int, string>();
         var hold = Get("HOLD").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(h => { var r = h.Split(':'); var f = r[0].Split('-'); return (From: int.Parse(f[0]), To: int.Parse(f[1]), Mask: int.Parse(r[1])); }).ToArray();
         int w = 256 + ZeldaRtl.Env.ppu.extraLeftRight * 2, h = cfg.ExtendY ? 240 : 224; var buf = new byte[w * h * 4]; bool all = Get("DRAW") == "1";
         // (the picture is larger while the camera stands back: several Links in one picture)
@@ -72,9 +72,11 @@ internal static class Lab
             double t0 = t.Elapsed.TotalMilliseconds; int before = ZeldaRtl.RunFrameExceptionCount; runner.RunFrame(keys); Rec.Sound(true); double t1 = t.Elapsed.TotalMilliseconds; run += t1 - t0;
             if (ZeldaRtl.RunFrameExceptionCount != before && bad++ < 5) Console.WriteLine($"frame {f}: {ZeldaRtl.LastRunFrameException}");
             // (where the view is comes from the picture before: a shot has a few pictures before it)
+            // (the mod's lab may ask for a shot by name, in three frames: AppContext.SetData("lab.shot", name))
+            if (AppContext.GetData("lab.shot") is string named) { AppContext.SetData("lab.shot", null); shots.Add(f + 3); names[f + 3] = named; }
             bool rec = Rec.Wants(f); if (all || rec || shots.Contains(f) || shots.Contains(f + 1) || shots.Contains(f + 2) || shots.Contains(f + 3)) { Fit(); if (shots.Contains(f)) Apart(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); draw += t.Elapsed.TotalMilliseconds - t1; drawn++; }
             if (rec) Rec.Picture(buf, w, h);
-            if (shots.Contains(f)) { Directory.CreateDirectory(dir); Shot(Path.Combine(dir, $"f{f}.png")); }
+            if (shots.Contains(f)) { Directory.CreateDirectory(dir); Shot(Path.Combine(dir, $"{names.GetValueOrDefault(f, "f" + f)}.png")); }
         }
         if (dir != ".") { Fit(); Apart(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); Directory.CreateDirectory(dir); Shot(Path.Combine(dir, "last.png")); }
         Console.WriteLine($"lab: boot {boot} ms, {frames} frames in {t.ElapsedMilliseconds} ms ({run / Math.Max(1, frames):F2} ms a frame, picture {draw / Math.Max(1, drawn):F2} ms), {w}x{h}, module {Ram.main_module_index:X}/{Ram.submodule_index:X} room {Ram.dungeon_room_index:X} link {Ram.link_x_coord},{Ram.link_y_coord}, errors {ZeldaRtl.RunFrameExceptionCount}");

@@ -163,14 +163,14 @@ internal sealed partial class Landlord
         y += 4;
         pad.Put(GeraldArt.Ink($"Today: {Stars(night.Today)} stars. The house: {Stars(night.After)}{(night.After > night.Before ? " (up)" : night.After < night.Before ? " (down)" : "")}"), 12, y);
         y += 15;
+        if (GeraldArt.Him() is { } him)
+        {
+            pad.Put(him.Head, 12, y);
+        }
         foreach (string row in GeraldArt.Rows(_said ?? Gerald(night), SheetWide - 50))
         {
             pad.Put(GeraldArt.Ink(row, s_violet), 32, y);
             y += 12;
-        }
-        if (GeraldArt.Him() is { } him)
-        {
-            pad.Put(him.Head, 12, y - 20);
         }
         return pad.Image();
 

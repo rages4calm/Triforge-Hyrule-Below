@@ -130,10 +130,11 @@ internal sealed partial class Landlord
         int y = 25;
         int best = house.Notes.GetValueOrDefault("best"), was = house.Notes.GetValueOrDefault("best.was", 300);
         Put($"Room for {house.Room} floors. You have {Tower.Blue.Floors.Count}.");
-        var fresh = BuildItems.All.Where(i => StarsFor(i) is > 0 and var from && from > was && from <= best).Select(i => i.Name).Distinct().ToList();
+        var fresh = BuildItems.All.Where(i => StarsFor(i) is > 0 and var from && from > was && from <= best && i.Name is { Length: > 0 }).Select(i => i.Name).Distinct().ToList();
         if (fresh.Count > 0)
         {
-            Put("New in the plans: " + string.Join(", ", fresh) + ".", s_green);
+            const int Most = 7;
+            Put("New in the plans: " + string.Join(", ", fresh.Take(Most)) + (fresh.Count > Most ? $" and {fresh.Count - Most} more things." : "."), s_green);
         }
         else if (BuildItems.All.Where(i => StarsFor(i) > best).MinBy(StarsFor) is { } next)
         {

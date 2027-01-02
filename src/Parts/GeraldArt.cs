@@ -115,9 +115,9 @@ internal static class GeraldArt
     public static readonly ModImage Note = new GardenArt.Pad(14, 12).Box(1, 0, 12, 12, s_line).Box(2, 1, 10, 10, s_paper).Box(9, 1, 3, 3, s_edge).Box(4, 3, 4, 1, s_ink).Box(4, 5, 6, 1, s_ink).Box(4, 7, 5, 1, s_ink).Box(2, 10, 10, 1, s_edge).Image();
 
     /// What somebody says, in one to three rows, with a small tail. White, because it is only air.
-    public static ModImage Bubble(string text, bool below, int tail = 0) => Kept((below ? "under" : "bubble") + (tail == 0 ? "" : tail) + text, () =>
+    public static ModImage Bubble(string text, bool below, int tail = 0, int wide = 150) => Kept((below ? "under" : "bubble") + (tail == 0 ? "" : tail) + (wide == 150 ? "" : wide) + text, () =>
     {
-        var rows = Rows(text, 150);
+        var rows = Rows(text, wide);
         var words = rows.Select(row => Ink(row)).ToArray();
         int w = words.Max(p => p.Width) + 12, h = rows.Count * 13 + 7;
         uint white = C(252, 252, 252);
