@@ -60,6 +60,7 @@ internal sealed partial class Landlord
             return;
         }
         House.Notes["hand"] = House.Notes.GetValueOrDefault("hand") + 1;
+        Tower.Say($"HAND: {act} at {_pointX:F0},{_pointY:F0} on floor {floor.Number}, till {House.Till}");
         Did(floor, act);
     }
 

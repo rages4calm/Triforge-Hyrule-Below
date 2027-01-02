@@ -4,7 +4,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// A landlord's days (HB_MODE=7 HB_FLOOR=0): HB_HOUSE=n plays n days: it opens the doors by the desk, looks on, and reads the evening.
-/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSEEVENT=n, HB_HOUSEANSWER=0/1: what that day brings (Happening) and what he says to it. HB_HOUSEFLOORS=n: it has so many floors, those of HB_HOUSEOF=small/every/cruel again and again. HB_HOUSEFAR=y: the lawn from far away, in the morning. HB_HOUSETELL=n: who is where, every n frames. HB_HOUSEKEEPS=n: it keeps these stars by day, whatever they write. HB_HOUSESTARS, HB_HOUSEROOM (floors the town allows), HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
+/// HB_HOUSEWAIT=n: the first morning is so much longer (HB_KEYS for the building page). HB_HOUSEEVENT=n, HB_HOUSEANSWER=0/1: what that day brings (Happening) and what he says to it. HB_HOUSEFLOORS=n: it has so many floors, those of HB_HOUSEOF=small/every/cruel again and again. HB_HOUSEFAR=y: the lawn from far away, in the morning. HB_HOUSETELL=n: who is where, every n frames. HB_HOUSEHAND=n: every n frames his hand does the next act beside the first guest. HB_HOUSEHEARTS=n, HB_HOUSEPURSE=n: so much each guest comes with. HB_HOUSEFAINT=frame,...: then the hearts of all who are in are gone. HB_HOUSEKEEPS=n: it keeps these stars by day, whatever they write. HB_HOUSESTARS, HB_HOUSEROOM (floors the town allows), HB_HOUSEDAY, HB_HOUSETILL: how the house stands at first;
 /// with HB_BUILT it has those floors. HB_HOUSEKEYS=frame:buttons,...: what the landlord presses (each for 4 frames).
 internal sealed class HouseTest : Part
 {
@@ -44,7 +44,9 @@ internal sealed class HouseTest : Part
             (_was, _wait) = (lord.Now, 0);
             if (_was == Landlord.Phase.Evening && ++_evenings >= Lab.Number("HOUSE", 1))
             {
-                Tower.Say($"HOUSETEST: {_evenings} days done");
+                string text = Tower.Climb.ToText();
+                var copy = Climb.FromText(text);
+                Tower.Say($"HOUSETEST: {_evenings} days done; written and read again it is {(copy.ToText() == text ? "the same" : "ANOTHER")}: day {copy.House?.Day}, till {copy.House?.Till}, {copy.House?.Book.Count} in the book, {copy.House?.Notes.Count} notes, last {copy.House?.Last?.Total}");
             }
         }
         _wait++;
@@ -72,6 +74,32 @@ internal sealed class HouseTest : Part
             return;   // (HB_KEYS)
         }
         Robot.Keys = 0;
+        if ((Lab.Has("HOUSEHEARTS") || Lab.Has("HOUSEPURSE")) && lord.IsDay && Tower.Here is { Number: 0 })
+        {
+            foreach (var who in Tower.Part<Visitors>().Here.Where(v => v.Top == 0))
+            {
+                int hearts = Lab.Number("HOUSEHEARTS", 4) * 8;
+                Tower.Part<Visitors>().LinkOf(who)?.Do(l => l.Health = Math.Min(l.Health, hearts));
+                who.Purse = Lab.Number("HOUSEPURSE", who.Purse);
+            }
+        }
+        if (Lab.List("HOUSEFAINT").Any(f => Tower.Frame == f[0]) && lord.IsDay)
+        {
+            foreach (var who in Tower.Part<Visitors>().Here)
+            {
+                Tower.Part<Visitors>().LinkOf(who)?.Do(l => l.Health = 1);
+                Tower.Part<Visitors>().LinkOf(who)?.Do(l => l.Damage(8));
+            }
+        }
+        if (Lab.Number("HOUSEHAND", 0) is > 0 and var each && lord.IsDay && Tower.Here is { Number: > 0 } here && Tower.Playing)
+        {
+            // A, and a while later the next act; the cross goes to the first guest in between
+            int t = Tower.Frame % each;
+            var (px, py) = lord.Pointer;
+            var one = Tower.Part<Visitors>().Here.Select(Tower.Part<Visitors>().LinkOf).FirstOrDefault(l => l != null);
+            int dx = one == null ? 0 : one.X - here.ToWorldX(0) + 34 - px, dy = one == null ? 0 : one.Y - here.ToWorldY(0) + 22 - py;
+            Robot.Keys = t < 3 ? (int)Buttons.A : t is > 20 and < 24 ? (int)Buttons.B : t > 40 ? (dx > 6 ? (int)Buttons.Right : dx < -6 ? (int)Buttons.Left : 0) | (dy > 6 ? (int)Buttons.Down : dy < -6 ? (int)Buttons.Up : 0) : 0;
+        }
         if (Lab.List("HOUSEKEYS").FirstOrDefault(k => Tower.Frame >= k[0] && Tower.Frame < k[0] + 4) is { } keys)
         {
             Robot.Keys = keys[1];

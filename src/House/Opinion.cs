@@ -23,7 +23,8 @@ internal static class Opinion
         var told = new List<string>();
         foreach (var point in points.Where(p => p.Words.Length > 0).OrderByDescending(p => p.Weight + dice.Below(3)).Take(2))
         {
-            told.Add(string.Format(New(point.Words), v.FellFrom, v.HurtBy ?? "somebody", v.FaintedBy ?? "somebody", v.Top, v.Falls, v.Door, v.Chests, v.Beaten));
+            string line = string.Format(New(point.Words), v.FellFrom, v.HurtBy ?? "somebody", v.FaintedBy ?? "somebody", v.Top, v.Falls, v.Door, v.Chests, v.Beaten);
+            told.Add(char.ToUpperInvariant(line[0]) + line[1..]);
         }
         if (told.Count < 2 && dice.Chance(60) || told.Count == 0)
         {

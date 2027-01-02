@@ -366,7 +366,7 @@ internal sealed partial class Landlord
     private void Slips(int above)
     {
         int right = 250 + Game.Graphics.View.Current.Sides, y = High - 8 - above;
-        for (int k = _slips.Count - 1; k >= 0 && y > 90; k--)
+        for (int k = _slips.Count - 1; k >= Math.Max(0, _slips.Count - 2); k--)   // (the others are in the evening's book)
         {
             var (words, age) = _slips[k];
             var slip = SlipOf(words);
