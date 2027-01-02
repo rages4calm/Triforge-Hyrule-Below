@@ -12,7 +12,7 @@ internal sealed class Boss : Part
     private static readonly BossFight[] s_fights = [new ReceptionFight(), new VendFight(), new VacuumFight(), new CriticFight(), new HenFight(), new LiftFight(), new DiscoFight(), new ChefFight(), new AuditFight(), new MoldormFight(), new LanmolasFight(), new HelmasaurFight(), new AgahnimFight(), new ArrghusFight(), new BlindFight(), new KholdstareFight(), new VitreousFight()];
 
     private const int Rim = 32;                                               // one square
-    private const int Left = 96, Top = 208, Columns = 10, Rows = 8;           // the platform of a roof, in squares
+    internal const int Left = 96, Top = 208, Columns = 10, Rows = 8;           // the platform of a roof, in squares
     private const int CracksFor = 56;                                         // so long it warns
 
     // Back: so many frames later it is there again (0: not in this fight). Told: he was warned long enough, it falls under him too.
