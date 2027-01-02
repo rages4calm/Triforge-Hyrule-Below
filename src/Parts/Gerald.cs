@@ -8,6 +8,8 @@ namespace HyruleBelow;
 /// He counts every pot of the climb (Climb.Notes "gerald.pots").
 internal sealed class Gerald : Part
 {
+    public override bool OnlyInHundred => true;
+
     private enum At { Sweeps, Strikes, Away, Honoured, Wanted, Left }
 
     /// says: one after the other as he is asked. clean: said first when Link has not broken a single pot so far.

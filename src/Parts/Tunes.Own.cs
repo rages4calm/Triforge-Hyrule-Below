@@ -55,9 +55,9 @@ internal sealed partial class Tunes
         {
             return;
         }
-        if (_playing == s_blocks[floor.Block])
+        if (_playing == s_blocks[floor.House])
         {
-            _recordings = floor.Number > 95 ? [LastClimb, s_dungeons[floor.Block]] : [s_dungeons[floor.Block]];
+            _recordings = floor.Number > 95 ? [LastClimb, s_dungeons[floor.House]] : [s_dungeons[floor.House]];
         }
         else if (_playing == MusicTrack.Boss && Boss.Waiting(floor) is { } fight)
         {

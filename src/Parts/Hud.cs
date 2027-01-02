@@ -205,7 +205,7 @@ internal sealed class Hud : Part
     private ModImage FloorPlate()
     {
         // between two floors both numbers are in the window, one above the other
-        int below = Math.Clamp((int)MathF.Floor(Tower.Height), 0, 100), part = (int)((Tower.Height - below) * 9);
+        int below = Math.Clamp((int)MathF.Floor(Tower.Height), 0, Tower.Top), part = (int)((Tower.Height - below) * 9);
         part = Math.Clamp(part, 0, 8);
         bool twelve = below == 13 && part == 0 && Tower.Part<FloorJokes>().IsTwelveB;
         var key = (Modes.Of(Tower.Climb), twelve ? -13 : below, part);

@@ -31,9 +31,9 @@ internal sealed partial class Garden
         {
             stops.Add((fell, $"Floor {fell}, where you fell"));
         }
-        for (int n = 100; n > 0; n--)
+        for (int n = Tower.Top; n > 0; n--)
         {
-            if (n != here && climb.Floors.TryGetValue(n, out var record) && record.Seen && (n == 95 || n % 10 == 0 && n < 100 && record.Open))
+            if (n != here && climb.Floors.TryGetValue(n, out var record) && record.Seen && (Tower.Blue != null ? Tower[n].IsGarden : n == 95 || n % 10 == 0 && n < 100 && record.Open))
             {
                 stops.Add((n, $"Floor {n}, garden"));
             }

@@ -10,6 +10,8 @@ namespace HyruleBelow;
 /// Best floor, best day and the days in a row are kept in the settings, never from a climb with help or a replay.
 internal sealed class DayTower : Part
 {
+    public override bool OnlyInHundred => true;
+
     private const string Note = "day", Played = "day.played", Won = "day.won";                // of the climb
     private const string Last = "day.last", Floor_ = "day.floor", Best = "day.best", BestDay = "day.bestday", Row = "day.row";   // settings
     private const string Bought = "day.cards", Drops = "day.drops";                          // of the climb, of a floor

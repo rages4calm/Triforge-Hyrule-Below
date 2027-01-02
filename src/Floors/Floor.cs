@@ -21,6 +21,7 @@ internal sealed class Floor
         _tower = tower;
         Number = number;
         Storey = storey;
+        Blue = tower.Blue?[number];
         Room = Rooms.Of(number);
         if (number == 0)
         {
@@ -30,8 +31,13 @@ internal sealed class Floor
         {
             Plan.Places.Add((x * 8, y * 8));
         }
-        Kind = KindOf(number, storey);
+        Kind = tower.Blue != null && number > 0 ? tower.Blue.KindOf(number) : KindOf(number, storey);
+        House = tower.Blue is { } built ? (built[number] ?? built[number - 1])?.Look % 10 ?? 0 : Block;
+        Like = Kind == FloorKind.Boss && Blue?.Find(Thing.Boss) is { } boss ? BlueBosses.Bosses[boss.Kind] : Kind == FloorKind.Captain && Blue?.Find(Thing.Captain) is { } captain ? BlueBosses.Captains[captain.Kind] : number;
     }
+
+    /// What somebody built here (Climb.Blue); null: a floor of the seed, the lawn, the roof.
+    public BlueFloor Blue { get; }
 
     /// 0: the courtyard, 1 to 100.
     public int Number { get; }
@@ -39,8 +45,14 @@ internal sealed class Floor
     /// 0 for the floors 1-10 (and the courtyard), 1 for 11-20 ... 9 for 91-100.
     public int Block => Math.Max(0, Number - 1) / 10;
 
-    /// 1 to 10 inside its block; 0: the courtyard.
-    public int Step => Number == 0 ? 0 : (Number - 1) % 10 + 1;
+    /// Whose walls and whose music it has, 0 to 9: its block's, or what the builder chose.
+    public int House { get; }
+
+    /// The floor whose captain or boss waits here. (Only a built tower has them anywhere else.)
+    public int Like { get; }
+
+    /// 1 to 10 inside its block; 0: the courtyard. In a built tower always 2: nothing of the block's rhythm.
+    public int Step => Number == 0 ? 0 : _tower.Blue != null ? 2 : (Number - 1) % 10 + 1;
 
     public FloorKind Kind { get; }
 

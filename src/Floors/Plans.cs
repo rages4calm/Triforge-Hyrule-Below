@@ -16,6 +16,14 @@ internal sealed class Plans
         new Thread(() => Think(order)) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Hyrule Below: plans" }.Start();
     }
 
+    /// The floors of a tower somebody built.
+    public Plans(Blueprint blue, int from)
+    {
+        _floors = Enumerable.Range(0, Rooms.Count).Select(f => new Lazy<Storey>(() => blue.Make(f))).ToArray();
+        int[] order = Enumerable.Range(1, blue.Roof).OrderBy(f => Math.Abs(f - from)).ToArray();
+        new Thread(() => Think(order)) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Hyrule Below: plans" }.Start();
+    }
+
     /// Asking for it takes no time.
     public bool IsReady(int floor) => floor == 0 || _floors[floor].IsValueCreated;
 

@@ -32,7 +32,7 @@ internal static partial class Storeys
     }
 
     // floor 10, 20 ... with a boss: the open platform he falls on; when he is beaten the same place becomes the garden (Lawn and Stamps)
-    static Storey Roof(Section p, Section next)
+    internal static Storey Roof(Section p, Section next)
     {
         var s = new Storey { Look = p.Look, Name = "roof" }; s.Hall(8, Top + 4, 48, 6).Way(28, Top + 10, 8, 8).Open(12, Top + 18, 40, 32).Walls().Grass(14, Top + 20, 36, 28); s.StairsUp(next.A, Top); s.StairsDown(p.B, Top); const int y0 = (Top + 20) * 8;
         void Stamp(int sx, int sy, int w, int h, int x, int y, int sw = 0, int sh = 0) { s.Stamps.Add((sx, sy, w, h, x, y)); if (sw > 0) for (int j = (y + h - sh) / 8; j < (y + h) / 8; j++) for (int i = (x + (w - sw) / 2) / 8; i < (x + (w + sw) / 2 + 7) / 8; i++) s.Solid.Add(j * 64 + i); }
@@ -44,7 +44,7 @@ internal static partial class Storeys
     }
 
     // floors 5, 15 ...: a gatehouse with the two stairs, and before it a platform under the open sky: the place of a boss
-    static Storey Arena(Section p, bool roof = false, int form = 0)   // (floor 100 is the roof: no stairs up)
+    internal static Storey Arena(Section p, bool roof = false, int form = 0)   // (floor 100 is the roof: no stairs up)
     {
         var s = new Storey { Look = p.Look, Name = "arena" }; s.Hall(p.X, Top + 4, 64 - 2 * p.X, 6).Way(28, Top + 10, 8, 8); int lx = 16, ly = 20; if (form == 1) { s.Open(20, Top + 18, 24, 30).Open(14, Top + 24, 36, 18); lx = 22; } else if (form == 2) { s.Open(22, Top + 18, 20, 30).Open(16, Top + 21, 32, 24).Open(11, Top + 25, 42, 16); lx = 19; ly = 23; } else s.Open(14, Top + 18, 36, 30); s.Walls(); if (roof) { s.StairsDown(p.B, Top); s.Up = s.Down; } else { s.StairsUp(p.B, Top); s.StairsDown(p.A, Top); } foreach (int y in new[] { Top + ly, Top + 64 - ly }) foreach (int x in new[] { lx, 62 - lx }) { s.Torches.Add((x, y)); s.Put(x, y, 2, 2); } s.Ledge(); return s;
     }

@@ -7,6 +7,8 @@ namespace HyruleBelow;
 /// the boss it can be read again (A). Everybody waits while he reads.
 internal sealed partial class BossTips : Part
 {
+    public override bool OnlyInHundred => true;
+
     private const string Lost = "tips.lost.", Due = "tips.due", How = "tips.how", Shown = "tips.first.";
     private const int Calm = 110;     // so many quiet frames before it opens by itself
     private const int Rest = 24;      // and so long no button counts

@@ -38,10 +38,6 @@ internal sealed class BuildItem
 /// Everything there is to build, and what a floor costs.
 internal static partial class BuildItems
 {
-    public static readonly BuildItem[] All = Make().ToArray();
-
-    private static readonly Dictionary<string, BuildItem> s_byKey = All.ToDictionary(i => i.Key);
-
     /// Null: no such thing.
     public static BuildItem Of(string key) => s_byKey.GetValueOrDefault(key ?? "");
 
@@ -54,6 +50,29 @@ internal static partial class BuildItems
 
     /// What is in a chest: BlueThing.Kind is the place in this list.
     public static readonly string[] Chests = ["rupees5", "rupees20", "rupees50", "heart", "supplies"];
+
+    /// What is on a sign: BlueThing.Kind is the place in this list. New ones only at the end.
+    public static readonly string[] Signs =
+    [
+        "No running. Falling is allowed.", "Mind the step. There is none.", "Free view. Jumping costs extra.", "Lost property: one floor down.", "The stairs are that way. Or were.",
+        "Please do not feed the foes.", "Staff only. You look like staff.", "Smile. Somebody is watching.", "Almost there. This sign is on every floor.", "Ring for service. There is no bell.",
+        "Wet floor. Also: no floor.", "Turn back? Now?", "He who reads this stands still.", "Best floor in the house. Ask the floor.",
+    ];
+
+    public static readonly BuildItem[] All = Make().ToArray();   // (after the lists above: it is made from them)
+
+    private static readonly Dictionary<string, BuildItem> s_byKey = All.ToDictionary(i => i.Key);
+
+    /// How many kinds of a thing there are.
+    public static int KindsOf(Thing thing) => thing switch
+    {
+        Thing.Foe => BlueFoes.All.Length,
+        Thing.Captain => BlueBosses.Captains.Length,
+        Thing.Boss => BlueBosses.Bosses.Length,
+        Thing.Chest => Chests.Length,
+        Thing.Sign => Signs.Length,
+        _ => 1,
+    };
 
     /// All that stands on this floor, each piece of it. (The bare floor is free.)
     public static IEnumerable<BuildItem> On(BlueFloor floor)
@@ -126,8 +145,8 @@ internal static partial class BuildItems
         yield return Ground(HyruleBelow.Ground.BeltWest, "belt.w", "Belt, left", 10, "Takes everybody along. It does not ask.", Trick.Belts);
         yield return Ground(HyruleBelow.Ground.BeltEast, "belt.e", "Belt, right", 10, "Takes everybody along. It does not ask.", Trick.Belts);
         yield return Ground(HyruleBelow.Ground.Ice, "ice", "Ice", 6, "Starting is easy.", Trick.Ice);
-        yield return Ground(HyruleBelow.Ground.BlockRed, "block.red", "Orange block", 8, "Down at first. The orb lifts it.", Trick.Blocks);
-        yield return Ground(HyruleBelow.Ground.BlockBlue, "block.blue", "Blue block", 8, "Up at first. The orb lowers it.", Trick.Blocks);
+        yield return Ground(HyruleBelow.Ground.BlockRed, "block.red", "Orange block", 8, "Up at first. The orb lowers it.", Trick.Blocks);
+        yield return Ground(HyruleBelow.Ground.BlockBlue, "block.blue", "Blue block", 8, "Down at first. The orb lifts it.", Trick.Blocks);
         yield return new() { Key = "machine.wind", Name = "Wind", Price = 120, Group = BuildGroup.Machine, Machine = Trick.Edge, Text = "Only on a platform. It blows in turns." };
 
         for (int k = 0; k < BlueFoes.All.Length; k++)
@@ -159,8 +178,8 @@ internal static partial class BuildItems
         BuildItem Thing_(Thing thing, string key, string name, int price, string text, BuildGroup group = BuildGroup.Things, int wage = 0, byte kind = 0, Trick machine = Trick.None) =>
             new() { Key = "thing." + key, Name = name, Price = price, Wage = wage, Text = text, Group = group, Thing = thing, Kind = kind, Machine = machine };
         yield return Thing_(Thing.Pot, "pot", "Pot", 4, "Somebody will break it.");
-        yield return Thing_(Thing.Bush, "bush", "Bush", 4, "Somebody will cut it.");
-        yield return Thing_(Thing.Stone, "stone", "Stone", 6, "Stays where it is, unless it is lifted.");
+        yield return Thing_(Thing.Bush, "bush", "Bush", 4, "Clipped every Friday.");
+        yield return Thing_(Thing.Stone, "stone", "Stone", 6, "Stays where it is. Keeps the wind off.");
         yield return Thing_(Thing.Torch, "torch", "Torch", 8, "Burns from the beginning.");
         yield return Thing_(Thing.Lamp, "lamp", "Lamp", 20, "Has to be lit: for the goal Light them all.");
         yield return Thing_(Thing.Plate, "plate", "Plate", 30, "For the goal Plates.");
