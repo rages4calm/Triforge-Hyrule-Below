@@ -136,10 +136,10 @@ internal static class Machine
     public static void OpenSides(Floor floor)
     {
         const int top = 16, bottom = 472;
-        // (one picture of several who stand far apart is wider than that: as far as it reaches)
-        int left = Crew.IsMany ? Math.Clamp((Game.World.View.Width - 512) / 2 + 8, 32, 160) : 32, right = 512 - left;
         var m = Game.Memory;
         int bx = floor.ToWorldX(0);
+        // (one picture of several who stand far apart is wider than that: as far as it reaches, and the Scene has something for it)
+        int left = Crew.IsMany ? Math.Clamp((Game.World.View.Width - 512) / 2 + 8, 32, Math.Min((Scene.Widest - 512) / 2, bx)) : 32, right = 512 - left;
         int by = floor.ToWorldY(0);
         for (int a = 0; a <= 2; a += 2)
         {
