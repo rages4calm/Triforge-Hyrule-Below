@@ -13,9 +13,25 @@ internal sealed class BlueTest : Part
         {
             "" => null,
             "plain" => Plain(),
+            "house" => House(),
             _ when System.IO.File.Exists(name) => Blueprint.FromCode(System.IO.File.ReadAllText(name), out _),
             _ => Blueprints.Of(name),
         };
+    }
+
+    // one hall with everything a visitor can use, in a row
+    private static Blueprint House()
+    {
+        var tower = new Blueprint { Name = "House", Author = "" };
+        var floor = new BlueFloor { Shape = BlueShape.Hall, Look = 2 };
+        int x = 3;
+        foreach (var what in new[] { Thing.Vending, Thing.Bed, Thing.Gerald, Thing.Bench, Thing.Jukebox })
+        {
+            floor.Things.Add(new BlueThing { What = what, X = (byte)x, Y = 9 });
+            x += 4;
+        }
+        tower.Floors.Add(floor);
+        return tower;
     }
 
     // the outlines alone, one after the other

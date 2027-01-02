@@ -65,8 +65,8 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_LOSE=frame` | out of hearts |
 | `HB_FAIL=frame` | from then on no floor's picture can be made, as with too little memory |
 | `HB_TITLE=n` | to the title, n frames after the program's start |
-| `HB_KEYS=frame:buttons,...` | pressed for four frames, counted from the program's start: also in the menus |
-| `HB_PAGES=frame,...`, `HB_WIDE=256` | the file select's questions work here too; how they look goes to `page_FRAME.raw` (426 or 256 x 240, RGB) |
+| `HB_KEYS=frame:buttons[:frames],...` | pressed for four frames (or so many), counted from the program's start: also in the menus |
+| `HB_PAGES=frame,...`, `HB_WIDE=256` | the file select's questions and the building page work here too; how they look goes to `page_FRAME.raw` (426 or 256 x 240, RGB) |
 | `HB_MODE=5`, `HB_DAY=20261229`, `HB_NAME=X`, `HB_DAYPRINT=1` | the tower of that day; everything it offers in the log, to compare two climbs |
 | `HB_RANKS=address`, `HB_RANKSON=1`, `HB_RANKPAUSE=ms`, `HB_RANKWIN=frame`, `HB_RANKFORGET=frame`, `HB_RANKFAIR=frame`, `HB_RANKMODS=1` | the online rankings against a server of this PC (`Lab/RanksTest.cs`); a lab build never talks to the real one. `tools/fair.sh`: with a strong mod beside it, with a harmless one, with none |
 | `HB_MODE=6`, `HB_RUSH=1` (2: in a hurry), `HB_FELL=after:every`, `HB_OFF=frame`, `HB_AGAIN=1` | the boss rush and its robot (`Lab/ModesTest.cs`) |
@@ -159,3 +159,17 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_BLIND=seed`, `HB_SIGNS=1` | a player who has read nothing; with signs he follows the picture show |
 | `HB_LOST=floor:times`, `HB_CARD=1` | he has lost there so often already; how high each page of the boss tips is |
 | `HB_DUMP=folder` | the whole memory of 660 frames after every 1800th, to compare a recording with its replay in the real program |
+
+### Built towers (`Lab/BlueTest.cs`, `Lab/BlueWinner.cs`, `Lab/BuildTest.cs`)
+
+| Switch | What it does |
+|---|---|
+| `HB_BUILT=every` (`small`, `cruel`: the three examples; `plain`: all outlines; `house`: everything a visitor can use; or a file with a code) | the climb is in this tower; `HB_FLOOR`, `HB_ROBOT`, `HB_LIFT` and the rest work as ever |
+| `HB_BUILTCHECK=1` | what the inspector says of each of its floors |
+| `HB_BUILTPLAY=1` | does on every floor what its goal wants and goes on to the flag: how many frames until the stairs opened (a boss falls by himself here) |
+| `HB_BUILTMAP=frame:floor,...` | the page of the map button at this floor, as `page_FRAME.raw` |
+| `HB_BUILTBAD=1` | 1800 broken and hostile codes: none may throw or take much memory |
+| `HB_TOWERS=address`, `HB_BUILTSHARE=frame`, `HB_BUILTID=letters`, `HB_BUILTTELL=stars` | seven letters from a post office on this PC, and back; a climb that knows its letters; a review (from another run, so from another key). Without `HB_TOWERS` a lab build talks to nobody |
+| `HB_BUILD=every` (`small`, `cruel`, `empty`, `here`: the tower he stands in, rebuilt as the page closes; or a file), `HB_BUILDFLOOR=n`, `HB_BUILDRUPEES=n` | the building page opens; with rupees it also locks the bosses and one look. Pictures with `HB_PAGES`, buttons with `HB_KEYS` |
+| `HB_MOUSE=frame:x:y:buttons;...`, `HB_TYPE=frame:text` | the mouse on a page (1 left, 2 right, 4 and 8 the wheel), until the next entry; letters of a keyboard |
+| `HB_CLIP=file` | the clipboard of this run: it never touches the PC's own. What was copied last is in `shots/clipboard.txt` |

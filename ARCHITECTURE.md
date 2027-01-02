@@ -192,3 +192,13 @@ Look at every plan from above (`HB_SHEET`, `tools/sheet.py`) before it counts as
 ## What stands
 
 All hundred floors can be climbed: rooms, foes, goals, loot, captains on every 5th, bosses on every 10th floor, gardens after them and on 95, the first ending on 50, the last fight on 100 and the way home. Tricks: 11-49 one for each block, from 51 on a mix of the four.
+
+## A tower somebody built (`src/Blue`, `Parts/GuestTower*`, `Parts/BuildPage*`)
+
+`Climb.Blue` is the code of a whole tower. `Tower.Blue` is the tower read from it, or null: then it is the hundred floors, and nothing here runs. A part that belongs to the hundred floors alone says so (`Part.OnlyInHundred`).
+
+- `Blueprint` is the data (12 x 10 squares a floor, things on half squares), `.Storey` makes a `Storey` and a plan of a floor, `.Check` is the inspector (pure, no game), `.Code` the text. A code can come from anybody: `FromCode` never throws and gives null and a reason; whoever climbs a stranger's tower asks `GuestTower.WhyNot` first.
+- Count floors with `Tower.Top` (the roof) and `Tower.Blue`, never with 100. What a floor is: `Floor.Kind`, its looks: `Floor.House`, which boss or captain: `Floor.Like`.
+- `BuildWork` does everything one can do to a tower, with its price and one step back; `BuildPage` only shows it. New things to put down: one line in `BuildItems`, one in `Solids`, a picture in `HouseArt` or `BuildIcons`. Kinds are numbers in the code: new ones only at the end of their list.
+- After a change of the tower he stands in: `Tower.Rebuild(blueprint)`.
+- `GuestTower.Used` tells when somebody paid for a thing of the house.
