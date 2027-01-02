@@ -20,6 +20,11 @@ internal sealed partial class Repeat
     private static long Pack(int x, int y, int px, int py, int pose, int step, int facing, bool cuts, bool spins, int looks) =>
         (long)(x & 1023) | (long)(y & 1023) << 10 | (long)(px & 1023) << 20 | (long)(py & 1023) << 30 | (long)(pose & 63) << 40 | (long)(step & 63) << 46 | (long)(facing & 3) << 52 | (cuts ? 1L << 54 : 0) | (spins ? 1L << 55 : 0) | (long)(looks & 3) << 56;
 
+    // he was not on his feet then: in a hole, or without a heart. His last place is kept (for the way back), but nobody is there
+    private const long Away = 1L << 58;
+
+    private static bool IsAway(long step) => (step & Away) != 0;
+
     private static (int X, int Y) BodyOf(long step) => ((int)(step & 1023), (int)(step >> 10 & 1023));
 
     private static (int X, int Y) PictureOf(long step) => ((int)(step >> 20 & 1023), (int)(step >> 30 & 1023));
@@ -30,6 +35,19 @@ internal sealed partial class Repeat
 
     private void Take(Floor floor)
     {
+        if (Crew.IsMany)
+        {
+            foreach (var track in _tracks)
+            {
+                if (track.Take == _take && track.Steps.Count > 0 && !(track.Player <= Crew.Count && Crew.Stands(Crew.All[track.Player - 1])))
+                {
+                    while (track.Steps.Count <= _time)
+                    {
+                        track.Steps.Add(track.Steps[^1] & ~(3L << 54) | Away);
+                    }
+                }
+            }
+        }
         foreach (var player in Crew.Standing)
         {
             var track = _tracks.Find(t => t.Take == _take && t.Player == player.Number);
@@ -50,7 +68,7 @@ internal sealed partial class Repeat
                 long step = Pack(x, y, px, py, (int)shown.Pose, shown.Step, (int)shown.Facing, link.IsSwingingSword || spins, spins, (int)link.Facing);
                 while (track.Steps.Count < _time)
                 {
-                    track.Steps.Add(track.Steps.Count > 0 ? track.Steps[^1] : step);
+                    track.Steps.Add(track.Steps.Count > 0 ? track.Steps[^1] : step | Away);
                 }
                 track.Steps.Add(step);
             });
@@ -83,6 +101,10 @@ internal sealed partial class Repeat
                 continue;
             }
             long step = StepOf(track, _time);
+            if (IsAway(step))
+            {
+                continue;
+            }
             var (x, y) = BodyOf(step);
             bool cuts = (step >> 54 & 1) != 0, angry = again.Grudge && track.Take == 0 && track.Player == 1 && _take >= 2;
             if (angry && PlaceOf(track, int.MaxValue) == (x, y))
@@ -186,7 +208,7 @@ internal sealed partial class Repeat
         foreach (var player in Crew.Standing)
         {
             int lx = player.X - floor.ToWorldX(0), ly = player.Y - floor.ToWorldY(0), dx = lx - x, dy = ly - y;
-            if (Math.Abs(dx) >= 13 || Math.Abs(dy) >= 11 || Game.Link.State != LinkState.Ground)
+            if (Math.Abs(dx) >= 13 || Math.Abs(dy) >= 11 || !IsOnGround(player))
             {
                 continue;
             }
@@ -298,6 +320,10 @@ internal sealed partial class Repeat
                 continue;   // (that one is he himself; and at the end they go out like lamps)
             }
             long step = StepOf(track, _time);
+            if (IsAway(step))
+            {
+                continue;
+            }
             var (x, y) = PictureOf(step);
             var (pose, at, facing) = ((BodyPose)(step >> 40 & 63), (int)(step >> 46 & 63), (Facing)(step >> 52 & 3));
             if (!back && again.Grudge && track.Take == 0 && _take >= 2 && _anger > 0 && _phase == Phase.Runs)
@@ -323,7 +349,7 @@ internal sealed partial class Repeat
             }
             else if (!back)
             {
-                Game.Graphics.DrawWorldInFront(RepeatArt.Number(track.Take), 0, floor.ToWorldX(x + 5), floor.ToWorldY(y - 9), 2);
+                Game.Graphics.DrawWorldInFront(RepeatArt.Number(track.Take, Crew.IsMany && track.Player <= Crew.Count ? Crew.ColorOf(Crew.All[track.Player - 1]) : 0), 0, floor.ToWorldX(x + 5), floor.ToWorldY(y - 9), 2);
             }
         }
         if (_flight > 0)

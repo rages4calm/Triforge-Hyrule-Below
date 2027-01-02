@@ -266,12 +266,13 @@ internal static class RepeatArt
             new PictureStyle { Opacity = .84, Stands = true, FootY = foot }, new PictureStyle { Opacity = .34, Stands = true, FootY = foot });
     }
 
-    private static readonly Dictionary<int, ModImage> s_numbers = new();
+    private static readonly Dictionary<(int, uint), ModImage> s_numbers = new();
 
     /// The take's number, for over a self's head.
-    public static ModImage Number(int take)
+    /// own: the colour of the player whose self it is; 0: there is only one.
+    public static ModImage Number(int take, uint own = 0)
     {
-        if (!s_numbers.TryGetValue(take, out var image))
+        if (!s_numbers.TryGetValue((take, own), out var image))
         {
             var px = new uint[7 * 9];
             for (int k = 0; k < 9; k++)
@@ -281,8 +282,8 @@ internal static class RepeatArt
                     Pixels.Small(px, 7, (take + 1).ToString(), 2 + k % 3 - 1, 2 + k / 3 - 1, s_line);
                 }
             }
-            Pixels.Small(px, 7, (take + 1).ToString(), 2, 2, Numbers.Mix(Of(take), 0xffffffff, .3f));
-            s_numbers[take] = image = new ModImage(7, 9, px);
+            Pixels.Small(px, 7, (take + 1).ToString(), 2, 2, own != 0 ? own : Numbers.Mix(Of(take), 0xffffffff, .3f));
+            s_numbers[(take, own)] = image = new ModImage(7, 9, px);
         }
         return image;
     }
