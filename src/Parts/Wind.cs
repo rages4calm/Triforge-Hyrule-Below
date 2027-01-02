@@ -119,6 +119,17 @@ internal sealed class Wind : Part
         Game.Memory.drag_player_x = Game.Memory.drag_player_y = 0;
     }
 
+    /// For the tower's hand: the next gust comes now, with all its warning. False: one is coming or blowing.
+    internal bool Call(Floor floor)
+    {
+        if (_floor != floor || floor.Storey.IsRiddle || _at >= Start - Coming - 1)
+        {
+            return false;
+        }
+        _at = Start - Coming - 1;
+        return true;
+    }
+
     private bool[] Calm()
     {
         var way = Direction;

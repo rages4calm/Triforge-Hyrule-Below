@@ -96,7 +96,7 @@ internal sealed class CrewTest : Part
             }
             int k = player.Number - 1;
             s_rest[k] = Math.Max(0, s_rest[k] - 1);
-            s_keys[k] = Lab.List("CREWHOLD").Any(h => h[0] == player.Number) ? Held(player.Number, n) : (ushort)(!Tower.Playing || player.IsDown ? 0 : Does(player.Number) switch
+            s_keys[k] = Lab.Has("TOWERBOT") && player.IsSpectator && Tower.Part<Hand>().Has(k) ? (ushort)HandTest.Bot(n) : Lab.List("CREWHOLD").Any(h => h[0] == player.Number) ? Held(player.Number, n) : (ushort)(!Tower.Playing || player.IsDown ? 0 : Does(player.Number) switch
             {
                 "follow" => Go(k, player, Game.Players.Links[0].X + (k == 2 ? -24 : 24), Game.Players.Links[0].Y + (k == 3 ? 24 : 0), false),
                 "fight" => Foe(player) is { } foe ? Go(k, player, foe.X, foe.Y, true, Tower.Part<Boss>().IsFighting ? 58 : 30) : 0,

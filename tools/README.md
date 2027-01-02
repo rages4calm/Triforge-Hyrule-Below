@@ -190,3 +190,14 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_BUILD=every` (`small`, `cruel`, `empty`, `here`: the tower he stands in, rebuilt as the page closes; or a file), `HB_BUILDFLOOR=n`, `HB_BUILDRUPEES=n` | the building page opens; with rupees it also locks the bosses and one look. Pictures with `HB_PAGES`, buttons with `HB_KEYS` |
 | `HB_MOUSE=frame:x:y:buttons;...`, `HB_TYPE=frame:text` | the mouse on a page (1 left, 2 right, 4 and 8 the wheel), until the next entry; letters of a keyboard |
 | `HB_CLIP=file` | the clipboard of this run: it never touches the PC's own. What was copied last is in `shots/clipboard.txt` |
+
+### The tower's hand (`Lab/HandTest.cs`)
+
+| Switch | What it does |
+|---|---|
+| `HB_HANDACT=frame:act:x:y,...` | a hand with a full purse does this (0 loosen, 1 pot, 2 machine, 3 hen, 4 foe, 5 lamps, 6 door, 7 Gerald, 8 rope, 9 fairy, 10 sign, 11 light); 40 frames between two. The log says why not |
+| `HB_HANDBOT=1` | a hand that does something all the time, with the purse it really has; `2`: with a full one, as fast as it may |
+| `HB_HANDLOOK=1`, `HB_HANDMAP=frame` | which acts each floor has; where one can stand on it |
+| `HB_CHAIR=frame:player,...` | puts that one before the landlord's chair (courtyard, garden); he sits down with A |
+| `HB_TOWERIS=player` | that one is the tower from the first floor on, without a chair |
+| `HB_TOWERBOT=1`, `HB_TOWERFROM=frame` | buttons for whoever is the tower (players 2 to 4): moves, turns, acts |
