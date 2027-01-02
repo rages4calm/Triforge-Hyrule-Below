@@ -56,7 +56,20 @@ internal static class PageHost
             s_held = Keys == s_before ? s_held + 1 : 0;
             typeof(ScreenInput).GetField("RepeatTick", Own).SetValue(s_input, s_held > 20 && s_held % 5 == 0);
             s_before = Keys;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             page.Update(s_input);
+            if (page is BuildScreen && s_input.Frame > 1)
+            {
+                // (how long a frame of the building page takes, as the player has it: update and draw)
+                s_canvas ??= (Canvas)Activator.CreateInstance(typeof(Canvas), Own, null, [Lab.Number("WIDE", 426), 240], null);
+                page.Draw(s_canvas);
+                double ms = watch.Elapsed.TotalMilliseconds;
+                (s_sum, s_count) = (s_sum + ms, s_count + 1);
+                if (ms > 12)
+                {
+                    Tower.Say($"PAGE slow: {ms:0.0} ms at {s_frames}");
+                }
+            }
             if (Lab.Text("PAGES").Split(',').Contains(s_frames.ToString()))
             {
                 int wide = Lab.Number("WIDE", 426);

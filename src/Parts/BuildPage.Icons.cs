@@ -10,43 +10,61 @@ internal static class BuildIcons
 
     private static readonly Dictionary<(string Key, int Look), ModImage> s_known = new();
     private static readonly Queue<(Sample Sample, int Look)> s_wanted = new();
-    private static readonly HashSet<int> s_asked = new();
+    private static readonly HashSet<(int Look, bool All)> s_asked = new();
     private static (Task<uint[]> Picture, Sample Sample, int Look)? s_work;
 
     /// The picture of it in this look (at most 32 x 32; most are 16 x 16); null: it is not ready yet.
     public static ModImage Of(BuildItem item, int look)
     {
-        int of = item.Look ?? (IsCut(item) ? look : 0);
+        int of = !IsCut(item) ? 0 : item.Look ?? look;
         if (s_known.TryGetValue((item.Key, of), out var known))
         {
             return known;
         }
         if (IsCut(item))
         {
-            Ask(of);
+            Ask(of, item.Look == null);
             return null;
         }
-        return s_known[(item.Key, of)] = Make(item);
+        if (!s_makes.Contains(item))
+        {
+            s_makes.Enqueue(item);
+        }
+        return null;
     }
+
+    private static readonly Queue<BuildItem> s_makes = new();
 
     // (cut out of a sample floor)
     private static bool IsCut(BuildItem item) => item.Look != null || item.Ground != null || item.Thing is Thing.Pot or Thing.Bush or Thing.Stone or Thing.Chest or Thing.Star or Thing.Orb;
 
-    private static void Ask(int look)
+    // all: every machine in this look. Else only what the look itself is like (the first sample).
+    private static void Ask(int look, bool all)
     {
-        if (!s_asked.Add(look))
+        if (!s_asked.Add((look, all)))
         {
             return;
         }
-        foreach (var sample in Samples(look))
+        bool first = all && s_asked.Contains((look, false));
+        foreach (var sample in Samples(look).Skip(first ? 1 : 0).Take(all ? 9 : 1))
         {
             s_wanted.Enqueue((sample, look));
         }
+        s_asked.Add((look, false));
     }
 
     /// Each frame while somebody looks at them, on the game's own thread.
     public static void Work(uint[] world)
     {
+        long end = Environment.TickCount64 + 5;
+        while (s_makes.TryDequeue(out var make))
+        {
+            s_known[(make.Key, 0)] = Make(make);
+            if (Environment.TickCount64 >= end)
+            {
+                break;
+            }
+        }
         if (s_work is var (task, sample, look))
         {
             if (!task.IsCompleted)
@@ -183,8 +201,9 @@ internal static class BuildIcons
     {
         try
         {
+            // (the walk takes the game a tenth of a second: only for who has no picture standing still)
             var pictures = Game.Sprites[id].Pictures;
-            return (pictures.WalkAt(Facing.Down, 0) ?? pictures.Frame(0))?.Image ?? Unknown();
+            return (pictures.Frame(0, 2) ?? pictures.Frame(0) ?? pictures.WalkAt(Facing.Down, 0))?.Image ?? Unknown();
         }
         catch (Exception e)
         {

@@ -249,6 +249,12 @@ internal sealed partial class BuildScreen
                 canvas.DrawImage(fits, 0, left + (Cell - 1 - fits.Width) / 2, top + (Cell - 1 - fits.Height) / 2);
             }
         }
+        // (a short list: the one he looks at once more, large)
+        if (GridHigh - _rows > 56 && BuildIcons.Of(_places[_at].Item, Here?.Look ?? 0) is { } shown)
+        {
+            int by = Math.Min(3, 56 / Math.Max(shown.Width, shown.Height)), free = _grid.Y + _rows + (GridHigh - _rows - shown.Height * by) / 2;
+            canvas.DrawImage(shown, 0, x + (w - shown.Width * by) / 2, free, Math.Max(1, by));
+        }
         // (what stuck out of the grid)
         canvas.FillRect(x, _grid.Y - Cell, w, Cell, s_back);
         canvas.FillRect(x, _grid.Y + GridHigh, w, Cell + 2, s_back);
