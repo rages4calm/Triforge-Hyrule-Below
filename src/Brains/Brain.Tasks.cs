@@ -94,9 +94,8 @@ internal sealed partial class Brain
             }
             case Goal.Switch when set.Plates.Count > 1 && set.Echo:
             {
-                _goals.Clear();
-                _goals.Add(set.Plates[_plate].Y * 64 + set.Plates[_plate].X);
-                int keys = Walk(floor, true);
+                bool well = Onto(floor, set.Plates[_plate]);
+                int keys = Walk(floor, well);
                 _plateFor += _plate == 1 || keys == 0 && !_noWay ? 1 : 0;
                 if (_plateFor > (_plate == 0 ? 100 : 900))
                 {
@@ -105,12 +104,33 @@ internal sealed partial class Brain
                 return keys;
             }
             case Goal.Switch when set.Plates.Count > 0:
-                _goals.Clear();
-                _goals.Add(set.Plates[^1].Y * 64 + set.Plates[^1].X);
-                return Walk(floor, true);
+                return Walk(floor, Onto(floor, set.Plates[^1]));
             default:
                 return null;
         }
+    }
+
+    // onto a plate: beside a hole not onto its middle but onto the side where it is firm. False: there is none, so do not step about on it
+    private bool Onto(Floor floor, (int X, int Y) plate)
+    {
+        _goals.Clear();
+        for (int near = 0; near <= 2 && _goals.Count == 0; near++)
+        {
+            for (int k = 0; k < 9; k++)
+            {
+                int dx = k % 3 - 1, dy = k / 3 - 1;
+                if (Math.Abs(dx) + Math.Abs(dy) == near && floor.StandTile(plate.X + dx, plate.Y + dy) && !Ways.IsEdge(floor, plate.X + dx, plate.Y + dy))
+                {
+                    _goals.Add((plate.Y + dy) * 64 + plate.X + dx);
+                }
+            }
+        }
+        if (_goals.Count > 0)
+        {
+            return true;
+        }
+        _goals.Add(plate.Y * 64 + plate.X);
+        return false;
     }
 
     // walks, and steps aside for what comes near
