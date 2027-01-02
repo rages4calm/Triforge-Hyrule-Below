@@ -43,8 +43,13 @@ internal sealed class Star : Part
         int least = 999, grain = _floor.Storey.Grain;
         foreach (var (x, y) in _floor.Storey.Squares)
         {
-            if (x >= tx * 8 + 16 || y >= ty * 8 + 16 || x + grain <= tx * 8 || y + grain <= ty * 8 || platform.Missing.Contains((x, y)))
+            if (x >= tx * 8 + 16 || y >= ty * 8 + 16 || x + grain <= tx * 8 || y + grain <= ty * 8)
             {
+                continue;
+            }
+            if (platform.Missing.Contains((x, y)))
+            {
+                least = platform.IsLoose(x, y) ? 0 : least;   // (it shakes already; else it is a hole)
                 continue;
             }
             int falls = Period - _clock + Comes + Both;

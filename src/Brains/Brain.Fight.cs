@@ -414,6 +414,18 @@ internal sealed partial class Brain
                 want = Go(floor);
             }
         }
+        if (floor.Storey.Restless && (want & (Sword | Act)) == 0)
+        {
+            var star = Tower.Part<Star>();
+            if (star.HoldsFor(_tx, _ty) < 34 && (want == 0 || star.HoldsFor(_x + WayX(want) * 10 + 4 >> 3, _y + 12 + WayY(want) * 10 >> 3) < 34))
+            {
+                return Save(floor, star, _tx, _ty) ?? want;   // (it goes under his feet, and his next step does not help)
+            }
+            if (FallsSoon(floor, want, 30))
+            {
+                want = 0;   // (those squares go in a moment: what stays is better, whoever comes)
+            }
+        }
         if (!near || Temper.Skill < .05f || (want & (Sword | Act)) != 0)
         {
             return want;
@@ -432,7 +444,7 @@ internal sealed partial class Brain
                 free = d;
                 edge |= d <= 16 && Ways.IsEdge(floor, _x + dx * d + 4 >> 3, _y + 12 + dy * d >> 3);
             }
-            if (k < 8 && free == 0 && keys != want)
+            if (k < 8 && keys != want && (free == 0 || floor.Storey.Restless && FallsSoon(floor, keys, 44)))
             {
                 continue;
             }
@@ -461,6 +473,18 @@ internal sealed partial class Brain
             Now = Doing.Dodges;
         }
         return best;
+    }
+
+    // on the floor that cannot make up its mind: that way the ground goes within so many frames, and here it stays longer
+    private bool FallsSoon(Floor floor, int keys, int within)
+    {
+        if (keys == 0)
+        {
+            return false;
+        }
+        var star = Tower.Part<Star>();
+        int there = star.HoldsFor(_x + WayX(keys) * 10 + 4 >> 3, _y + 12 + WayY(keys) * 10 >> 3);
+        return there < within && star.HoldsFor(_tx, _ty) > there;
     }
 
     // where he looks when he goes that way

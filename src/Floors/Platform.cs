@@ -78,6 +78,19 @@ internal sealed class Platform
     /// The missing squares that are holes by now, without the ones that still shake.
     public IEnumerable<(int X, int Y)> Open => Missing.Where(m => !_loose.Exists(l => l.Age < Shakes && (int)l.X == m.X && (int)l.Y == m.Y));
 
+    /// It counts as missing and still shakes: a moment later it is a hole.
+    public bool IsLoose(int x, int y)
+    {
+        foreach (var one in _loose)
+        {
+            if (one.Age < Shakes && (int)one.X == x && (int)one.Y == y)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// This square falls away now: it shakes, then the hole, its picture and what falls come in the same frame. Floor.Break.
     public void Break(int x, int y)
     {
