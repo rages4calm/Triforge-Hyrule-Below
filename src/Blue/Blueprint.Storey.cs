@@ -38,7 +38,7 @@ internal sealed partial class Blueprint
         {
             // (the look of the last floor goes on to the roof)
             var top = Storeys.Arena(s_section with { A = b, B = a, Look = s_looks[Floors.Count > 0 ? Floors[^1].Look % 10 : 0] }, true);
-            top.Put(GuestTower.PoleX / 8 - 1, GuestTower.PoleY / 8 - 2, 2, 2);   // the flag's stone
+            Wall(top, GuestTower.PoleX / 8 - 1, GuestTower.PoleY / 8 - 2, 2, 2);   // the flag's stone
             top.AsAtFirst();
             return top;
         }
@@ -137,7 +137,7 @@ internal sealed partial class Blueprint
                     s.Lawn.Add((y + k / 2) * N + x + k % 2);
                 }
                 s.Stamps.Add((2112, 1936, 16, 16, x * 8, y * 8));
-                s.Put(x, y, 2, 2);
+                Wall(s, x, y, 2, 2);
                 break;
             case Thing.Lamp when s.Torches.All(t => t != (x, y)):
                 s.Put(x, y, 2, 2);
@@ -148,9 +148,19 @@ internal sealed partial class Blueprint
             default:
                 if (Solids.Of(thing) is { } size)
                 {
-                    s.Put(x, y, size.W, size.H);
+                    Wall(s, x, y, size.W, size.H);
                 }
                 break;
+        }
+    }
+
+    // what stands there is in nobody's plan, and nobody walks through it
+    private static void Wall(Storey s, int x, int y, int w, int h)
+    {
+        s.Put(x, y, w, h);
+        for (int k = 0; k < w * h; k++)
+        {
+            s.Solid.Add((y + k / w) * N + x + k % w);
         }
     }
 

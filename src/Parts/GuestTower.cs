@@ -162,7 +162,8 @@ internal sealed partial class GuestTower : Part
             }
             for (int k = 0; k < _signs.Count && Tower.Playing; k++)
             {
-                if (_signs.IndexOf(_signs[k]) == k)   // (two before the same thing read the same words)
+                // (two before the same thing read the same words; and an answer next door is not covered)
+                if (_signs.IndexOf(_signs[k]) == k && !(_says != null && Crew.IsMany && Math.Abs(_signs[k].X - _saysX) < 150 && Math.Abs(_signs[k].Y - _saysY) < 40))
                 {
                     Say(floor, _signs[k].Text, _signs[k].X, _signs[k].Y);
                 }
