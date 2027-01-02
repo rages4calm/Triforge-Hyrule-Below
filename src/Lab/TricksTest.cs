@@ -90,6 +90,13 @@ internal sealed class TricksTest : Part
     {
         Haunted.Only = Lab.Number("HAUNT", 0);
         LightsOut.Only = Lab.Number("DARK", 0);
+        if (Lab.Has("TRICKS"))
+        {
+            Options.SetTricks(Tower.Context, Lab.Number("TRICKS", 0));
+            GeraldCalls.Pretend = true;
+            GeraldCalls.Always_ = Lab.Has("RING");
+            Tower.Part<Crooked>().Tilts = Lab.Number("TILT", 0);
+        }
         if (Lab.Has("TRICKSAY"))
         {
             Tower.Say("TRICK floors: " + string.Join(", ", Enumerable.Range(1, 99).Where(f => Specials.Of(Tower.Climb.Seed, f) != Special.None).Select(f => $"{f} {Specials.Of(Tower.Climb.Seed, f)}")));
@@ -106,6 +113,17 @@ internal sealed class TricksTest : Part
             {
                 foe.Remove();
             }
+        }
+        foreach (var at in Lab.List("HEAVY"))   // (a heavy blow at these frames)
+        {
+            if (at[0] == Tower.Frame)
+            {
+                Crooked.Heavy("the lab");
+            }
+        }
+        if (Lab.Has("RING") && Lab.Number("CLICK", -1) is var click and > 0 && Tower.Frame % click == 0)
+        {
+            Tower.Part<GeraldCalls>().Click(false);
         }
         if (Lab.Number("TRICKSAY", 0) is > 0 and var every && Tower.Frame % every == 0)
         {
@@ -173,6 +191,11 @@ internal sealed class TricksTest : Part
             Write("him" + k, HauntedArt.Him(floor.Storey.Look, k, 3, (HauntedArt.Face)k, k));
             Write("shards" + k, HauntedArt.Shards(floor.Storey.Look, k, 3));
         }
+        foreach (var (name, moment) in GeraldCalls.Album())
+        {
+            Write("call_" + name, new ModImage(GeraldCallsArt.Wide, GeraldCallsArt.High, GeraldCallsArt.Draw(moment)));
+        }
+        Write("fit", new ModImage(500, 300, GeraldCallsArt.Fit(GeraldCallsArt.Draw(GeraldCalls.Album().First().Moment), 500, 300)));
         Write("whole", HauntedArt.Whole(floor.Storey.Look));
     }
 

@@ -189,6 +189,26 @@ internal static class GeraldArt
         return pad.Image();
     });
 
+    /// He would like something, and nobody is held up by it: a nod is a yes, a shake of the head a no; so far he has done each.
+    public static ModImage Wish(string what, string yes, string no, int nods, int shakes) => Kept("wish" + nods + "/" + shakes + what, () =>
+    {
+        var rows = Rows(what, 186);
+        const int w = 214;
+        int h = 40 + rows.Count * 14;
+        var pad = new GardenArt.Pad(w, h).Box(1, 0, w - 2, h, s_line).Box(0, 1, w, h - 2, s_line).Box(1, 1, w - 2, h - 2, s_edge).Box(2, 2, w - 4, h - 4, s_paper);
+        for (int k = 0; k < rows.Count; k++)
+        {
+            pad.Put(Ink(rows[k]), 12, 3 + k * 14);
+        }
+        int y = 6 + rows.Count * 14;
+        pad.Box(12, y, w - 24, 1, s_edge).Put(Ink(yes), 12, y + 1).Put(Ink(no), 12, y + 15);
+        for (int k = 0; k < 4; k++)
+        {
+            pad.Box(w - 46 + k * 9, y + 6, 7, 7, s_line).Box(w - 45 + k * 9, y + 7, 5, 5, k < nods ? C(88, 168, 72) : s_edge).Box(w - 46 + k * 9, y + 20, 7, 7, s_line).Box(w - 45 + k * 9, y + 21, 5, 5, k < shakes ? s_red : s_edge);
+        }
+        return pad.Image();
+    });
+
     /// What he thinks of a fight: the grade is a red stamp.
     public static ModImage Review(string grade, string facts, string text, string foot)
     {
@@ -216,7 +236,7 @@ internal static class GeraldArt
         return new ModImage(words.Width, words.Height, words.GetPixels().Select(c => c == 0xffffffff ? color : 0).ToArray());
     }
 
-    private static List<string> Rows(string text, int widest)
+    public static List<string> Rows(string text, int widest)
     {
         var rows = new List<string>();
         string row = "";

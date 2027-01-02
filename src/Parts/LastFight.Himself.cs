@@ -246,6 +246,7 @@ internal sealed partial class LastFight
             _motes.Add(new Mote { X = _x + 8 + MathF.Cos(way) * 12, Y = _y + 16 + MathF.Sin(way) * 9, Dx = MathF.Cos(way) * 2.6f, Dy = MathF.Sin(way) * 2, Life = 14 });
         }
         Game.Sound.PlayEffect(SoundEffect.Quake);
+        Crooked.Heavy("his shadow");
         Game.Controls.Vibrate(.5f, .3f, 120);
         if (dx * dx + dy * dy * 1.4f < JumpReach * JumpReach)
         {
