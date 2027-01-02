@@ -46,7 +46,7 @@ internal sealed partial class Hand
         HandAct.Pot => "Drop a flower pot",
         HandAct.Machine => MachineOf(floor) switch { Machinery.Belts => "Turn the belts round", Machinery.Wind => "Blow", Machinery.Star => "Touch the star", _ => "Strike the orb" },
         HandAct.Hen => "Send a hen",
-        HandAct.Foe => "Send somebody down",
+        HandAct.Foe => "Send a foe",
         HandAct.Lamps => "Blow out the lamps",
         HandAct.Door => "Slam the door",
         HandAct.Gerald => "Ring for Gerald",

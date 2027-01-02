@@ -111,7 +111,7 @@ internal sealed class TowerHand
     public uint Color { get; set; }
 
     /// Who pays: is given the price in rupees and says whether it was paid. Null: its own purse of trouble.
-    /// (A snapshot does not keep it: set it every frame, or in Resume.)
+    /// (A snapshot does not keep it, and it is put back after Resume: set it every frame, before Frame.)
     public Func<int, bool> Pays { get; set; }
 
     /// The buttons: to do it, to the act before, to the next one.

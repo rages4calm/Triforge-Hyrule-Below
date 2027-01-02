@@ -50,12 +50,12 @@ internal sealed partial class Hand
     }
 
     // the climb is over
+    // The climb ends here (the title, another file, a state that is loaded). Nobody is raised and nothing is taken out of the
+    // notes: the players are as the state that comes now has them, and a saved climb keeps its tower.
     private void Unseat()
     {
-        if (_seat >= 0)
-        {
-            Up(Tower.Here);
-        }
+        (_seat, _out, _rules, _sitter) = (-1, false, false, null);
+        Game.Players.SpectatorControls = true;
         Away(Tower.Here);
         _part.Shown = false;
     }
