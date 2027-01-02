@@ -104,6 +104,7 @@ internal sealed partial class Brain
         _rest = _swing = _back = 0;
         _target = -1;
         _plate = _plateFor = 0;
+        _understands = false;
         _left = 0;
         _leastFar = int.MaxValue;
         _pause = 14 + _dice.Next(Temper.Looks);

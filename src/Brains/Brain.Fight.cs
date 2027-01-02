@@ -146,7 +146,20 @@ internal sealed partial class Brain
     {
         Now = Doing.Fights;
         int lx = _x + 8, ly = _y + 16;
+        if (ly < 226)
+        {
+            // (the hall before the stairs: nobody begins until somebody comes out of it)
+            _goals.Clear();
+            _goals.Add(31 * 64 + (Math.Clamp(lx, 190, 320) >> 3));
+            return Go(floor);
+        }
         var target = fight.Target(floor);
+        // every now and then it dawns on him what the trick is: the clever see it at once
+        if (_age % 240 == 1)
+        {
+            _understands |= _dice.Next(100) < Temper.Wits;
+        }
+        var wish = _understands ? WishOf(fight, floor) : null;
         foreach (var (hx, hy, near) in fight.Dangers(floor))
         {
             int ax = lx - hx, ay = ly - hy;
@@ -157,8 +170,75 @@ internal sealed partial class Brain
                 return AwayFrom(floor, hx, hy);
             }
         }
-        return target is { } at ? StrikeAt(floor, at.X, at.Y, false) : Step(floor, 0, true);
+        if (wish is { } place)
+        {
+            if (place.Strikes is { } open)
+            {
+                return StrikeFrom((int)open.X - lx, (int)open.Y - ly + 4);   // (he stands where he should)
+            }
+            // (several who know it do not all stand on one spot; but now and then each of them does)
+            float x = place.X + (_age % 500 < 250 ? (Seat & 1) * 22 * ((Seat & 2) - 1) : 0), dx = x - lx, dy = place.Y - ly;
+            if (target == null || dx * dx + dy * dy > 30 * 30)
+            {
+                if (Math.Abs(dx) < 4 && Math.Abs(dy) < 4)
+                {
+                    return 0;
+                }
+                if (dx * dx + dy * dy < 20 * 20)
+                {
+                    return Firmly(floor, KeysOf(Math.Abs(dx) < 2 ? 0 : (int)dx, Math.Abs(dy) < 2 ? 0 : (int)dy));
+                }
+                _goals.Clear();
+                _goals.Add(NearestSafe(floor, (int)x, (int)place.Y - 4));
+                int keys = Go(floor);
+                _noWay = false;
+                return keys;
+            }
+        }
+        if (target is { } at)
+        {
+            return StrikeAt(floor, at.X, at.Y, false);
+        }
+        // nothing to strike at: he keeps to the middle, and never stands quite still
+        if (Math.Abs(lx - 256) > 90 || ly < 290 || ly > 410)
+        {
+            _goals.Clear();
+            _goals.Add(NearestSafe(floor, 226 + Seat * 20, 350));
+            int keys = Go(floor);
+            _noWay = false;
+            return keys;
+        }
+        return Step(floor, _age % 90 < 14 ? Firm(floor, _age / 90 + Seat * 3) : 0, true);
     }
+
+    private bool _understands;
+
+    private int StrikeFrom(int dx, int dy)
+    {
+        var (face, key) = Math.Abs(dx) > Math.Abs(dy) ? dx > 0 ? (Facing.Right, Right) : (Facing.Left, Left) : dy > 0 ? (Facing.Down, Down) : (Facing.Up, Up);
+        if (_facing != face)
+        {
+            return key;
+        }
+        if (_rest > 0)
+        {
+            return 0;
+        }
+        _rest = 15 + (int)((1 - Temper.Skill) * 16);
+        _swing = 7;
+        Cuts++;
+        return Sword;
+    }
+
+    private static (float X, float Y, (float X, float Y)? Strikes)? WishOf(BossFight fight, Floor floor) => fight switch
+    {
+        ITaught taught => taught.Wish(floor),
+        IWished wished => wished.Wish(floor) is { } wish ? (wish.X, wish.Y, wish.Strikes) : null,
+        VacuumFight vacuum => vacuum.Wish(floor),
+        _ => null,
+    };
+
+    private int Firmly(Floor floor, int keys) => floor.Stand(_x + WayX(keys) * 4, _y + 8 + WayY(keys) * 4) ? keys : 0;
 
     /// Goes to where his sword gets to this place, turns to it and strikes. still: it does not strike back (a lamp).
     private int StrikeAt(Floor floor, float fx, float fy, bool still)
