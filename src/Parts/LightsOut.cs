@@ -414,7 +414,7 @@ internal sealed class LightsOut : Part
             int step = (int)(lit * 5 + .2f);
             foe.Material = step >= 5 ? null : s_steps[Math.Max(0, step)];
             // one hears them come: eyes open near him
-            if (lit < .2f && _dark >= 1 && _age - _heard > 150 && Crew.Any(l => Math.Abs(l.X - foe.X) < 92 && Math.Abs(l.Y - foe.Y) < 84) != null)
+            if (lit < .2f && _dark >= 1 && _age - _heard > 150 && Crew.Standing.Any(l => Math.Abs(l.X - foe.X) < 92 && Math.Abs(l.Y - foe.Y) < 84))
             {
                 _heard = _age;
                 Game.Sound.PlayEffect(SoundEffect.RatSqueak);
@@ -508,7 +508,7 @@ internal sealed class LightsOut : Part
             {
                 continue;
             }
-            bool close = Crew.Any(l => Math.Abs(l.X - foe.X) < 84 && Math.Abs(l.Y - foe.Y) < 76) != null;
+            bool close = Crew.Standing.Any(l => Math.Abs(l.X - foe.X) < 84 && Math.Abs(l.Y - foe.Y) < 76);
             int t = (Tower.Frame + foe.Slot * 37) % (close ? 90 : 190), open = close ? 84 : 50;
             if (t < open)
             {

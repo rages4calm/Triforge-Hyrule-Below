@@ -322,7 +322,7 @@ internal sealed class Haunted : Part
                 continue;
             }
             int x = floor.ToWorldX(piece.X * 8), y = floor.ToWorldY(piece.Y * 8);
-            if (Crew.Any(l => Math.Abs(l.X - x) < 30 && Math.Abs(l.Y + 8 - y) < 30) != null || Game.Actors.Sprites.Any(s => s.Exists && Math.Abs(s.X - x) < 22 && Math.Abs(s.Y - y) < 22))
+            if (Crew.Standing.Any(l => Math.Abs(l.X - x) < 30 && Math.Abs(l.Y + 8 - y) < 30) || Game.Actors.Sprites.Any(s => s.Exists && Math.Abs(s.X - x) < 22 && Math.Abs(s.Y - y) < 22))
             {
                 piece.Gone -= 30;
                 continue;
@@ -668,7 +668,7 @@ internal sealed class Haunted : Part
             return;
         }
         int wx = floor.ToWorldX(home.X * 8), wy = floor.ToWorldY(home.Y * 8);
-        if (Crew.Any(l => Math.Abs(l.X - wx) < 18 && Math.Abs(l.Y + 8 - wy) < 18) != null)
+        if (Crew.Standing.Any(l => Math.Abs(l.X - wx) < 18 && Math.Abs(l.Y + 8 - wy) < 18))
         {
             if (_says == null)
             {

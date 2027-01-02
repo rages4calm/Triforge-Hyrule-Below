@@ -180,7 +180,7 @@ internal sealed class Stolen : Part
         if (!piece.Under && piece.Purse.X > 0 && !IsFound(floor))
         {
             int px = floor.ToWorldX(piece.Purse.X * 8), py = floor.ToWorldY(piece.Purse.Y * 8);
-            if (Crew.Any(p => Math.Abs(p.X - px) < 12 && Math.Abs(p.Y + 8 - py) < 12) != null)
+            if (Crew.Standing.Any(p => Math.Abs(p.X - px) < 12 && Math.Abs(p.Y + 8 - py) < 12))
             {
                 Found(floor, piece);
             }
