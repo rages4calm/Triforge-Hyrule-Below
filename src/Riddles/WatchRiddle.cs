@@ -11,7 +11,9 @@ internal sealed class WatchRiddle : Riddle
     private static readonly string[] s_still = ["Hm. A statue.", "Nice statue.", "Was that here before?", "Ugly statue.", "...it's staring at me.", "New decoration?"];
     private static readonly string[] s_hums = ["Hm hm hmmm...", "One... two...", "Nobody ever comes.", "What's for dinner...", "La la laaa...", "Quiet night."];
     private Phase _phase;
-    private int _time, _wait = 90, _lastX, _lastY, _still, _tries;
+    private int _time, _wait = 90, _still, _tries;
+    private readonly (int X, int Y)[] _last = new (int, int)[Crew.Most];
+    private bool _moved;
     private bool _feint;
 
     public override string Hello => Hard == 0 ? "Behind the guard is a plate. Past the yellow line nobody moves while he looks. He is new." : Hard == 1 ? "The guard has had training. One day of it." : "The guard drinks coffee now.";
@@ -21,11 +23,35 @@ internal sealed class WatchRiddle : Riddle
 
     private const float GuardX = 256, GuardY = 272;
 
+    // several players: he sees whoever moves where he looks; else it is about the one who is nearest to him
+    protected override LinkPlayer Attend()
+    {
+        var nearest = Crew.Nearest(Floor.ToWorldX((int)GuardX), Floor.ToWorldY((int)GuardY));
+        LinkPlayer seen = null;
+        _moved = false;
+        Everybody(() =>
+        {
+            var me = Game.Players.Current;
+            bool moved = (Cx, Cy) != _last[Crew.Now];
+            _last[Crew.Now] = (Cx, Cy);
+            _moved |= moved && me == nearest;
+            if (moved && Cy > Line)
+            {
+                seen ??= me;
+            }
+        });
+        _moved |= seen != null;
+        return seen ?? nearest;
+    }
+
     protected override void Work()
     {
         _time++;
-        bool moved = Cx != _lastX || Cy != _lastY;
-        (_lastX, _lastY) = (Cx, Cy);
+        bool moved = Crew.IsMany ? _moved : (Cx, Cy) != _last[0];
+        if (!Crew.IsMany)
+        {
+            _last[0] = (Cx, Cy);
+        }
         switch (_phase)
         {
             case Phase.Away:
@@ -68,7 +94,7 @@ internal sealed class WatchRiddle : Riddle
                 }
                 break;
         }
-        if (In(GuardX - 14, 326, 28, 22) && _phase != Phase.Looks)
+        if (AnyIn(GuardX - 14, 326, 28, 22) && _phase != Phase.Looks)
         {
             Done = 1;
             Game.Sound.PlayEffect(SoundEffect.HammerPeg);

@@ -15,16 +15,41 @@ internal sealed partial class Gifts
     private readonly List<Shove> _shoves = new();
     private readonly List<Mote> _motes = new();
     private readonly List<Ghost> _ghosts = new();
-    private readonly HashSet<Sprite> _struck = new();
+    private readonly HashSet<(Sprite, int)> _struck = new();   // (by whose ring)
     private readonly List<IDisposable> _listening = new();
-    private int _swordWas, _swungAt, _cuts, _ring = -1, _ringX, _ringY;
     private const int Flight = 30;         // and so long he flies back
 
-    private int _pushedAt, _falling, _hop, _whirl, _fromX, _fromY, _toX, _toY;
-    private (int X, int Y) _safe;
-    private bool _dashed, _boots, _beamHurt;
+    // What each Link does with them: he swings, spins, dashes and is caught for himself. The names below are those of Game.Link's.
+    private struct Doing
+    {
+        public int SwordWas, SwungAt, Cuts, Ring, RingX, RingY, PushedAt, Falling, Hop, Whirl, FromX, FromY, ToX, ToY;
+        public (int X, int Y) Safe;
+        public bool Dashed;
+        public float RestX, RestY;
+    }
+
+    private readonly Doing[] _all = new Doing[Crew.Most];
+    private ref int _swordWas => ref _all[Crew.Now].SwordWas;
+    private ref int _swungAt => ref _all[Crew.Now].SwungAt;
+    private ref int _cuts => ref _all[Crew.Now].Cuts;
+    private ref int _ring => ref _all[Crew.Now].Ring;
+    private ref int _ringX => ref _all[Crew.Now].RingX;
+    private ref int _ringY => ref _all[Crew.Now].RingY;
+    private ref int _pushedAt => ref _all[Crew.Now].PushedAt;
+    private ref int _falling => ref _all[Crew.Now].Falling;
+    private ref int _hop => ref _all[Crew.Now].Hop;
+    private ref int _whirl => ref _all[Crew.Now].Whirl;
+    private ref int _fromX => ref _all[Crew.Now].FromX;
+    private ref int _fromY => ref _all[Crew.Now].FromY;
+    private ref int _toX => ref _all[Crew.Now].ToX;
+    private ref int _toY => ref _all[Crew.Now].ToY;
+    private ref (int X, int Y) _safe => ref _all[Crew.Now].Safe;
+    private ref bool _dashed => ref _all[Crew.Now].Dashed;
+    private ref float _restX => ref _all[Crew.Now].RestX;
+    private ref float _restY => ref _all[Crew.Now].RestY;
+
+    private bool _boots, _beamHurt;
     private int? _beamFrom;
-    private float _restX, _restY;
     private Ghost _copy;
     private int _copyLeft;
     private readonly int[] _beams = new int[10], _beamSeen = new int[10];
@@ -44,9 +69,10 @@ internal sealed partial class Gifts
     {
         var rules = Game.Items.Functions;
         (_boots, _beamFrom, _beamHurt) = (rules.DashWithoutBoots, rules.SwordBeamFrom, rules.SwordBeamAtAnyHealth);
-        _pushedAt = -1000;
-        _swungAt = -1000;
-        _safe = default;
+        for (int k = 0; k < _all.Length; k++)
+        {
+            _all[k] = new Doing { PushedAt = -1000, SwungAt = -1000, Dashed = _all[k].Dashed };
+        }
         _listening.Add(Game.Events.Player.PushedBack.Subscribe(_ => _pushedAt = Tower.Frame));
         Calm();
         Apply();
@@ -87,18 +113,38 @@ internal sealed partial class Gifts
         _ghosts.Clear();
         _struck.Clear();
         Array.Clear(_beams);
-        _safe = default;
         _copyLeft = 0;
         CalmMore();
-        (_ring, _cuts, _falling, _hop, _swordWas, _whirl) = (-1, 0, 0, 0, 0, 0);
-        if (_dashed)
+        for (int k = 0; k < _all.Length; k++)
         {
-            _dashed = false;
-            Game.Memory.link_disable_sprite_damage = 0;
+            ref var one = ref _all[k];
+            one.Safe = default;
+            (one.Ring, one.Cuts, one.Falling, one.Hop, one.SwordWas, one.Whirl) = (-1, 0, 0, 0, 0, 0);
+            if (one.Dashed)
+            {
+                one.Dashed = false;
+                Crew.As(Crew.IsMany && k < Crew.Count ? Crew.All[k] : null, () => Game.Memory.link_disable_sprite_damage = 0);
+            }
         }
     }
 
     private void Effects(Floor floor)
+    {
+        Crew.Each(Moving, floor);
+        if (Has("beam"))
+        {
+            Beams();
+        }
+        if (Has("catch"))
+        {
+            Crew.Each(Catch, floor);
+        }
+        Copy();
+        Shoves();
+        More();
+    }
+
+    private void Moving(Floor floor)
     {
         Swings();
         if (Has("spin"))
@@ -109,17 +155,6 @@ internal sealed partial class Gifts
         {
             Dash();
         }
-        if (Has("beam"))
-        {
-            Beams();
-        }
-        if (Has("catch"))
-        {
-            Catch(floor);
-        }
-        Copy();
-        Shoves();
-        More();
     }
 
     private static IEnumerable<Sprite> Foes() => Game.Actors.Sprites.Where(s => s.Exists && s.IsActive && s.Kind is ActorKind.Enemy or ActorKind.Boss);
@@ -163,7 +198,8 @@ internal sealed partial class Gifts
                 {
                     _ring = 0;
                     (_ringX, _ringY) = (Game.Link.X + 8, Game.Link.Y + 14);
-                    _struck.Clear();
+                    int who = Crew.Now;
+                    _struck.RemoveWhere(s => s.Item2 == who);
                     Game.Sound.PlayEffect((SoundEffect)0x223);
                 }
             }
@@ -176,7 +212,7 @@ internal sealed partial class Gifts
         foreach (var foe in Foes())
         {
             float dx = foe.X + 8 - _ringX, dy = foe.Y + 8 - _ringY;
-            if (dx * dx + dy * dy < (reach + 8) * (reach + 8) && _struck.Add(foe))
+            if (dx * dx + dy * dy < (reach + 8) * (reach + 8) && _struck.Add((foe, Crew.Now)))
             {
                 Strike(foe, dx, dy);
             }
@@ -417,7 +453,7 @@ internal sealed partial class Gifts
 
     private void LeaveCopy()
     {
-        if (_copyLeft > 0 || _now is not { } look)
+        if (_copyLeft > 0 || (Crew.IsMany ? Game.Link.Picture() ?? _now : _now) is not { } look)
         {
             return;
         }
@@ -473,11 +509,13 @@ internal sealed partial class Gifts
         {
             _motes.Clear();
             _ghosts.Clear();
-            _ring = -1;
+            for (int k = 0; k < _all.Length; k++)
+            {
+                _all[k].Ring = -1;
+            }
             return;
         }
         var g = Game.Graphics;
-        int lx = Game.Link.X, ly = Game.Link.Y;
         foreach (var ghost in _ghosts)
         {
             if ((Tower.Frame + ghost.At) % 2 == 0)   // (half there)
@@ -490,15 +528,19 @@ internal sealed partial class Gifts
         {
             g.DrawWorldStanding(_copy.Look, 0, _copy.X, _copy.Y, _copy.Y + _copy.Look.Height, 2);
         }
-        if (_ring >= 0)
+        for (int k = 0; k < Crew.Count; k++)
         {
-            var ring = Ring((int)RingReach(_ring), _ring);
-            g.DrawWorldInFront(ring, 0, _ringX - ring.Width / 2, _ringY - ring.Height / 2, 3);
-        }
-        if (_whirl > 0)
-        {
-            var whirl = Whirl(_whirl);
-            g.DrawWorldInFront(whirl, 0, lx + 8 - whirl.Width / 2, ly + 14 - whirl.Height / 2, 3);
+            ref var one = ref _all[k];
+            if (one.Ring >= 0)
+            {
+                var ring = Ring((int)RingReach(one.Ring), one.Ring);
+                g.DrawWorldInFront(ring, 0, one.RingX - ring.Width / 2, one.RingY - ring.Height / 2, 3);
+            }
+            if (one.Whirl > 0)
+            {
+                var whirl = Whirl(one.Whirl);
+                g.DrawWorldInFront(whirl, 0, Crew.All[k].X + 8 - whirl.Width / 2, Crew.All[k].Y + 14 - whirl.Height / 2, 3);
+            }
         }
         DrawMore();
         foreach (var mote in _motes)

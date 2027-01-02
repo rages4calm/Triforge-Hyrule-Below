@@ -13,7 +13,7 @@ internal abstract class Riddle
     public int Won;             // frames since it was solved; 0: not yet
 
     protected readonly Dice Dice = new();
-    protected int Cx, Cy;       // the middle of his feet
+    protected int Cx, Cy;       // the middle of his feet (several players: of the one it is about, see Attend)
     protected int Hard => Floor.Storey.Hard;
     protected Tower Tower => Tower.Now;
 
@@ -51,11 +51,63 @@ internal abstract class Riddle
     /// A small word when it is done; null: none.
     public virtual string Bravo => null;
 
+    /// With several players: who a frame is about. Who stands nearest to the middle of the room, if a riddle knows nobody better.
+    protected virtual LinkPlayer Attend() => Crew.Nearest(Floor.ToWorldX(256), Floor.ToWorldY(270));
+
     public void Frame()
     {
-        Age++;
+        if (Crew.IsMany)
+        {
+            FrameOfMany();
+        }
+        else
+        {
+            Body();
+        }
+    }
+
+    private void FrameOfMany() => Crew.As(Attend(), Body);
+
+    // the middle of the feet of the one Game.Link is now
+    private void Feet()
+    {
         var (lx, ly) = Floor.LinkAt;
         (Cx, Cy) = (lx + 8, ly + 16);
+    }
+
+    /// With several players: Cx, Cy are those of whoever stands nearest to this place from here on (Game.Link stays who he is).
+    protected LinkPlayer Near(float x, float y)
+    {
+        if (!Crew.IsMany)
+        {
+            return Game.Players.Current;
+        }
+        var one = Crew.Nearest(Floor.ToWorldX((int)x), Floor.ToWorldY((int)y));
+        (Cx, Cy) = (one.X - Floor.ToWorldX(0) + 8, one.Y - Floor.ToWorldY(0) + 16);
+        return one;
+    }
+
+    /// For each of them: Game.Link, Cx and Cy are his, and Crew.Now his place in an array.
+    protected void Everybody(Action what)
+    {
+        if (!Crew.IsMany)
+        {
+            what();
+            return;
+        }
+        var was = (Cx, Cy);
+        Crew.Each(_ =>
+        {
+            Feet();
+            what();
+        });
+        (Cx, Cy) = was;
+    }
+
+    private void Body()
+    {
+        Age++;
+        Feet();
         if (Age == 1)
         {
             Ready();
@@ -66,7 +118,7 @@ internal abstract class Riddle
             Won++;
             After();
         }
-        else if (_toss == 0)
+        else if (!IsThrown)
         {
             Work();
         }
@@ -82,9 +134,53 @@ internal abstract class Riddle
 
     protected bool In(float x, float y, float w, float h) => Cx >= x && Cx < x + w && Cy >= y && Cy < y + h;
 
+    /// The same of anybody.
+    protected bool AnyIn(float x, float y, float w, float h)
+    {
+        return Crew.IsMany ? AnyOfManyIn(x, y, w, h) : In(x, y, w, h);
+    }
+
+    private bool AnyOfManyIn(float x, float y, float w, float h)
+    {
+        bool any = false;
+        Everybody(() => any |= In(x, y, w, h));
+        return any;
+    }
+
+    private readonly int[] _stood = [-1, -1, -1, -1];   // the slab each of them stood on
+
     /// On which of the slabs he stands, -1: on none. now: the one he was on; he has left it only when he is clearly off it,
     /// so that a foot on the edge is not a second step.
+    /// With several players: the one somebody has just stepped on, else the one it was as long as anybody stands there.
     protected int Under(int now, int count, Func<int, (float X, float Y)> middle, int halfW, int halfH)
+    {
+        if (!Crew.IsMany)
+        {
+            return UnderHim(now, count, middle, halfW, halfH);
+        }
+        int stepped = -1;
+        Everybody(() =>
+        {
+            ref int stood = ref _stood[Crew.Now];
+            int at = UnderHim(stood, count, middle, halfW, halfH);
+            if (at < 0 || at == stood)
+            {
+                stood = at;
+            }
+            else if (stepped < 0)   // (one after the other: two in the same frame would be one step too few)
+            {
+                stepped = Array.Exists(_stood, k => k == at) ? -1 : at;
+                stood = at;
+            }
+        });
+        for (int k = 0; k < Crew.Most; k++)
+        {
+            _stood[k] = k < Crew.Count && Crew.Stands(Crew.All[k]) ? _stood[k] : -1;
+        }
+        return stepped >= 0 ? stepped : Array.Exists(_stood, k => k == now) ? now : -1;
+    }
+
+    private int UnderHim(int now, int count, Func<int, (float X, float Y)> middle, int halfW, int halfH)
     {
         if (now >= 0 && Math.Abs(Cx - middle(now).X) < halfW + 4 && Math.Abs(Cy - middle(now).Y) < halfH + 4)
         {
@@ -142,32 +238,50 @@ internal abstract class Riddle
 
     // ---- he is put back to a place, in a high arc
 
-    private int _toss;
-    private float _fromX, _fromY, _toX, _toY;
+    private struct Flight { public int Age; public float FromX, FromY, ToX, ToY; }
+
+    private readonly Flight[] _toss = new Flight[Crew.Most];
     private const int TossTime = 34;
 
     /// Thrown back, unharmed. x, y: the middle of his feet there.
     protected void Throw(float x, float y)
     {
-        (_fromX, _fromY, _toX, _toY, _toss) = (Cx, Cy, x, y, 1);
+        _toss[Crew.Now] = new Flight { Age = 1, FromX = Cx, FromY = Cy, ToX = x, ToY = y };
         Game.Sound.PlayEffect(SoundEffect.PoofIn);
     }
 
-    public bool IsThrown => _toss > 0;
+    public bool IsThrown => _toss[0].Age > 0 || _toss[1].Age > 0 || _toss[2].Age > 0 || _toss[3].Age > 0;
 
     private void Toss()
     {
-        if (_toss == 0)
+        if (!IsThrown)
         {
             return;
         }
-        float part = Math.Min(1, _toss / (float)TossTime);
-        Game.Link.X = Floor.ToWorldX((int)(_fromX + (_toX - _fromX) * part) - 8);
-        Game.Link.Y = Floor.ToWorldY((int)(_fromY + (_toY - _fromY) * part) - 16);
-        Game.Link.Z = (int)(38 * MathF.Sin(part * MathF.PI));
-        if (++_toss > TossTime)
+        for (int k = 1; k < Crew.Most; k++)
         {
-            _toss = 0;
+            if (k >= Crew.Count || !Crew.Stands(Crew.All[k]))
+            {
+                _toss[k].Age = 0;
+            }
+        }
+        Everybody(TossHim);
+    }
+
+    private void TossHim()
+    {
+        ref var toss = ref _toss[Crew.Now];
+        if (toss.Age == 0)
+        {
+            return;
+        }
+        float part = Math.Min(1, toss.Age / (float)TossTime);
+        Game.Link.X = Floor.ToWorldX((int)(toss.FromX + (toss.ToX - toss.FromX) * part) - 8);
+        Game.Link.Y = Floor.ToWorldY((int)(toss.FromY + (toss.ToY - toss.FromY) * part) - 16);
+        Game.Link.Z = (int)(38 * MathF.Sin(part * MathF.PI));
+        if (++toss.Age > TossTime)
+        {
+            toss.Age = 0;
             Game.Link.Z = 0;
             Game.Sound.PlayEffect(SoundEffect.Land);
         }

@@ -9,7 +9,8 @@ internal sealed class Belts : Part
 {
     private const float Slow = .5f;
 
-    private float _run, _x, _y, _fx;
+    private readonly float[] _x = new float[Crew.Most], _y = new float[Crew.Most];   // what is left of a pixel, for each of them
+    private float _run, _fx;
     private int _shown = -1;
     private TowerView.Level _on;
 
@@ -19,14 +20,18 @@ internal sealed class Belts : Part
 
     private void Forget()
     {
-        _run = _x = _y = _fx = 0;
+        _run = _fx = 0;
+        Array.Clear(_x);
+        Array.Clear(_y);
         _shown = -1;
         _on = null;
     }
 
     public override void Drawn(Floor floor)
     {
-        _x = _y = _fx = 0;
+        _fx = 0;
+        Array.Clear(_x);
+        Array.Clear(_y);
         Game.Memory.link_on_conveyor_belt = 0;
     }
 
@@ -52,6 +57,29 @@ internal sealed class Belts : Part
         {
             return;
         }
+        Crew.Each(Carry, floor);
+        // the foes: what the game's own belts do not give them
+        _fx += s.Haste;
+        if (_fx < 1)
+        {
+            return;
+        }
+        _fx -= 1;
+        foreach (var foe in Game.Actors.Sprites)
+        {
+            if (foe.Kind == ActorKind.Enemy && foe.ModType == null && foe.Z <= 0 && foe.State is SpriteState.Active or SpriteState.Stunned && Bestiary.Of(foe.GameType) is { CanFall: true }
+                && Under(s, foe.X - floor.ToWorldX(0) + 8, foe.Y - floor.ToWorldY(0) + 10) is >= 0 and var under)
+            {
+                var (dx, dy) = Step(under);
+                foe.Push(dx, dy, true);
+            }
+        }
+    }
+
+    private void Carry(Floor floor)
+    {
+        var s = floor.Storey;
+        ref float ox = ref _x[Crew.Now], oy = ref _y[Crew.Now];
         var m = Game.Memory;
         var link = Game.Link;
         var (lx, ly) = floor.LinkAt;
@@ -68,7 +96,7 @@ internal sealed class Belts : Part
         }
         if (way < 0 || link.Z > 0 || !edge && link.State is not (LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion or LinkState.StopDash))
         {
-            _x = _y = 0;
+            ox = oy = 0;
         }
         else
         {
@@ -77,31 +105,15 @@ internal sealed class Belts : Part
                 m.link_on_conveyor_belt = (byte)(way + 1);   // (who lands on one and stands still: the game looks only when he moves)
             }
             var (dx, dy) = Step(way);
-            _x += dx * s.Haste;
-            _y += dy * s.Haste;
-            int px = (int)_x, py = (int)_y;
-            _x -= px;
-            _y -= py;
+            ox += dx * s.Haste;
+            oy += dy * s.Haste;
+            int px = (int)ox, py = (int)oy;
+            ox -= px;
+            oy -= py;
             if (px != 0 || py != 0)
             {
                 m.drag_player_x = (ushort)(short)(m.drag_player_x + px);
                 m.drag_player_y = (ushort)(short)(m.drag_player_y + py);
-            }
-        }
-        // the foes: what the game's own belts do not give them
-        _fx += s.Haste;
-        if (_fx < 1)
-        {
-            return;
-        }
-        _fx -= 1;
-        foreach (var foe in Game.Actors.Sprites)
-        {
-            if (foe.Kind == ActorKind.Enemy && foe.ModType == null && foe.Z <= 0 && foe.State is SpriteState.Active or SpriteState.Stunned && Bestiary.Of(foe.GameType) is { CanFall: true }
-                && Under(s, foe.X - floor.ToWorldX(0) + 8, foe.Y - floor.ToWorldY(0) + 10) is >= 0 and var under)
-            {
-                var (dx, dy) = Step(under);
-                foe.Push(dx, dy, true);
             }
         }
     }

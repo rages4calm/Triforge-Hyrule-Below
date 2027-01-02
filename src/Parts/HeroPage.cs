@@ -23,7 +23,7 @@ internal sealed class HeroPage : Part
     public override void Begin(bool resumed)
     {
         (_held, _tap) = (0, 0);
-        _listening = Game.Events.Input.Read.Subscribe(Read);
+        _listening = Crew.Listen(Read);
     }
 
     public override void End()
@@ -33,19 +33,33 @@ internal sealed class HeroPage : Part
         _listening = null;
     }
 
-    private void Read(InputArgs input)
+    private void Read(InputArgs input, Buttons pressed, int who)
     {
+        if (!IsFrom(who))
+        {
+            // (one at a time: who begins to hold it has it)
+            if (_picture != null)
+            {
+                input.Held = Buttons.None;
+                return;
+            }
+            if (_held > 0 || _tap > 0 || (pressed & Buttons.Select) == 0)
+            {
+                return;
+            }
+            With = who;
+        }
         if (_tap > 0)
         {
             _tap--;
             input.Held |= Buttons.Select;
             return;
         }
-        bool down = (Tower.Held & Buttons.Select) != 0;
+        bool down = (Tower.HeldBy(who) & Buttons.Select) != 0;
         if (IsOpen)
         {
             input.Held = Buttons.None;
-            if ((Tower.Pressed & (Buttons.Left | Buttons.Right)) != 0 && Belongings.All().Count > 0)
+            if ((pressed & (Buttons.Left | Buttons.Right)) != 0 && Belongings.All().Count > 0)
             {
                 _second = !_second;
                 _picture = _second ? Second() : Page();
@@ -57,7 +71,7 @@ internal sealed class HeroPage : Part
             }
             return;
         }
-        if (down && (_held > 0 || Tower.Playing && (Tower.Pressed & Buttons.Select) != 0) && Tower.Playing && !Tower.Part<Gifts>().IsOffering && !Tower.Part<FirstEnding>().IsShown && !Tower.Part<Complaints>().IsOpen && !Tower.Part<Knock>().IsOpen && !Tower.Part<BossRush>().IsShowing)
+        if (down && (_held > 0 || Tower.Playing && (pressed & Buttons.Select) != 0) && Tower.Playing && !Tower.Part<Gifts>().IsOffering && !Tower.Part<FirstEnding>().IsShown && !Tower.Part<Complaints>().IsOpen && !Tower.Part<Knock>().IsOpen && !Tower.Part<BossRush>().IsShowing)
         {
             input.Held &= ~Buttons.Select;
             if (++_held > Hold)
@@ -100,7 +114,7 @@ internal sealed class HeroPage : Part
             return;
         }
         float t = Math.Min(1, ++_age / 9f);
-        Game.Graphics.DrawScreenInFront(_picture, 128 - Width / 2 + Machine.CameraShift(), 66 + Height - _picture.Height + (int)(170 * (1 - t) * (1 - t) * (1 - t)));
+        Machine.InFront(_picture, 128 - Width / 2, 66 + Height - _picture.Height + (int)(170 * (1 - t) * (1 - t) * (1 - t)));
     }
 
     // everything that works by itself, and how

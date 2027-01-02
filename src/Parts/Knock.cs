@@ -37,6 +37,9 @@ internal sealed class Knock : Part
     /// Gerald waits for an answer.
     public bool IsOpen { get; private set; }
 
+    protected internal override bool IsTalking => IsOpen;
+    public override (int X, int Y)? About(Floor floor) => (floor.ToWorldX(floor.Storey.Up.X * 8 + 16), floor.ToWorldY(80));
+
     /// What was wrong with this floor, for the tests; null: nothing.
     public string Why { get; private set; }
 
@@ -45,14 +48,14 @@ internal sealed class Knock : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, pressed, who) =>
         {
             if (IsOpen)
             {
-                Choose(Tower.Pressed);
+                Choose(IsFrom(who) ? pressed : 0);
                 input.Held = Buttons.None;
             }
-            else if (_near && Tower.Playing)
+            else if (_near && Tower.Playing && IsFrom(who))
             {
                 input.Held &= ~Buttons.A;
             }
@@ -120,6 +123,7 @@ internal sealed class Knock : Part
             return;
         }
         _near = true;
+        With = Crew.Now;
         var sign = GardenArt.Sign(Tower.Part<PerkCards>().PassesFor(floor) > 0 ? "A: Show the pass" : "A: Knock", Numbers.White);
         Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(floor.Storey.Up.X * 8 + 16 - sign.Width / 2), sign.Width), floor.ToWorldY(floor.LinkAt.Y - 22), 3);
         if ((Tower.Pressed & Buttons.A) != 0)
@@ -297,6 +301,6 @@ internal sealed class Knock : Part
         }
         var paper = GeraldArt.Asks("Gerald, behind the stairs:", "Having trouble?", Choices, _choice);
         float t = Math.Min(1, _age / 9f);
-        Game.Graphics.DrawScreenInFront(paper, 128 - paper.Width / 2 + Machine.CameraShift(), 196 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
+        Machine.InFront(paper, 128 - paper.Width / 2, 196 - paper.Height + (int)(150 * (1 - t) * (1 - t) * (1 - t)));
     }
 }

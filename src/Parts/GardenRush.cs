@@ -8,7 +8,7 @@ internal sealed partial class Garden
 {
     private void InTheRush(Floor floor)
     {
-        if (!StandsOn(floor) || AtShop(floor))
+        if (!Crew.IsGuest || !StandsOn(floor) || AtShop(floor))
         {
             return;
         }
@@ -31,9 +31,10 @@ internal sealed partial class Garden
     /// The lift's ride to the next boss.
     public void RushTo(Floor from, int to)
     {
-        Game.Link.Facing = Facing.Down;
-        var link = Game.Link.Picture() ?? _rider;
-        if (Tower.Ride(new Journey(to, Way.Lift) { Tumble = false, SlowStart = .25f, SlowEnd = .25f, Frames = 150, Each = j => Cage(j, link), Done = () => Game.Sound.PlayEffect(SoundEffect.Chime) }))
+        Crew.Each(link => link.Facing = Facing.Down);
+        Ready();
+        var riders = _riders;
+        if (Tower.Ride(new Journey(to, Way.Lift) { Tumble = false, SlowStart = .25f, SlowEnd = .25f, Frames = 150, Each = j => Cage(j, riders), Done = () => Game.Sound.PlayEffect(SoundEffect.Chime) }))
         {
             Tower.Part<LiftGuests>().Enter(from, to);
             Game.Sound.PlayEffect(SoundEffect.HeavyPush);

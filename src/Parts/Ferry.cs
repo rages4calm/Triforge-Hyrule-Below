@@ -21,7 +21,8 @@ internal sealed class Ferry : Part
         public float NextX, NextY;
         public float FromX, FromY;    // it comes from there
         public float Grown;           // 0 nothing ... 1 all of it
-        public int On, Off;           // how long he has stood well on it, how long he has not been on it
+        public int On, Off;           // how long he has stood well on it, how long he has not been on it (several players: one of them, nobody)
+        public bool All;              // everybody who stands is on it
         public bool Left;             // he has stepped off since it landed
         public int Turn;              // its own beat
         public Dock Dock => End == 0 ? Way.From : Way.To;
@@ -30,6 +31,7 @@ internal sealed class Ferry : Part
 
     private sealed class Wisp { public float X, Y, R, DX, DY; public int Age, Lasts; public float Storm; }
 
+    private const int PatientFor = 240;
     private const int ComesFor = 56, WaitsFor = 130, StaysFor = 110, GoesFor = 50;
     private const int BridgeAway = 300, BridgeGrows = 46, BridgeGoes = 34;
     private const float Wide = 31, High = 21;   // a cloud's half axes, for feet
@@ -54,7 +56,7 @@ internal sealed class Ferry : Part
     private static readonly HashSet<int> s_lent = new();
     private readonly HashSet<int> _wanted = new();
     private Floor _floor;
-    private bool _swung;
+    private readonly bool[] _swung = new bool[Crew.Most];
     private int _guestsCame, _guestsLeave, _here;
 
     private static bool Is(Floor floor) => floor.Storey is { Trick: Trick.Cloud, Bells.Count: > 0 };
@@ -79,7 +81,7 @@ internal sealed class Ferry : Part
         _struck.Clear();
         s_lent.Clear();
         _floor = null;
-        _swung = false;
+        Array.Clear(_swung);
         _guestsCame = _here = 0;
     }
 
@@ -181,7 +183,7 @@ internal sealed class Ferry : Part
             return;
         }
         _here++;
-        Strike(floor);
+        Crew.Each(Strike, floor);
         if (floor.Kind == FloorKind.Captain)
         {
             Ghosts(floor);
@@ -206,9 +208,9 @@ internal sealed class Ferry : Part
                 _clouds.RemoveAt(k);
             }
         }
-        Thunder(floor);
+        Crew.Each(Thunder, floor);
         Lend();
-        Fetch(floor);
+        Crew.Each(Fetch, floor);
         Guests(floor);
     }
 
@@ -217,12 +219,13 @@ internal sealed class Ferry : Part
     private void Strike(Floor floor)
     {
         bool swing = Game.Link.IsSwingingSword || (Tower.Pressed & Buttons.A) != 0;
+        ref bool swung = ref _swung[Crew.Now];
         if (!swing)
         {
-            _swung = false;
+            swung = false;
             return;
         }
-        if (_swung)
+        if (swung)
         {
             return;
         }
@@ -230,7 +233,7 @@ internal sealed class Ferry : Part
         {
             if (Reaches(floor, bell.X * 8 + 8, bell.Y * 8 + 4))
             {
-                _swung = true;
+                swung = true;
                 _swings[bell] = 60;
                 Game.Sound.PlayEffect(SoundEffect.SwordShine);
                 Game.Sound.PlayEffect(SoundEffect.Tink);
@@ -356,10 +359,11 @@ internal sealed class Ferry : Part
         {
             return;
         }
-        var (lx, ly) = floor.LinkAt;
         foreach (var ghost in Game.Actors.Sprites.Where(s => s.Exists && s.IsAlive && s.GameType == SpriteId.Poe && s.State == SpriteState.Active))
         {
-            int x = ghost.X - floor.ToWorldX(0), y = ghost.Y - floor.ToWorldY(0), dx = lx - x, dy = ly - y;
+            int x = ghost.X - floor.ToWorldX(0), y = ghost.Y - floor.ToWorldY(0);
+            var (lx, ly) = floor.NearestLink(x, y);
+            int dx = lx - x, dy = ly - y;
             if (Math.Abs(dx) + Math.Abs(dy) > 60 && ((x | y) is < 0 or > 511 || floor.Storey.At(x + 8 >> 3, y + 12 >> 3) is Storey.Air or Storey.Pit))
             {
                 ghost.X += Math.Abs(dx) > 12 ? Math.Sign(dx) : 0;
@@ -370,11 +374,18 @@ internal sealed class Ferry : Part
 
     // ---- a cloud that sails
 
-    private void Sail(Floor floor, Cloud cloud)
+    // how far the one Game.Link is now stands from its middle: under 1 he is on it
+    private static float Far(Floor floor, Cloud cloud)
     {
         var (lx, ly) = floor.LinkAt;
-        float dx = (lx + 8 - cloud.X) / Wide, dy = (ly + 16 - cloud.Y) / High, far = dx * dx + dy * dy;
-        bool on = far < 1 && cloud.Carries, well = far < .62f && cloud.Carries;
+        float dx = (lx + 8 - cloud.X) / Wide, dy = (ly + 16 - cloud.Y) / High;
+        return dx * dx + dy * dy;
+    }
+
+    private void Sail(Floor floor, Cloud cloud)
+    {
+        bool on = cloud.Carries && Crew.Is(static (f, c) => Far(f, c) < 1, floor, cloud), well = cloud.Carries && Crew.Is(static (f, c) => Far(f, c) < .62f, floor, cloud);
+        cloud.All = !Crew.IsMany || Crew.AllAre(() => Far(floor, cloud) < .8f);
         cloud.On = well ? cloud.On + 1 : 0;
         cloud.Off = on ? 0 : cloud.Off + 1;
         var (rx, ry) = cloud.Dock.Rest;
@@ -397,7 +408,7 @@ internal sealed class Ferry : Part
                 break;
             }
             case Doing.Waits:
-                if (cloud.On > 22)
+                if (cloud.On > 22 && (cloud.All || cloud.On > PatientFor))   // (it waits for the others, but not for ever)
                 {
                     Now(cloud, Doing.Rides);
                     cloud.End = 1 - cloud.End;
@@ -450,8 +461,14 @@ internal sealed class Ferry : Part
         {
             if (on)
             {
-                Game.Memory.drag_player_x = (ushort)(short)mx;
-                Game.Memory.drag_player_y = (ushort)(short)my;
+                Crew.Each(_ =>
+                {
+                    if (!Crew.IsMany || Far(floor, cloud) < 1)
+                    {
+                        Game.Memory.drag_player_x = (ushort)(short)mx;
+                        Game.Memory.drag_player_y = (ushort)(short)my;
+                    }
+                });
             }
             foreach (var foe in Walkers())
             {
@@ -531,9 +548,6 @@ internal sealed class Ferry : Part
     private void Lend()
     {
         _wanted.Clear();
-        var (lx, ly) = _floor.LinkAt;
-        lx += (short)Game.Memory.drag_player_x;
-        ly += (short)Game.Memory.drag_player_y;
         foreach (var cloud in _clouds)
         {
             if (!cloud.Carries)
@@ -561,18 +575,7 @@ internal sealed class Ferry : Part
                     }
                 }
             }
-            // just where he stands it is exact: his middle is on it, or it is not
-            float dx = (lx + 8 - cloud.NextX) / Wide, dy = (ly + 16 - cloud.NextY) / High;
-            if (dx * dx + dy * dy < 1.1f)
-            {
-                for (int y = ly + 6 >> 3; y <= ly + 25 >> 3; y++)
-                {
-                    for (int x = lx - 2 >> 3; x <= lx + 17 >> 3; x++)
-                    {
-                        Want(x, y);
-                    }
-                }
-            }
+            Crew.Each(LendUnder, cloud);
         }
         foreach (int tile in s_lent)
         {
@@ -587,6 +590,25 @@ internal sealed class Ferry : Part
         }
         s_lent.Clear();
         s_lent.UnionWith(_wanted);
+    }
+
+    // just where he stands it is exact: his middle is on it, or it is not
+    private void LendUnder(Cloud cloud)
+    {
+        var (lx, ly) = _floor.LinkAt;
+        lx += (short)Game.Memory.drag_player_x;
+        ly += (short)Game.Memory.drag_player_y;
+        float dx = (lx + 8 - cloud.NextX) / Wide, dy = (ly + 16 - cloud.NextY) / High;
+        if (dx * dx + dy * dy < 1.1f)
+        {
+            for (int y = ly + 6 >> 3; y <= ly + 25 >> 3; y++)
+            {
+                for (int x = lx - 2 >> 3; x <= lx + 17 >> 3; x++)
+                {
+                    Want(x, y);
+                }
+            }
+        }
     }
 
     private void Lend(float x, float y, float wide, float high)
@@ -687,7 +709,7 @@ internal sealed class Ferry : Part
             if (bat != null)
             {
                 // up at once and at him
-                Wake(bat);
+                Crew.By(bat.X, bat.Y, () => Wake(bat));
                 bat.Properties.Set(s_guest, true);
                 _guestsLeave = _here + Lasts(cloud.Way) + 420;
             }
@@ -713,7 +735,8 @@ internal sealed class Ferry : Part
         }
         foreach (var bat in Game.Actors.Sprites.Where(s => s.Exists && s.IsAlive && s.Properties.Get(s_guest)).ToList())
         {
-            int far = Math.Abs(bat.X - Game.Link.X) + Math.Abs(bat.Y - Game.Link.Y);
+            var (lx, ly) = floor.NearestLink(bat.X - floor.ToWorldX(0), bat.Y - floor.ToWorldY(0));
+            int far = Math.Abs(bat.X - floor.ToWorldX(lx)) + Math.Abs(bat.Y - floor.ToWorldY(ly));
             if (_here > _guestsLeave && far > 60)
             {
                 Scatter(bat.X - floor.ToWorldX(0) + 8, bat.Y - floor.ToWorldY(0) + 8, 5, 0);
@@ -721,7 +744,7 @@ internal sealed class Ferry : Part
             }
             else if (bat.AiState == 0 && _here % 40 == 0)
             {
-                Wake(bat);
+                Crew.By(bat.X, bat.Y, () => Wake(bat));
             }
         }
     }
@@ -746,12 +769,14 @@ internal sealed class Ferry : Part
                 floor.Plan.Done = Fetched(floor);
                 Game.Sound.PlayEffect(SoundEffect.KeyPickup);
                 _gained = (k, Tower.Frame);
+                _gainer = Crew.Now;
                 Tower.SaveSoon();
             }
         }
     }
 
     private (int Light, int At) _gained = (-1, -999);
+    private int _gainer;   // and who it was
 
     // ---- what is seen
 
@@ -861,8 +886,7 @@ internal sealed class Ferry : Part
         }
         if (here == _floor && here != null)
         {
-            var (lx, ly) = here.LinkAt;
-            shown.Feet.Add((lx + 8, ly + 23));
+            Crew.Each(_ => shown.Feet.Add((here.LinkAt.X + 8, here.LinkAt.Y + 23)));
             foreach (var foe in Walkers())
             {
                 shown.Feet.Add((foe.X - here.ToWorldX(0) + 8, foe.Y - here.ToWorldY(0) + 14));
@@ -928,7 +952,7 @@ internal sealed class Ferry : Part
                 else if (here && _gained.Light == k && Tower.Frame - _gained.At is var age and < 46)
                 {
                     // it goes up over his head and is gone to the sign
-                    var (lx, ly) = floor.LinkAt;
+                    var (lx, ly) = _gainer < Crew.Count && Crew.IsMany ? (Crew.All[_gainer].X - floor.ToWorldX(0), Crew.All[_gainer].Y - floor.ToWorldY(0)) : floor.LinkAt;
                     Put(TrickArt.Lights[age / 4 & 1], lx - 3, ly - 16 - age * age * .06f, ly + 60);
                 }
             }

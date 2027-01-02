@@ -8,8 +8,13 @@ namespace HyruleBelow;
 /// The view's pixels are the tower's: a room pixel plus the floor's OffX and OffY.
 internal sealed class Scene
 {
-    // the picture that is drawn, from the left upper corner of the game's own 256 x 224 (room for the wide screen's sides)
-    public const int Width = 576, Height = 256, Left = -160, Top = -8;
+    /// The picture that is drawn, from the left upper corner of the game's own 256 x 224 (room for the wide screen's sides).
+    /// With several Links it is larger: the room's picture stands back to show them all, or each of them has one of his own
+    /// somewhere in the room. Then there is still one eye only, over the middle of all that is seen (Fit).
+    public static int Width { get; private set; } = 576;
+    public static int Height { get; private set; } = 256;
+    public static int Left { get; private set; } = -160;
+    public static int Top { get; private set; } = -8;
     private const int Strip = 32;
 
     // the tower's place on the land: beside the castle's front garden at the bottom, over the middle of Hyrule at the top
@@ -30,10 +35,15 @@ internal sealed class Scene
         (40, 4.55f), (50, 5.30f), (60, 6.10f), (70, 6.98f), (80, 7.90f), (90, 8.82f), (100, 9.75f), (110, 10.6f),
     ];
 
-    private readonly uint[] _pixels = new uint[Width * Height];
-    private readonly uint[] _part = new uint[Width * Strip];
-    private readonly byte[] _kind = new byte[Width * Strip];
+    private uint[] _pixels = new uint[576 * 256];
+    private uint[] _part = new uint[576 * Strip];
+    private byte[] _kind = new byte[576 * Strip];
     private int _shift;
+    private bool _many, _stands;   // several Links; the picture lies under the floor they stand on (else it is a ride's)
+    private (int X, int Y, int Width, int Height) _seen;   // of them: all that is seen of the room, world pixels
+    private (int X, int Y) _before;   // the game's camera when that was seen
+    private int _high;                // as _shift, downwards
+    private float _rise;              // the same, softly on a ride
 
     public Scene()
     {
@@ -76,11 +86,37 @@ internal sealed class Scene
         View.Things.Clear();
         View.Simple = Options.Simple;
         View.Time = frame / 60f;
-        _shift = Machine.CameraShift();
+        _stands = false;
+        Fit(Crew.IsMany);
+        if (!_many)
+        {
+            _shift = Machine.CameraShift();
+        }
     }
 
+    // one size for one Link and one for several: a new one costs a frame
+    private void Fit(bool many)
+    {
+        _many = many;
+        (_shift, _high) = (0, 0);
+        if (many)
+        {
+            _seen = Game.World.View;
+            (_shift, _high) = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
+            _rise = Tower.Now?.Trip == null || Math.Abs(_high - _rise) > 240 ? _high : _rise + (_high - _rise) * .14f;
+        }
+        (Width, Height, Left, Top) = many ? (832, 480, -288, -128) : (576, 256, -160, -8);
+        if (_pixels.Length != Width * Height)
+        {
+            (_pixels, _part, _kind) = (new uint[Width * Height], new uint[Width * Strip], new byte[Width * Strip]);
+        }
+    }
+
+    // where the game's own 256 x 224 would be, were the middle of all that is seen in its middle
+    private (int X, int Y) Middle => _stands || !Company.IsOnePicture ? (_seen.X + _seen.Width / 2 - 128, _seen.Y + _seen.Height / 2 - 112) : (Game.Camera.X + _shift, Game.Camera.Y + _high);
+
     /// After the game's camera was moved in this frame.
-    public void ShiftAgain() => _shift = Machine.CameraShift();
+    public void ShiftAgain() => _shift = _many ? _shift : Machine.CameraShift();
 
     /// How far the land is, how thick the air, where the clouds hang: one formula from the lawn to the roof, climbing and
     /// falling, so nothing jumps where a ride ends. Below floor 3 the land comes up to the game's own size and sharpness.
@@ -123,7 +159,13 @@ internal sealed class Scene
         View.Lift = 0;
         View.Fade = 1;
         View.Moving = floor.Number == 0;   // (out on the lawn everything is ours: the land itself is his floor)
-        Camera(Game.Camera.X - floor.ToWorldX(0) + floor.OffX, Game.Camera.Y - floor.ToWorldY(0) + floor.OffY);
+        var (x, y) = (Game.Camera.X, Game.Camera.Y);
+        if (_many)
+        {
+            _stands = true;
+            (x, y) = (Middle.X - _shift, Middle.Y - (int)_rise);
+        }
+        Camera(x - floor.ToWorldX(0) + floor.OffX, y - floor.ToWorldY(0) + floor.OffY);
         Floors(floor.Number, floor.Number, false);
     }
 
@@ -134,7 +176,7 @@ internal sealed class Scene
         (x, y) = (x + Pan.X, y + Pan.Y);
 #endif
         View.CamX = x + 128 + _shift;
-        View.CamY = y + 113;
+        View.CamY = y + 113 + (_many ? MathF.Round(_rise) : 0);
     }
 
     /// Between two floors: up is the higher one of the two the eye is between.
@@ -224,6 +266,16 @@ internal sealed class Scene
     {
         var shape = Game.Graphics.View.Current;
         const int more = 48;
+        View.Begin = 0;
+        if (_many && only)
+        {
+            var (x, y) = Middle;
+            View.From = Math.Clamp(_seen.X - x - more - Left, 0, Width - 64) & ~7;
+            View.To = Math.Clamp(_seen.X + _seen.Width - x + more - Left + 7 & ~7, View.From + 64, Width);
+            View.Begin = Math.Clamp(_seen.Y - y - more - Top, 0, Height - 64) & ~(Strip - 1);
+            View.Bottom = Math.Clamp(_seen.Y + _seen.Height - y + more - Top, View.Begin + 64, Height);
+            return;
+        }
         View.From = only ? Math.Clamp(-shape.Sides - more - Left, 0, Width - 64) & ~7 : 0;
         View.To = only ? Math.Clamp(256 + shape.Sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
         View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + more - Top) : Height;
@@ -237,7 +289,9 @@ internal sealed class Scene
         int from = View.From, wide = View.To - from;
         var part = _part.AsSpan(0, wide * Strip);
         var kind = _kind.AsSpan(0, wide * Strip);
-        for (int k = 0; k < Height / Strip; k++)
+        var (left, high) = _many ? Middle : (Game.Camera.X + _shift, Game.Camera.Y);
+        _before = (Game.Camera.X, Game.Camera.Y);
+        for (int k = View.Begin / Strip; k < Height / Strip && (!_many || k * Strip < View.Bottom); k++)
         {
             for (int y = 0; y < Strip; y++)
             {
@@ -246,13 +300,17 @@ internal sealed class Scene
                 View.Room.AsSpan(at, wide).CopyTo(kind[(y * wide)..]);
             }
             var whole = new ModImage(wide, Strip, _part);   // (it keeps a copy of its own)
-            int x = Left + from + _shift, top = Top + k * Strip;
-            if (lawn)
+            int x = Left + from, top = Top + k * Strip;
+            if (lawn || _many)
             {
-                Game.Graphics.DrawBackdropWorld(whole, 0, Game.Camera.X + x, Game.Camera.Y + top);
+                Game.Graphics.DrawBackdropWorld(whole, 0, left + x, high + top);
+                if (!lawn && _seen.Width > 576 && Tower.Now?.Shown is { } floor)
+                {
+                    Beside(k, left + Left, high + top, floor.ToWorldX(0));
+                }
                 continue;
             }
-            Game.Graphics.DrawBackdropStill(whole, 0, x, top);
+            Game.Graphics.DrawBackdropStill(whole, 0, x + _shift, top);
             if (kind.IndexOfAnyExcept((byte)0) < 0)
             {
                 continue;
@@ -262,9 +320,34 @@ internal sealed class Scene
                 part[i] = kind[i] == 0 ? 0 : kind[i] == 1 ? part[i] : 0xff000000;   // (what shows through the game's own tiles is black)
             }
             var own = new ModImage(wide, Strip, _part);
-            Game.Graphics.DrawBackdropWorld(own, 0, Game.Camera.X + x, Game.Camera.Y + top);
+            Game.Graphics.DrawBackdropWorld(own, 0, left + x, high + top);
         }
         Cost[1] = Stopwatch.GetTimestamp() - start;
+    }
+
+    // One picture of several who stand far apart is wider than the game's map of a room: there it would show the room once
+    // more. left: where a row of the picture begins, room: the room, both world pixels.
+    private void Beside(int strip, int left, int y, int room)
+    {
+        const int air = 32, more = 16;
+        Piece(_seen.X - more, room - air);
+        Piece(room + 512 + air, _seen.X + _seen.Width + more);
+
+        void Piece(int from, int to)
+        {
+            from = Math.Max(from, left);
+            int wide = Math.Min(to, left + Width) - from;
+            if (wide <= 0)
+            {
+                return;
+            }
+            var part = new uint[wide * Strip];
+            for (int j = 0; j < Strip; j++)
+            {
+                _pixels.AsSpan((strip * Strip + j) * Width + from - left, wide).CopyTo(part.AsSpan(j * wide));
+            }
+            Game.Graphics.DrawWorldInFront(new ModImage(wide, Strip, part), 0, from, y, 3);
+        }
     }
 
     /// On the stairs the game lets Link climb higher than the wall is; there the original shows only black. Here the land
@@ -273,6 +356,11 @@ internal sealed class Scene
     public void CoverStairs(Floor floor)
     {
         const int wide = 64, high = 48, wall = Storeys.Top * 8;
+        if (_many)
+        {
+            CoverEach(floor, wide, high, wall);
+            return;
+        }
         var (lx, ly) = floor.LinkAt;
         if (floor.Number == 0 || ly >= wall + 16)
         {
@@ -294,6 +382,33 @@ internal sealed class Scene
             }
         }
         Game.Graphics.DrawWindowInFront(new ModImage(allWide, allHigh, cover), wide, high, wide, high, x, y);
+    }
+
+    // the same for each of several Links, as a part of the room
+    private void CoverEach(Floor floor, int wide, int high, int wall)
+    {
+        for (int k = 0; _stands && floor.Number != 0 && k < Crew.Count; k++)
+        {
+            var one = Crew.All[k];
+            int x = one.X - 24, y = floor.ToWorldY(wall - high);
+            if (one.FellBelow || one.Y - floor.ToWorldY(0) >= wall + 16)
+            {
+                continue;
+            }
+            var cover = new uint[wide * high];
+            for (int j = 0; j < high; j++)
+            {
+                for (int i = 0; i < wide; i++)
+                {
+                    int px = x + i - Middle.X - Left, py = y + j - 1 - Middle.Y - Top;
+                    if ((uint)px < Width && (uint)py < Height)
+                    {
+                        cover[j * wide + i] = _pixels[py * Width + px] | 0xff000000u;
+                    }
+                }
+            }
+            Game.Graphics.DrawWorldInFront(new ModImage(wide, high, cover), 0, x, y, 3);
+        }
     }
 
     /// Puts a picture into this frame's view, size times as large, its left upper corner at a place of the screen

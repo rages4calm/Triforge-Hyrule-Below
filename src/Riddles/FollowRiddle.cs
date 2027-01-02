@@ -7,7 +7,9 @@ internal sealed class FollowRiddle : Riddle
 {
     private const int Cell = 32, Rows = 5;
     private readonly List<(int X, int Y)> _way = new();
-    private int _wide, _at = -1, _show, _bad = -1, _badFor, _fails;
+    private readonly int[] _at = [-1, -1, -1, -1];   // how far each of them is
+    private bool _nobody;
+    private int _wide, _show, _bad = -1, _badFor, _fails;
     private float _hx, _hy;       // the chicken
     private bool _right;
 
@@ -59,32 +61,41 @@ internal sealed class FollowRiddle : Riddle
     protected override void Work()
     {
         _badFor = Math.Max(0, _badFor - 1);
+        _nobody = true;
+        Everybody(Step);
+        if (_nobody)
+        {
+            Walk();
+        }
+    }
+
+    // one of them on the field
+    private void Step()
+    {
+        ref int at = ref _at[Crew.Now];
         int col = (int)MathF.Floor((Cx - OriginX) / Cell), row = (int)MathF.Floor((Cy - OriginY) / Cell);
         bool on = col >= 0 && col < _wide && row is >= 0 and < Rows;
         if (!on)
         {
-            if (_at >= 0)
-            {
-                _at = -1;   // (off it again: from the beginning)
-            }
-            Walk();
+            at = -1;   // (off it again: from the beginning)
             return;
         }
+        _nobody = false;
         int k = _way.IndexOf((col, row));
         // (a little inside before it counts: nobody loses by a toe)
         float ix = Cx - OriginX - col * Cell, iy = Cy - OriginY - row * Cell;
-        if (k == _at || k >= 0 && k < _at)
+        if (k == at || k >= 0 && k < at)
         {
-            _at = k;
+            at = k;
             return;
         }
         if (ix is < 5 or > Cell - 5 || iy is < 5 or > Cell - 5)
         {
             return;
         }
-        if (k == _at + 1)
+        if (k == at + 1)
         {
-            _at = k;
+            at = k;
             Game.Sound.PlayEffect(SoundEffect.Tink);
             if (k == _way.Count - 1)
             {
@@ -92,7 +103,7 @@ internal sealed class FollowRiddle : Riddle
             }
             return;
         }
-        (_bad, _badFor, _at) = (row * _wide + col, 70, -1);
+        (_bad, _badFor, at) = (row * _wide + col, 70, -1);
         _fails++;
         Slip("SQUEAK!");
         Game.Sound.PlayEffect(SoundEffect.Cucco);
@@ -142,7 +153,7 @@ internal sealed class FollowRiddle : Riddle
 
     public override void Draw(bool here)
     {
-        int seen = Won > 0 ? _way.Count : _at + 1;
+        int seen = Won > 0 ? _way.Count : _at.Max() + 1;
         for (int i = 0; i < _wide * Rows; i++)
         {
             int x = i % _wide, y = i / _wide, k = _way.IndexOf((x, y));
@@ -158,16 +169,16 @@ internal sealed class FollowRiddle : Riddle
 #if LAB
     public override int Play(Func<float, float, Func<int, int, bool>, int> walk)
     {
-        if (_at < 0 && _show < _way.Count * PerStep)
+        if (_at[0] < 0 && _show < _way.Count * PerStep)
         {
             return Cy < OriginY - 4 ? 0 : walk(Middle(0).X, OriginY - 12, null);
         }
-        var (x, y) = Middle(Math.Min(_way.Count - 1, _at + 1));
+        var (x, y) = Middle(Math.Min(_way.Count - 1, _at[0] + 1));
         return walk(x, y - 4, (i, j) =>
         {
             int col = (int)MathF.Floor((i - OriginX) / Cell), row = (int)MathF.Floor((j - OriginY) / Cell);
             int k = _way.IndexOf((col, row));
-            return col >= 0 && col < _wide && row is >= 0 and < Rows && (k < 0 || k > _at + 1);
+            return col >= 0 && col < _wide && row is >= 0 and < Rows && (k < 0 || k > _at[0] + 1);
         });
     }
 #endif

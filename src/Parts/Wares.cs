@@ -172,7 +172,7 @@ internal static class Wares
                 return $"Now you carry {MostArrows} arrows.";
             case Good.Heart:
                 Game.Link.MaxHealth = Math.Min(160, Game.Link.MaxHealth + 8);
-                Game.Memory.link_health_current = Game.Memory.link_health_capacity;
+                Crew.Each(_ => Game.Memory.link_health_current = Game.Memory.link_health_capacity);
                 return null;
             case Good.Card:
                 notes[Gifts.Owed] = notes.GetValueOrDefault(Gifts.Owed) + 1;

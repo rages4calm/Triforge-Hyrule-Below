@@ -125,11 +125,14 @@ internal sealed class Umbrella : Part
         if (Holds(999))
         {
             var link = Game.Link;
-            var m = Game.Memory;
-            if (m.link_health_current < m.link_health_capacity)
+            Crew.Each(_ =>
             {
-                m.link_health_current = (byte)Math.Min(m.link_health_capacity, m.link_health_current + 8);
-            }
+                var m = Game.Memory;
+                if (m.link_health_current < m.link_health_capacity)
+                {
+                    m.link_health_current = (byte)Math.Min(m.link_health_capacity, m.link_health_current + 8);
+                }
+            });
             Tower.Part<Numbers>().Show("SOFT LANDING", Numbers.Green, link.X + 8, link.Y - 12);
             Game.Sound.PlayEffect(SoundEffect.WingFlap);
         }

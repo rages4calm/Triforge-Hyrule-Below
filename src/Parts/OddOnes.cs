@@ -144,7 +144,7 @@ internal sealed class OddOnes : Part
         }
         // under him where the hearts would hide it
         int high = GeraldArt.Bubble(_words, false).Height;
-        bool below = _y - 20 - high - Game.Camera.Y < 56;
+        bool below = _y - 20 - high - Machine.Top < 56;
         var bubble = GeraldArt.Bubble(_words, below);
         Game.Graphics.DrawWorldInFront(bubble, 0, Machine.KeepIn(_x + 8 - bubble.Width / 2, bubble.Width), below ? _y + 26 : _y - 20 - high, 3);
     }
@@ -152,7 +152,7 @@ internal sealed class OddOnes : Part
     /// The name over its head.
     public void Tag(Sprite foe, Odd odd)
     {
-        if (_words != null && (_speaker == foe || _speaker == null) || Math.Abs(foe.X - Game.Link.X) > 128 || Math.Abs(foe.Y - Game.Link.Y) > 96)
+        if (_words != null && (_speaker == foe || _speaker == null) || Crew.NearestAt(foe.X, foe.Y) is var near && (Math.Abs(foe.X - near.X) > 128 || Math.Abs(foe.Y - near.Y) > 96))
         {
             return;
         }

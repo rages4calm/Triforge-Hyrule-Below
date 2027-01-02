@@ -11,6 +11,9 @@ internal sealed partial class TowerView
     /// The part of the picture that can be on the screen: its columns, and its rows from the top on. The rest of it is not drawn.
     public int From, To = int.MaxValue, Bottom = int.MaxValue;
 
+    /// And from which row on (a multiple of 16).
+    public int Begin;
+
     // one level and what is under it, down to the next one
     private struct Stage
     {
@@ -150,7 +153,7 @@ internal sealed partial class TowerView
             _want = new byte[_w2 * _h2];
         }
         long t0 = Stopwatch.GetTimestamp();
-        int rows = (_bottom + 7) / 8, half = (_bottom / 2 + 2 + 7) / 8;
+        int rows = (_bottom + 7) / 8, half = (_bottom / 2 + 2 + 7) / 8, begin = Math.Clamp(Begin, 0, _bottom) / 16;
         Parallel.For(0, 8, _all, i => Reach(i * Turn / 8, (i + 1) * Turn / 8));
         Array.Clear(_want);
         if (Simple)
@@ -161,7 +164,7 @@ internal sealed partial class TowerView
         {
             _upper = new uint[_w * _h];
         }
-        Parallel.For(0, rows, _all, i =>
+        Parallel.For(begin * 2, rows, _all, i =>
         {
             int from = i * 8, to = Math.Min(_bottom, from + 8);
             if (Moving)
@@ -176,10 +179,10 @@ internal sealed partial class TowerView
         long t1 = Stopwatch.GetTimestamp();
         if (Sharp < 256)   // (else all of the land is drawn at full size)
         {
-            Parallel.For(0, half, _all, i => Half(i * 8, Math.Min(_bottom / 2 + 2, i * 8 + 8)));
+            Parallel.For(begin, half, _all, i => Half(i * 8, Math.Min(_bottom / 2 + 2, i * 8 + 8)));
         }
         long t2 = Stopwatch.GetTimestamp();
-        Parallel.For(0, rows, _all, i => Beyond(i * 8, Math.Min(_bottom, i * 8 + 8)));
+        Parallel.For(begin * 2, rows, _all, i => Beyond(i * 8, Math.Min(_bottom, i * 8 + 8)));
         long t3 = Stopwatch.GetTimestamp();
         Cost[0] += t1 - t0;
         Cost[1] += t2 - t1;

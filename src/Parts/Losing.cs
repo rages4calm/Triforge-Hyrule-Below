@@ -36,6 +36,12 @@ internal sealed class Losing : Part
             Game.Sound.PlayEffect(SoundEffect.HeartRefill);
             return;
         }
+        if (Companions.OthersStand())
+        {
+            blow.Cancel = false;   // (he lies down and gets up again: Companions)
+            Game.Memory.countdown_for_blink = 0;
+            return;
+        }
         Lose();
     }
 
@@ -98,6 +104,7 @@ internal sealed class Losing : Part
 
     private void Wake()
     {
+        Companions.EverybodyUp();
         Garden.Refresh();
         Game.Sound.PlayEffect(SoundEffect.Land);
         Tower.Part<Garden>().Puff(Tower.Here);
@@ -132,6 +139,15 @@ internal sealed class Losing : Part
     public override void Leave(Floor floor, Way way) => _lies = false;
 
     public override void Frame(Floor floor)
+    {
+        if (!_lies || Tower.Climb.Purse is not { } purse)
+        {
+            return;
+        }
+        Crew.Each(Fetch, floor);
+    }
+
+    private void Fetch(Floor floor)
     {
         if (!_lies || Tower.Climb.Purse is not { } purse)
         {

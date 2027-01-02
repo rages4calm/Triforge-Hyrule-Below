@@ -22,7 +22,7 @@ internal sealed class Occupied : Part
     {
         Forget();
         _listening?.Dispose();
-        _listening = Game.Events.Player.Bonked.Subscribe(_ => _bonked = true);
+        _listening = Game.Events.Player.Bonked.Subscribe(_ => (_bonked, With) = (true, Crew.Now));
     }
 
     public override void End()
@@ -34,6 +34,8 @@ internal sealed class Occupied : Part
 
     private void Forget() => (_text, _paper, _bonked) = (null, -1, false);
     public override void Leave(Floor floor, Way way) => Forget();
+
+    protected internal override bool IsTalking => _bonked || _paper >= 0;
 
     public override void Frame(Floor floor)
     {

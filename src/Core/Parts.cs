@@ -76,6 +76,7 @@ internal static class Parts
 
     public static void Frame(Floor floor)
     {
+        bool many = Crew.IsMany;
         foreach (var part in All)
         {
             if (Waits(part))
@@ -84,7 +85,14 @@ internal static class Parts
             }
             try
             {
-                part.Frame(floor);
+                if (many)
+                {
+                    FrameOfMany(part, floor);
+                }
+                else
+                {
+                    part.Frame(floor);
+                }
             }
             catch (Exception e)
             {
@@ -92,6 +100,10 @@ internal static class Parts
             }
         }
     }
+
+    // with the one it is about as Game.Link
+    private static void FrameOfMany(Part part, Floor floor) =>
+        Crew.As(part.IsTalking && part.With < Crew.Count ? Crew.All[part.With] : part.About(floor) is { } at ? Crew.NearestGuest(at.X, at.Y) : Crew.First, () => part.Frame(floor));
 
     public static void Always()
     {

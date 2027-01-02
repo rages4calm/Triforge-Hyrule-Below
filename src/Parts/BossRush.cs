@@ -78,7 +78,7 @@ internal sealed partial class BossRush : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _reading = Game.Events.Input.Read.Subscribe(input =>
+        _reading = Crew.Listen((input, _, _) =>
         {
             if (IsShowing)
             {
@@ -132,7 +132,7 @@ internal sealed partial class BossRush : Part
         m.link_sword_type = (byte)Math.Max((int)m.link_sword_type, floor > 80 ? 4 : floor > 50 ? 3 : floor > 20 ? 2 : 1);
         if (climb.Notes.TryAdd(Begun, 1))
         {
-            m.link_health_current = m.link_health_capacity;
+            Garden.Refresh();
             Tower.Announce("Ten bosses, one clock. It only rests between them.");
         }
     }
@@ -263,7 +263,7 @@ internal sealed partial class BossRush : Part
     private static void Mend(Floor floor)
     {
         var record = floor.Record;
-        Game.Memory.link_health_current = Game.Memory.link_health_capacity;
+        Crew.Each(_ => Game.Memory.link_health_current = Game.Memory.link_health_capacity);
         if (floor.Number == Roof)
         {
             record.Wounds = record.Wounds >= LastFight.Alone ? LastFight.Alone : record.Wounds >= LastFight.Mirrors ? LastFight.Mirrors : 0;

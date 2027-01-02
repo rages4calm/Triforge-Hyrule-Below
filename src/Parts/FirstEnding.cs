@@ -33,7 +33,7 @@ internal sealed class FirstEnding : Part
     private float _from, _world, _evening, _long, _seen;
     private (int X, int Y) _camera;                                           // the game's own, from before (room pixels)
     private (int X, int Y) _next;                                             // where the camera will be in the next frame (the world's pixels)
-    private ActorPicture _link;
+    private readonly List<(ActorPicture Look, int X, int Y)> _links = new();   // the Links as they stood there, room pixels
     private readonly List<Sprite> _along = new();
     private IDisposable _listening;
 
@@ -54,7 +54,7 @@ internal sealed class FirstEnding : Part
         (_act, _age, _calm, _light) = (Act.None, 0, 0, 0);
         _world = Aim(Tower.Climb.Floor);
         _evening = Tower.Climb.Floor == First && !Has(Cast) ? 1 : 0;
-        _listening = Game.Events.Input.Read.Subscribe(Read);
+        _listening = Crew.Listen(Read);
     }
 
     public override void End()
@@ -73,10 +73,11 @@ internal sealed class FirstEnding : Part
         _act = Act.None;
         _lines.Clear();
         Show();
+        Company.OnePicture(false);
         Opening.ShowHud(true);
     }
 
-    private void Read(InputArgs input)
+    private void Read(InputArgs input, Buttons pressed, int who)
     {
         if (IsShown)
         {
@@ -127,11 +128,9 @@ internal sealed class FirstEnding : Part
         }
         // (a tree waits for him to step aside: the garden may never be quite complete)
         // he walks up to the edge, or has looked round long enough, or is about to leave
-        var (x, y) = floor.LinkAt;
         _calm++;
-        bool edge = y > 208 && (x < 122 || x > 374 || y > 412);
-        var (ux, uy) = floor.Storey.Up;
-        bool leaves = Math.Abs(x - ux * 8 - 8) < 30 && Math.Abs(y - uy * 8) < 40;
+        bool edge = Crew.Is(f => f.LinkAt is var (x, y) && y > 208 && (x < 122 || x > 374 || y > 412), floor);
+        bool leaves = Crew.Is(f => f.LinkAt is var (x, y) && f.Storey.Up is var (ux, uy) && Math.Abs(x - ux * 8 - 8) < 30 && Math.Abs(y - uy * 8) < 40, floor);
         if (_calm > 70 && edge || _calm > 780 || _calm > 20 && leaves)
         {
             Start(floor);
@@ -148,7 +147,8 @@ internal sealed class FirstEnding : Part
         _next = (Game.Camera.X, Game.Camera.Y);
         _aside = Math.Min(72, Game.Graphics.View.Current.Sides * 6 / 7);
         Opening.ShowHud(false);
-        Hide();
+        Company.OnePicture(Crew.IsMany);
+        Hide(floor);
         Write();
     }
 
@@ -171,7 +171,7 @@ internal sealed class FirstEnding : Part
             case Act.Rolls:
                 Look(1);
                 Roll(_age * Speed);
-                if (_age * Speed > _long || _age > 30 && Tower.Pressed != Buttons.None)
+                if (_age * Speed > _long || _age > 30 && Tower.PressedByAny != Buttons.None)
                 {
                     _from = _age;
                     Next(Act.Turns);
@@ -251,8 +251,7 @@ internal sealed class FirstEnding : Part
             Tower.Scene.ShiftAgain();
             Tower.Scene.Stand(floor);
             Tower.View.Moving = true;
-            var (x, y) = floor.LinkAt;
-            if (_link is { } picture)
+            foreach (var (picture, x, y) in _links)
             {
                 Tower.View.Things.Add(new(picture.Image.GetPixels(), picture.Image.Width, picture.Image.Height, x + picture.OffsetX, y + picture.OffsetY, 0, 1, 0, 0));
             }
@@ -283,10 +282,17 @@ internal sealed class FirstEnding : Part
     }
 
     // Link cannot be told that: he is hidden, and his picture stands where he stood
-    private void Hide()
+    private void Hide(Floor floor)
     {
-        _link = LinkPicture.Now(false);
-        Game.Memory.link_visibility_status = 12;
+        _links.Clear();
+        Crew.Each(_ =>
+        {
+            if (LinkPicture.Now(false) is { } look)
+            {
+                _links.Add((look, floor.LinkAt.X, floor.LinkAt.Y));
+            }
+            Game.Memory.link_visibility_status = 12;
+        });
         foreach (var sprite in Game.Actors.Sprites.Where(s => s.Exists && s.Look == null))
         {
             sprite.Look = new Along(this);
@@ -296,7 +302,7 @@ internal sealed class FirstEnding : Part
 
     private void Show()
     {
-        Game.Memory.link_visibility_status = 0;
+        Crew.Each(_ => Game.Memory.link_visibility_status = 0);
         foreach (var sprite in _along.Where(s => s.Look is Along))
         {
             sprite.Look = null;

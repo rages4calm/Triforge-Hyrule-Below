@@ -41,7 +41,7 @@ internal sealed class Opening : Part
 
     public override void Begin(bool resumed)
     {
-        _listening.Add(Game.Events.Input.Read.Subscribe(Read));
+        _listening.Add(Crew.Listen(Read));
         _listening.Add(Game.Events.Text.Showing.Subscribe(text =>
         {
             // (the game's text for this sword belongs to a shop: he gets it back without a word)
@@ -111,7 +111,7 @@ internal sealed class Opening : Part
     }
 
     // on the roof he can walk and strike, nothing else: no menu, no lifting the chicken
-    private void Read(InputArgs input)
+    private void Read(InputArgs input, Buttons pressed, int who)
     {
         if (Tower.Stage && _mine)
         {
@@ -257,10 +257,11 @@ internal sealed class Opening : Part
         {
             return;
         }
-        _held = (Tower.Held & Buttons.A) != 0 ? _held + 1 : 0;
+        _held = (Tower.HeldByAny & Buttons.A) != 0 ? _held + 1 : 0;
         var (x, y) = floor.LinkAt;
+        var walks = Crew.IsMany && _hitAt < 0 ? Company.OverTheEdge(floor) : null;   // (who of them has walked out into the air)
         _calm += y > 208 && _hitAt < 0 ? 1 : 0;
-        if ((Tower.Pressed & Buttons.Start) != 0 || _held > 24)
+        if ((Tower.PressedByAny & Buttons.Start) != 0 || _held > 24)
         {
             Leave(GreatFall.Start_.Skipped);
         }
@@ -271,9 +272,9 @@ internal sealed class Opening : Part
                 Leave(GreatFall.Start_.Chickens);
             }
         }
-        else if (InTheAir(floor, x, y))
+        else if (Crew.IsMany ? walks != null : InTheAir(floor, x, y))
         {
-            Leave(GreatFall.Start_.Walked);
+            Crew.As(walks, () => Leave(GreatFall.Start_.Walked));
         }
         else if (_calm > Patience)
         {
@@ -315,6 +316,15 @@ internal sealed class Opening : Part
     {
         // (the tunes of the land outside are silent in a room: the game has only the songs for indoors at hand there)
         Tower.Part<Tunes>().Instead = MusicTrack.HyruleCastle;
+        Crew.Each(Courtyard_, floor);
+    }
+
+    private void Courtyard_(Floor floor)
+    {
+        if (Tower.Riding)
+        {
+            return;   // (another one of them is at the door already)
+        }
         var (x, y) = floor.LinkAt;
         if (!Taken && Math.Abs(x + 8 - Yard.Sword.X) < 16 && y + 23 > Yard.Sword.Y - 10 && y + 23 < Yard.Sword.Y + 20 && Game.Link.Receive(ReceiptId.FightersSword))
         {
@@ -341,11 +351,13 @@ internal sealed class Opening : Part
     }
 
     // the stairs down of floor 1 lead out of the castle's door
-    private void BackDown(Floor floor)
+    private void BackDown(Floor floor) => Crew.Each(BackDown_, floor);
+
+    private void BackDown_(Floor floor)
     {
         var (x, y) = floor.LinkAt;
         int left = floor.Storey.Down.X * 8;
-        if (x > left - 6 && x < left + 22 && y < 66 && Game.Link.Facing == Facing.Up)
+        if (x > left - 6 && x < left + 22 && y < 66 && Game.Link.Facing == Facing.Up && !Tower.Riding)
         {
             Game.Sound.PlayEffect(SoundEffect.StairsDownStart);
             Tower.Ride(new Journey(0, Way.Door) { Tumble = false, Frames = 78, SlowStart = .36f, SlowEnd = .30f, Place = (Yard.Door.X, Yard.Door.Y + 18), Each = j => Through(j, x, y, false) });
@@ -364,9 +376,33 @@ internal sealed class Opening : Part
         {
             Game.Link.Pose = BodyPose.Walking;
             (Game.Link.PoseStep, Game.Link.Facing) = (1 + t / 4 % 8, Facing.Up);
-            Put(x + way.From.OffX, y + way.From.OffY - t * .7f, up ? low : high, t / (float)steps);
+            var (fx, fy) = Away(Game.Players.Current, 8);
+            Put(x + way.From.OffX + fx, y + way.From.OffY - t * .7f + fy, up ? low : high, t / (float)steps);
         }
-        else if (left <= steps)
+        foreach (var (number, _, one) in Company.Others)
+        {
+            // one after the other, from where they stood; out again close behind him
+            int late = 9 * (number + 1);
+            if (left > steps && t - late <= steps)
+            {
+                Game.Link.Pose = BodyPose.Walking;
+                var (ox, oy) = Away(one, late);
+                float walk = Math.Max(0, t - late);
+                Put(x + way.From.OffX + ox, y + way.From.OffY + oy - walk * .7f, up ? low : high, walk / steps, one);
+            }
+            else if (left <= steps)
+            {
+                float behind = Math.Min(1, Math.Max(0, left) / 12f);
+                Put(place.X + way.To.OffX, place.Y + way.To.OffY - Math.Max(0, left) * .9f - 9 * (number + 1) * behind, up ? high : low, Math.Max(0, left) / (float)steps, one);
+            }
+        }
+        (float X, float Y) Away(LinkPlayer who, int frames)
+        {
+            var (sx, sy) = Company.Stood(who, way.From, x, y);
+            float away = 1 - Scene.Smooth(t / (float)frames);
+            return ((sx - x) * away, (sy - y) * away);
+        }
+        if (t > steps && left <= steps)
         {
             Game.Link.Pose = BodyPose.Walking;
             (Game.Link.PoseStep, Game.Link.Facing) = (left > 2 ? 1 + t / 4 % 8 : 0, Facing.Down);
@@ -377,10 +413,11 @@ internal sealed class Opening : Part
         {
             Game.Sound.PlayEffect(up ? SoundEffect.StairsUp : SoundEffect.StairsDown);
         }
-        void Put(float px, float py, float z, float dark)
+        void Put(float px, float py, float z, float dark, LinkPlayer who = null)
         {
             if (LinkPicture.Now(false) is { } look)
             {
+                look = who == null ? look : Company.Dressed(look, who);
                 view.Things.Add(new(look.Image.GetPixels(), look.Image.Width, look.Image.Height, px + look.OffsetX, py + look.OffsetY, z, 1, (int)(Math.Clamp(dark, 0, 1) * 256), 0xff201008) { Seen = 256 - (int)(Math.Clamp(dark * 2 - 1, 0, 1) * 256) });
             }
         }

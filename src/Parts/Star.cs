@@ -17,7 +17,7 @@ internal sealed class Star : Part
     private readonly Dictionary<Storey.Panel, (uint[] Outline, uint[] Twinkle)> _pictures = new();
     private readonly Dictionary<Storey.Panel, float> _pale = new();      // how much of a missing panel's outline is seen
     private Floor _floor, _left;
-    private bool _used;                 // he has not stepped off since the last swap
+    private readonly bool[] _used = new bool[Crew.Most];   // he has not stepped off since the last swap (each of them for himself)
     private int _swapped, _clock;
     private (float X, float Y) _from;   // where the last wave began
 
@@ -25,7 +25,7 @@ internal sealed class Star : Part
     public int State { get; private set; }
 
     /// He has not stepped off a star since its last swap.
-    public bool IsOn => _used;
+    public bool IsOn => _used[0];
 
     /// Nothing falls or comes now.
     public bool IsStill => _falls.Count == 0 && _floor?.Platform is not { IsRising: true };
@@ -89,7 +89,7 @@ internal sealed class Star : Part
         _floor = null;
         _swapped = -999;
         _clock = Comes + Both;
-        _used = true;   // (who lands on a star has not stepped on it)
+        Array.Fill(_used, true);   // (who lands on a star has not stepped on it)
         State = 0;
     }
 
@@ -175,7 +175,7 @@ internal sealed class Star : Part
         }
         else
         {
-            Step(floor, platform);
+            Crew.Each(Step, floor, platform);
         }
         if (floor.Storey.IsRiddle && !floor.Record.Open)
         {
@@ -193,9 +193,9 @@ internal sealed class Star : Part
             {
                 continue;
             }
-            if (!_used && IsStill)
+            if (!_used[Crew.Now] && IsStill)
             {
-                _used = true;
+                _used[Crew.Now] = true;
                 Swap(floor, platform, cx, cy, 8);
                 Game.Sound.PlayEffect(SoundEffect.Chime);
                 for (int k = 0; k < 14; k++)
@@ -205,7 +205,7 @@ internal sealed class Star : Part
             }
             return;
         }
-        _used = false;
+        _used[Crew.Now] = false;
     }
 
     /// The two sets of squares change places, from this place outward. rest: so long nothing falls.
@@ -235,6 +235,22 @@ internal sealed class Star : Part
 
     private void Fetch(Floor floor)
     {
+        Crew.Each(Take, floor);
+        for (int k = _flying.Count - 1; k >= 0; k--)
+        {
+            var (x, y, age, light) = _flying[k];
+            _flying[k] = (x, y, age + 1, light);
+            if (age + 1 >= Flight)
+            {
+                _flying.RemoveAt(k);
+                floor.Plan.Done++;
+                Game.Sound.PlayEffect(SoundEffect.Blip);
+            }
+        }
+    }
+
+    private void Take(Floor floor)
+    {
         var storey = floor.Storey;
         var (lx, ly) = floor.LinkAt;
         for (int k = 0; k < storey.StarLights.Count; k++)
@@ -246,17 +262,6 @@ internal sealed class Star : Part
                 _flying.Add((x, y, 0, k));
                 Game.Sound.PlayEffect(SoundEffect.KeyPickup);
                 Tower.SaveSoon();
-            }
-        }
-        for (int k = _flying.Count - 1; k >= 0; k--)
-        {
-            var (x, y, age, light) = _flying[k];
-            _flying[k] = (x, y, age + 1, light);
-            if (age + 1 >= Flight)
-            {
-                _flying.RemoveAt(k);
-                floor.Plan.Done++;
-                Game.Sound.PlayEffect(SoundEffect.Blip);
             }
         }
     }
@@ -373,7 +378,7 @@ internal sealed class Star : Part
     // the star breathes; it is brighter when he comes near, and dark while it can do nothing
     private void Shine(Floor floor, int cx, int cy)
     {
-        var (lx, ly) = floor.LinkAt;
+        var (lx, ly) = floor.NearestLink(cx, cy);
         float dx = lx + 8 - cx, dy = ly + 16 - cy, near = Math.Clamp(1.25f - MathF.Sqrt(dx * dx + dy * dy) / 80, 0, 1);
         float breath = .5f + .5f * MathF.Sin(Tower.Frame * .07f + cx);
         int age = Tower.Frame - _swapped;
@@ -392,7 +397,7 @@ internal sealed class Star : Part
             Put(TrickArt.StarLit, 32, (int)(256 * left));
             return;
         }
-        if (_used && his || !IsStill)
+        if (_used.Contains(true) && his || !IsStill)
         {
             Put(TrickArt.Shade28, 28, 96);
             return;
