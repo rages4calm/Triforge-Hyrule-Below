@@ -345,28 +345,8 @@ internal sealed partial class Hand
             return false;
         }
         pressed |= (mouse.Left.IsPressed ? Buttons.A : 0) | (mouse.Right.IsPressed || mouse.Wheel < 0 ? Buttons.R : 0) | (mouse.Wheel > 0 ? Buttons.L : 0);
-        var (x, y) = Under(floor, at.PictureX, at.PictureY);
-        _tower.FrameAt(floor, x, y, pressed);
+        _tower.FrameAt(floor, mouse.X - floor.ToWorldX(0), mouse.Y - floor.ToWorldY(0), pressed);   // (also over a climber's part of the screen: there it points at what that one sees)
         return true;
-    }
-
-    // What lies under the mouse, room pixels. (Game.Mouse.X and Y are right only while the picture is as near as ever.)
-    private (float X, float Y) Under(Floor floor, float x, float y)
-    {
-        var view = Game.Graphics.View.Current;
-        int wide = 256 + 2 * view.Sides, high = view.Taller ? 240 : 224;
-        (x, y) = (x - 128, y - high / 2);
-        if (!Game.Players.InOnePicture)
-        {
-            // it goes over the whole window there, and his part of it shows all of the floor: so the window is the floor
-            var (left, top, across, down) = _tower.Within;
-            float much = Math.Max(across / (float)wide, down / (float)high);
-            return (left + across / 2 + x * much, top + down / 2 + y * much);
-        }
-        // the picture of all of them stands back by quarters, and about its middle
-        var seen = Game.World.View;
-        float back = MathF.Ceiling((seen.Width / (float)wide - .02f) * 4) / 4;
-        return (seen.X + seen.Width / 2 + x * back - floor.ToWorldX(0), seen.Y + seen.Height / 2 + y * back - floor.ToWorldY(0));
     }
 
     /// The hand reaches as far as the climbers see in the old picture: around all of them who stand; and over the whole floor where
@@ -538,6 +518,8 @@ internal sealed partial class Hand
         {
             _tower.Draw(floor);
         }
-        HandPlate.Draw(_part, Crew.All[_seat], _tower, rests, _told, _leaves / (float)LeavesAfter, Tower.Part<Voice>().IsSpeaking, floor.ToWorldX((int)_tower.X), floor.ToWorldY((int)_tower.Y));
+        // (on a split screen in his part of it alone: the climbers have no use for his buttons)
+        var who = Crew.All[_seat];
+        Game.Graphics.DrawFor(who, () => HandPlate.Draw(_part, who, _tower, rests, _told, _leaves / (float)LeavesAfter, Tower.Part<Voice>().IsSpeaking, floor.ToWorldX((int)_tower.X), floor.ToWorldY((int)_tower.Y)));
     }
 }

@@ -358,7 +358,7 @@ internal sealed class Foes : Part
     {
         foreach (var foe in Game.Actors.Sprites)
         {
-            if (foe.Kind == ActorKind.Enemy && foe.ModType == null && foe.State is SpriteState.Active or SpriteState.Stunned && foe.Slot < 16)
+            if (foe.Kind == ActorKind.Enemy && foe.ModType == null && !foe.IsLookout && foe.State is SpriteState.Active or SpriteState.Stunned && foe.Slot < 16)
             {
                 _looks[foe.Slot] = LookOf(foe) ?? _looks[foe.Slot];
             }
