@@ -9,6 +9,7 @@ namespace HyruleBelow.Lab;
 /// as it may. HB_HANDSEEN=0: it is not drawn. HB_HANDLOOK=1: what each act says on this floor, once.
 /// HB_HANDMAP=frame: where one can stand on this floor, in the log.
 /// HB_CHAIR=frame:player,... that one stands before the chair at this frame (then hold A with HB_HOLD or HB_CREWHOLD).
+/// HB_TOWERIS=player: that one is the tower from the climb's first floor on, without a chair.
 /// HB_TOWERBOT=1: the buttons of whoever is the tower come from a script, which does what HB_HANDBOT does.
 internal sealed class HandTest : Part
 {
@@ -21,6 +22,7 @@ internal sealed class HandTest : Part
     private readonly Dictionary<HandAct, int> _did = new();
     private readonly Random _chance = new(5);
     private int _told, _next;
+    private bool _was;
     private (float X, float Y) _to = (256, 300);
 
     private static bool Is => Lab.Has("HANDACT") || Lab.Has("HANDBOT");
@@ -122,6 +124,12 @@ internal sealed class HandTest : Part
 
     public override void Always()
     {
+        if (Lab.Number("TOWERIS", 0) is > 0 and var tower && Tower.Here is { } on && !_was && Tower.Frame > 10 && Crew.Count >= tower)
+        {
+            _was = true;
+            (Tower.Climb.Notes["hand.who"], Tower.Climb.Notes["hand.from"]) = (tower, on.Number);
+            typeof(Hand).GetMethod("Seat", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(Tower.Part<Hand>(), [tower - 1]);
+        }
         foreach (var at in Lab.List("CHAIR").Where(a => a[0] == Tower.Frame && Tower.Here != null && a[1] <= Game.Players.Links.Count))
         {
             var (x, y) = Tower.Here.Number == 0 ? (280, 214) : (272, 278);

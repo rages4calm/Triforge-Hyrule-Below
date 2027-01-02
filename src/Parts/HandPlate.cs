@@ -3,7 +3,8 @@ using Triforge.Api;
 namespace HyruleBelow;
 
 /// The small display of whoever is the tower, in the lower right corner: what the hand would do, what that costs, what is in the
-/// purse; and for the first seconds on a floor his own buttons.
+/// purse; and for the first seconds on a floor his own buttons. Where the tower's voice or the hand itself needs the corner it
+/// slides up under the hearts.
 internal static class HandPlate
 {
     public const int Width = 124, Height = 30;
@@ -14,11 +15,16 @@ internal static class HandPlate
     private static ModImage s_plate, s_keys;
     private static (string Name, HandAct Act, int Purse, int Price, int Tired, bool Can, bool Waits, uint Color, int Leaves) s_of;
     private static string s_keysOf;
+    private static float s_lift;   // (only the picture: nothing hangs on it)
 
-    public static void Draw(ModHudPart part, LinkPlayer who, TowerHand hand, bool rests, int age, float leaves)
+    public static void Draw(ModHudPart part, LinkPlayer who, TowerHand hand, bool rests, int age, float leaves, bool speaks, int handX, int handY)
     {
         var view = Game.Graphics.View.Current;
+        var seen = Game.World.View;
         int x = 256 + view.Sides - 6 - Width, y = (view.Taller ? 240 : 224) - 6 - Height;
+        bool under = !rests && handX + 30 > seen.X + seen.Width - Width - 6 && handY + (s_lift > 0 ? 50 : 34) > seen.Y + seen.Height - Height - 24;
+        s_lift = Math.Clamp(s_lift + (speaks || under ? .125f : -.125f), 0, 1);
+        y -= (int)((y - 62) * s_lift * s_lift * (3 - 2 * s_lift));
         part.Area = new Box(x, y, Width, Height);
         var at = part.Place;
         int up = view.Taller ? 8 : 0;
