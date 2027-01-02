@@ -67,7 +67,7 @@ internal static class Opinion
                 yield return new(-1f, 9, "fell", "{4} falls. I know every floor twice now.", "Down is included. {4} times.", "I came to go up. The floor had other plans.");
                 break;
             case Leaves.Broke:
-                yield return new(-.3f, 6, "broke", "Ran out of rupees on floor {3}. The stairs want money too.", "My purse gave up before I did.");
+                yield return new(-.3f, 6, "broke", "Ran out of rupees on floor {3}. The stairs want money too.", "My purse gave up before I did.", "I can tell you what floor {3} costs: everything I had.", "Turned my purse round on floor {3}. A button fell out. They do not take buttons.", "Came with money. Left with a view.");
                 break;
             case Leaves.Closing:
                 yield return new(-.5f, 6, "closing", "They turned the lights off. I was on floor {3}.", "Closing time on floor {3}. Somebody swept around me.");
