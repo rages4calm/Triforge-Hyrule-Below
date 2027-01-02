@@ -95,6 +95,11 @@ internal sealed partial class Landlord : Part
 
     public override void Arrive(Floor floor, Way way)
     {
+        if (!Is)
+        {
+            return;
+        }
+        SetDesk(floor);
         switch (_phase)
         {
             case Phase.Morning:

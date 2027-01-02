@@ -102,6 +102,10 @@ internal static class Extras
     /// A bubble over a place of the room (its middle and its lower edge), kept inside the picture.
     public static void Bubble(Floor floor, string text, float x, float bottom, uint color = Numbers.White)
     {
+        if (Tower.Now.Part<Visitors>().IsOn)
+        {
+            return;   // (who stands there is played by the computer)
+        }
         var sign = GardenArt.Sign(text, color);
         Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX((int)x - sign.Width / 2), sign.Width), floor.ToWorldY((int)bottom - sign.Height), 3);
     }

@@ -44,6 +44,7 @@ internal sealed partial class Landlord
     private void BeginLook()
     {
         (_eye, _near, _fast, _zoomed) = (null, false, 0, -1);
+        _pointWas = (_pointX, _pointY);
         _slips.Clear();
         Tower.Part<Hud>().IsShown = false;
         Game.Camera.FollowWith(Where, 12);

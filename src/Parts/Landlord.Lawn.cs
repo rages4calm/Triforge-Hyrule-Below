@@ -7,7 +7,7 @@ namespace HyruleBelow;
 internal sealed partial class Landlord
 {
     // the desk beside the path, room pixels: its left upper corner
-    private const int DeskX = 288, DeskY = 262;
+    private const int DeskX = 272, DeskY = 352;
 
     private static readonly string[] s_keys =
     [
@@ -68,15 +68,20 @@ internal sealed partial class Landlord
         {
             _floor = Math.Min(floor.Number, Tower.Blue.Floors.Count);
         }
-        else if (_since < 5 && House.Day > 1)
+    }
+
+    // the desk stands in the way, for everybody and all day
+    private static void SetDesk(Floor floor)
+    {
+        for (int tile = 0; floor.Number == 0 && tile < 4 * 6; tile++)
         {
-            Tower.Announce(Hello());
+            floor.Tile((DeskY / 8 + 1 + tile / 6) * 64 + DeskX / 8 + tile % 6, TileBehavior.Solid);
         }
     }
 
     private string Hello()
     {
-        string[] lines = [$"Good morning. Day {House.Day}. Everything is where it fell.", $"Day {House.Day}. The coffee is on your desk. It is yesterday's.", $"Good morning. Day {House.Day}. The lawn was mowed. Twice, by mistake.", $"Day {House.Day}. Somebody left a shoe."];
+        string[] lines = [$"Day {House.Day}. Everything is where it fell.", $"Day {House.Day}. The coffee is on your desk. It is yesterday's.", $"Day {House.Day}. The lawn was mowed. Twice, by mistake.", $"Day {House.Day}. Somebody left a shoe."];
         return lines[House.Day % lines.Length];
     }
 
@@ -92,7 +97,7 @@ internal sealed partial class Landlord
         if (House.Day == 1 && !House.Notes.ContainsKey("keys"))
         {
             // he says it while he waits, line after line, for who is near enough to hear it
-            if (Math.Abs(x - DeskX) < 130 && Math.Abs(y - DeskY) < 130 && ++_talkFor > 230)
+            if (Math.Abs(x - DeskX) < 130 && Math.Abs(y - DeskY) < 130 && ++_talkFor > 210)
             {
                 _talkFor = 0;
                 if (++_talk == 2)
@@ -240,22 +245,25 @@ internal sealed partial class Landlord
             return;
         }
         int x = floor.ToWorldX(DeskX), y = floor.ToWorldY(DeskY), foot = y + s_desk.Height;
-        Game.Graphics.DrawWorldStanding(s_desk, 0, x, y, foot - 2);
-        if (_phase == Phase.Morning && House.Day == 1 && _talk < s_keys.Length && GeraldArt.Whole() is { } him)
+        if (GeraldArt.Whole() is { } him)
         {
-            int gx = x + 52, gy = y + 8;
-            Game.Graphics.DrawWorldStanding(him, 0, gx, gy, gy + him.Height, 2, true);
-            if (Tower.Playing && !HasPage)
+            // (he stands behind it, whatever the hour)
+            int gx = x + 24 - him.Width / 2, gy = y + 9 - him.Height;
+            Game.Graphics.DrawWorldStanding(him, 0, gx, gy, foot - 3, 2, true);
+            if (Says() is { } line && Tower.Playing && !HasPage)
             {
-                var words = GeraldArt.Bubble(s_keys[_talk], false);
+                var words = Cached("gerald" + line, () => GeraldArt.Bubble(line, false));
                 Game.Graphics.DrawWorldInFront(words, 0, Machine.KeepIn(gx + 8 - words.Width / 2, words.Width), gy - words.Height - 1, 3);
             }
         }
+        Game.Graphics.DrawWorldStanding(s_desk, 0, x, y, foot - 2);
         if (_near_ && Tower.Playing && !HasPage)
         {
             Extras.Bubble(floor, "A: The desk", DeskX + 24, DeskY + 58);
         }
     }
+
+    private string Says() => _phase != Phase.Morning ? null : House.Day == 1 ? _talk < s_keys.Length && !House.Notes.ContainsKey("keys") ? s_keys[_talk] : null : _since is > 40 and < 340 ? Hello() : null;
 
     // a desk from above and before: papers, an ink pot, the big plan
     private static readonly ModImage s_desk = MakeDesk();

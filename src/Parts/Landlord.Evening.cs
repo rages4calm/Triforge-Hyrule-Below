@@ -77,7 +77,6 @@ internal sealed partial class Landlord
         House.Day++;
         To(Phase.Morning);
         (_talk, _talkFor) = (0, 0);
-        Tower.Announce(Hello());
         Tower.SaveSoon();
     }
 
@@ -85,10 +84,7 @@ internal sealed partial class Landlord
 
     private void DrawPages()
     {
-        if (_phase == Phase.Morning)
-        {
-            DrawLawn();
-        }
+        DrawLawn();
         if (_sheets != null)
         {
             float t = 1 - Math.Min(1, ++_sheetAge / 14f);
@@ -153,13 +149,13 @@ internal sealed partial class Landlord
         }
         Row("In the chests", -night.Chests);
         Row("Wages", -night.Wages);
-        pad.Box(120, y, SheetWide - 132, 1, s_ink);
-        y += 2;
+        pad.Box(120, y + 2, SheetWide - 132, 1, s_ink);
+        y += 4;
         Row(night.Total >= 0 ? "That was worth it" : "That was not worth it", night.Total, night.Total >= 0 ? s_green : s_red);
         y += 3;
         pad.Box(12, y, SheetWide - 24, 1, s_edge);
         y += 4;
-        pad.Put(GeraldArt.Ink($"Today {Stars(night.Today)} stars. The house: {Stars(night.Before)}, now {Stars(night.After)}."), 12, y);
+        pad.Put(GeraldArt.Ink($"Today: {Stars(night.Today)} stars. The house: {Stars(night.After)}{(night.After > night.Before ? " (up)" : night.After < night.Before ? " (down)" : "")}"), 12, y);
         y += 15;
         foreach (string row in GeraldArt.Rows(Gerald(night), SheetWide - 50))
         {
