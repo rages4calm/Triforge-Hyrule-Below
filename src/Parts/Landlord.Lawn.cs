@@ -99,8 +99,8 @@ internal sealed partial class Landlord
         _near_ = Math.Abs(x + 8 - (DeskX + 24)) < 34 && Math.Abs(y + 16 - (DeskY + 20)) < 36;
         if (House.Day == 1 && !House.Notes.ContainsKey("keys"))
         {
-            // he says it while he waits, line after line, for who is near enough to hear it
-            if (Math.Abs(x - DeskX) < 130 && Math.Abs(y - DeskY) < 130 && ++_talkFor > 210)
+            // he says it while he waits, line after line, for who is near enough to hear it (and after the one who greets him)
+            if (Math.Abs(x - DeskX) < 130 && Math.Abs(y - DeskY) < 130 && !Tower.Part<Voice>().IsSpeaking && ++_talkFor > 210)
             {
                 _talkFor = 0;
                 if (++_talk == 2)
@@ -279,7 +279,7 @@ internal sealed partial class Landlord
         }
     }
 
-    private string Says() => _phase != Phase.Morning || _atHers ? null : House.Day == 1 ? _talk < s_keys.Length && !House.Notes.ContainsKey("keys") ? s_keys[_talk] : null : _since is > 40 and < 340 ? Events.Morning(House.Today) ?? Hello() : null;
+    private string Says() => _phase != Phase.Morning || _atHers || Tower.Part<Voice>().IsSpeaking ? null : House.Day == 1 ? _talk < s_keys.Length && !House.Notes.ContainsKey("keys") ? s_keys[_talk] : null : _since is > 40 and < 340 ? Events.Morning(House.Today) ?? Hello() : null;
 
     // a desk from above and before: papers, an ink pot, the big plan
     private static readonly ModImage s_desk = MakeDesk();

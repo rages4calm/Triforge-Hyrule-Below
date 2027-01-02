@@ -126,6 +126,7 @@ internal sealed partial class Blueprint
         }
         var far = s.Explore(s.Down.X + 1, s.Down.Y + 6);
         bool There(int x, int y) => (uint)x < N && (uint)y < N && far[y * N + x] >= 0;
+        bool Airy(int x, int y) => Enumerable.Range(0, 16).Any(k => s.At(x - 1 + k % 4, y - 1 + k / 4) is Storey.Air or Storey.Pit);
         bool Beside(int x, int y, int w = 2, int h = 2)
         {
             for (int k = -1; k <= w; k++)
@@ -168,6 +169,9 @@ internal sealed partial class Blueprint
                     break;
                 case Thing.Plate when floor.Goal == Goal.Switch && !There(x, y):
                     Bad("Nobody gets to this plate.", t.X, t.Y);
+                    break;
+                case Thing.Plate when floor.Goal == Goal.Switch && Airy(x, y):
+                    Well("One step beside this plate is a hole. Charming.", t.X, t.Y);
                     break;
                 case Thing.Key when floor.Goal == Goal.Key && !There(x, y) && Carrier(floor) < 0:
                     Bad("Nobody gets to this key.", t.X, t.Y);
