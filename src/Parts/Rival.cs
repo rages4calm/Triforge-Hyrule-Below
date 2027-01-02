@@ -18,6 +18,7 @@ internal sealed partial class Rival : Part
 
     private IDisposable _listening;
     private bool _near;     // A belongs to them now, not to the game
+    private int _who;       // whose A, of several Links
 
     private static Dictionary<string, int> Notes => Tower.Climb.Notes;
     private static int Note(string key) => Tower.Climb.Notes.GetValueOrDefault(key);
@@ -56,9 +57,9 @@ internal sealed partial class Rival : Part
             Notes[Since] = Seconds;
             Notes[Pace] = FirstPace;
         }
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, _, who) =>
         {
-            if (_near && Tower.Playing)
+            if (_near && Tower.Playing && who == _who)
             {
                 input.Held &= ~Buttons.A;
             }

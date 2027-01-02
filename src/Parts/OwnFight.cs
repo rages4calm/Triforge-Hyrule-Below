@@ -121,7 +121,7 @@ internal abstract partial class OwnFight : BossFight
     }
 
     /// The uppermost line of the world that is seen.
-    protected static int SeenFrom => Crew.IsMany ? Game.World.View.Y : Game.Camera.Y;
+    protected static int SeenFrom => Machine.Top;
 
     /// The view keeps this line of the room in its middle as long as Link is not far from it (for a fight whose things lie in the floor
     /// before him); null: it goes with Link.

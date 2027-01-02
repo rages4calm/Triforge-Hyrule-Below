@@ -108,7 +108,7 @@ internal sealed partial class BossRush : Part
         (_goes, _away) = (false, false);
         if (_paid > 0)
         {
-            Tower.Part<Numbers>().Show("ONE HEART", Numbers.Red, Game.Link.X + 8, Game.Link.Y - 14);
+            Crew.Each(link => Tower.Part<Numbers>().Show("ONE HEART", Numbers.Red, link.X + 8, link.Y - 14));
             _paid = 0;
         }
         if (floor.Number == Roof && floor.Record.Open)
@@ -198,11 +198,13 @@ internal sealed partial class BossRush : Part
     // the lift asks him (GardenRush); the stairs up lead to the same place, whoever would rather walk
     private void GoesOn(Floor floor)
     {
-        var (x, y) = floor.LinkAt;
-        var (ux, uy) = floor.Storey.Up;
-        if (Math.Abs(x - ux * 8 - 8) < 18 && y < uy * 8 + 28 && (Tower.Held & Buttons.Up) != 0)
+        if (Crew.IsMany)
         {
-            Next(floor);
+            Crew.Each(AtTheStairs, floor);
+        }
+        else
+        {
+            AtTheStairs(floor);
         }
         if (_goes && !Tower.Part<Gifts>().IsOffering && floor.Record.Notes.ContainsKey(Gifts.Chosen))
         {
@@ -212,6 +214,16 @@ internal sealed partial class BossRush : Part
         else if (floor.Record.Notes.ContainsKey(Gifts.Chosen) && Tower.Climb.Notes.TryAdd(Told, 1))
         {
             Tower.Announce($"Floor {floor.Number + 10} is next. Lift or stairs, it is the same lift.");
+        }
+    }
+
+    private void AtTheStairs(Floor floor)
+    {
+        var (x, y) = floor.LinkAt;
+        var (ux, uy) = floor.Storey.Up;
+        if (Math.Abs(x - ux * 8 - 8) < 18 && y < uy * 8 + 28 && (Tower.Held & Buttons.Up) != 0)
+        {
+            Next(floor);
         }
     }
 
@@ -341,6 +353,8 @@ internal sealed partial class BossRush : Part
         _over = 1;
     }
 
+    private static bool IsAway() => Tower.Here.LinkAt.Y > 210;
+
     private void AtTheEnd(Floor floor)
     {
         if (!floor.Record.Open || IsShowing)
@@ -354,9 +368,8 @@ internal sealed partial class BossRush : Part
             return;
         }
         // (later: up at the stairs once more)
-        int y = floor.LinkAt.Y;
-        _away |= y > 210;
-        if (_away && y < 150)
+        _away |= Crew.IsMany ? Crew.AllAre(IsAway) : floor.LinkAt.Y > 210;
+        if (_away && (Crew.IsMany ? Crew.Is(static f => f.LinkAt.Y < 150, floor) : floor.LinkAt.Y < 150))
         {
             _away = false;
             ShowPage();
