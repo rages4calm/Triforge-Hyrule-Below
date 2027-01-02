@@ -17,7 +17,15 @@ internal sealed partial class Landlord
         _ => 0,
     };
 
-    private static string Refuses(BuildItem item) => House.Notes.GetValueOrDefault("best", House.Said) < StarsFor(item) && House.Said < StarsFor(item) ? $"From {StarsFor(item) / 100}.{StarsFor(item) / 10 % 10} stars on" : null;
+    private static string Refuses(BuildItem item, int floors)
+    {
+        if (item == BuildItems.AnotherFloor)
+        {
+            return floors < House.Room ? null : House.Room >= Blueprint.MostFloors ? "That is as high as the town allows." : $"The town allows {House.Room} floors. Nice guests, more floors.";
+        }
+        int from = StarsFor(item);
+        return Math.Max(House.Notes.GetValueOrDefault("best"), House.Said) < from ? $"From {from / 100}.{from / 10 % 10} stars on" : null;
+    }
 
     private void Rivals()
     {

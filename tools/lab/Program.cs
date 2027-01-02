@@ -47,11 +47,12 @@ internal static class Lab
         // (the picture is larger while the camera stands back: several Links in one picture)
         void Fit() { int wide = 256 + ZeldaRtl.Env.ppu.extraLeftRight * 2, high = (cfg.ExtendY ? 240 : 224) + ZeldaRtl.Env.ppu.moreRows; if (wide != w || high != h) { (w, h) = (wide, high); buf = new byte[w * h * 4]; } }
         // (from far away the HUD keeps its size on the screen: the picture is put into the player's own shape twice as large, the HUD over it)
+        void Apart() { var ppu = ZeldaRtl.Env.ppu; ppu.hudApart = w > 256 + ppu.ownLeftRight * 2 && Get("FLAT") != "1"; }
         void Shot(string path)
         {
             var ppu = ZeldaRtl.Env.ppu; int ow = 256 + ppu.ownLeftRight * 2, oh = cfg.ExtendY ? 240 : 224;
-            if (w <= ow || Get("FLAT") == "1") { Png.Write(path, buf, w, h); return; }
-            ppu.hudApart = true; var clean = new byte[w * h * 4]; ZeldaRtl.DrawPpuFrame(clean, w * 4, runner.RenderFlags); ppu.hudApart = false;
+            if (!ppu.hudApart) { Png.Write(path, buf, w, h); return; }
+            ppu.hudApart = false; var clean = buf;
             var big = new byte[ow * oh * 16]; int off = ppu.roomSide - ppu.ownLeftRight;
             for (int y = 0; y < oh * 2; y++) for (int x = 0; x < ow * 2; x++)
             {
@@ -70,11 +71,12 @@ internal static class Lab
             if (f == 120 && Get("BANK") is { Length: > 0 } bank) { if (bank == "out") Misc.LoadOverworldSongs(); else Misc.LoadCreditsSongs(); } int keys = RobotKeys(); foreach (var x in hold) if (f >= x.From && f <= x.To) keys |= x.Mask;
             double t0 = t.Elapsed.TotalMilliseconds; int before = ZeldaRtl.RunFrameExceptionCount; runner.RunFrame(keys); Rec.Sound(true); double t1 = t.Elapsed.TotalMilliseconds; run += t1 - t0;
             if (ZeldaRtl.RunFrameExceptionCount != before && bad++ < 5) Console.WriteLine($"frame {f}: {ZeldaRtl.LastRunFrameException}");
-            bool rec = Rec.Wants(f); if (all || rec || shots.Contains(f)) { Fit(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); draw += t.Elapsed.TotalMilliseconds - t1; drawn++; }
+            // (where the view is comes from the picture before: a shot has a few pictures before it)
+            bool rec = Rec.Wants(f); if (all || rec || shots.Contains(f) || shots.Contains(f + 1) || shots.Contains(f + 2) || shots.Contains(f + 3)) { Fit(); if (shots.Contains(f)) Apart(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); draw += t.Elapsed.TotalMilliseconds - t1; drawn++; }
             if (rec) Rec.Picture(buf, w, h);
             if (shots.Contains(f)) { Directory.CreateDirectory(dir); Shot(Path.Combine(dir, $"f{f}.png")); }
         }
-        if (dir != ".") { Fit(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); Directory.CreateDirectory(dir); Shot(Path.Combine(dir, "last.png")); }
+        if (dir != ".") { Fit(); Apart(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); Directory.CreateDirectory(dir); Shot(Path.Combine(dir, "last.png")); }
         Console.WriteLine($"lab: boot {boot} ms, {frames} frames in {t.ElapsedMilliseconds} ms ({run / Math.Max(1, frames):F2} ms a frame, picture {draw / Math.Max(1, drawn):F2} ms), {w}x{h}, module {Ram.main_module_index:X}/{Ram.submodule_index:X} room {Ram.dungeon_room_index:X} link {Ram.link_x_coord},{Ram.link_y_coord}, errors {ZeldaRtl.RunFrameExceptionCount}");
         Rec.Close(w, h); try { ModLoader.UnloadAll(); } catch (Exception e) { Console.WriteLine("unload: " + e.Message); }
         return ZeldaRtl.RunFrameExceptionCount == 0 ? 0 : 1;

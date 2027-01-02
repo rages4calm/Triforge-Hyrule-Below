@@ -125,14 +125,12 @@ internal sealed partial class Landlord
 
     private void Fill()
     {
-        int floors = Tower.Blue.Floors.Count, most = Math.Min(House.Room, floors + 1);
-        _floor = Math.Clamp(_floor, 1, Math.Max(1, most));
-        bool isNew = _floor > floors;
+        _floor = Math.Clamp(_floor, 1, Math.Max(1, Tower.Blue.Floors.Count));
         var lines = new List<string>
         {
             "Open the doors",
-            isNew ? $"Plans: < new floor {_floor} >" : $"Plans: < floor {_floor} >",
-            isNew ? "Walk there: not yet" : $"Walk there: < floor {_floor} >",
+            $"Plans: < floor {_floor} >",
+            $"Walk there: < floor {_floor} >",
             House.Door == 0 ? "At the door: < free >" : $"At the door: < {House.Door} rupees >",
         };
         if (House.Book.Count > 0)
@@ -162,7 +160,7 @@ internal sealed partial class Landlord
         if (side != 0 && _line is 1 or 2)
         {
             _floor += side;
-            int most = Math.Max(1, Math.Min(House.Room, Tower.Blue.Floors.Count + 1));
+            int most = Math.Max(1, Tower.Blue.Floors.Count);
             _floor = _floor < 1 ? most : _floor > most ? 1 : _floor;
             Game.Sound.PlayEffect(SoundEffect.MenuCursor);
             Fill();
@@ -212,19 +210,15 @@ internal sealed partial class Landlord
         }
     }
 
-    /// The building page for a floor: a new one when it is one more than there are.
+    /// The building page for a floor. Another floor is added there.
     private void Plans(int number)
     {
         ClosePages();
         var blue = Blueprint.FromCode(Tower.Climb.Blue, out _);
-        if (number > blue.Floors.Count)
-        {
-            blue.Floors.Add(new BlueFloor());
-        }
         string before = Tower.Climb.Blue;
         BuildPage.Open(new BuildJob
         {
-            Tower = blue, Floor = number, Rupees = () => House.Till, Pay = rupees => House.Till -= rupees, Refuse = Refuses,
+            Tower = blue, Floor = number, Rupees = () => House.Till, Pay = rupees => House.Till -= rupees, Refuse = item => Refuses(item, blue.Floors.Count),
             Closed = () =>
             {
                 if (blue.ToCode() != before)
@@ -284,7 +278,7 @@ internal sealed partial class Landlord
         var list = Cached($"desk{title}{_line}{string.Join("|", _lines)}", () => GardenArt.List(title, _lines, _line));
         int y = 60;
         Draw(list, 128 - list.Width / 2, y);
-        string foot = _no ?? (_line == 0 ? People() : _line == 1 && _floor > Tower.Blue.Floors.Count ? $"Room for {House.Room} floors" : null);
+        string foot = _no ?? (_line == 0 ? People() : _line == 1 ? Tower.Blue.Floors.Count < House.Room ? $"Room for {House.Room} floors" : "More room with more stars" : null);
         if (foot != null)
         {
             int k = 0;

@@ -57,7 +57,9 @@ internal sealed class Scene
     public int Shift => Many ? _away.X : _shift;
 
     // several Links, each with a view of his own or all in one that stands back (not on a ride or in a scene: there it is as with one)
-    private static bool Many => Crew.IsMany && !Company.IsOnePicture;
+    // Several Links, or a landlord who sees the whole floor from above: the picture is as large as the game can show it.
+    public static bool Wide => Crew.IsMany || Tower.Now?.Part<Visitors>() is { IsOn: true };
+    private static bool Many => Wide && !Company.IsOnePicture;
 
 #if LAB
     internal static (float X, float Y) Pan;   // HB_PAN=1: the eye wanders by itself
@@ -89,7 +91,7 @@ internal sealed class Scene
         View.Simple = Options.Simple;
         View.Time = frame / 60f;
         _stands = false;
-        Fit(Crew.IsMany || Tower.Now.Part<Visitors>().IsOn);   // (a landlord sees the whole floor from above)
+        Fit(Wide);
         ShiftAgain();
     }
 
@@ -101,7 +103,7 @@ internal sealed class Scene
             _seen = Game.World.View;
             _away = (_seen.X + _seen.Width / 2 - 128 - _before.X, _seen.Y + _seen.Height / 2 - 112 - _before.Y);
         }
-        (Width, Height, Left, Top) = many ? (832, 480, -288, -128) : (576, 256, -160, -8);
+        (Width, Height, Left, Top) = many ? (864, 480, -304, -128) : (576, 256, -160, -8);
         if (_pixels.Length != Width * Height)
         {
             (_pixels, _part, _kind) = (new uint[Width * Height], new uint[Width * Strip], new byte[Width * Strip]);
@@ -269,7 +271,7 @@ internal sealed class Scene
             return;
         }
         // (a ride may begin in a picture that stood back: it is as large until the room is another)
-        int sides = Crew.IsMany ? Math.Max(shape.Sides, (_seen.Width - 256) / 2) : shape.Sides, rows = Crew.IsMany ? Math.Max(0, (_seen.Height - 240) / 2) : 0;
+        int sides = Wide ? Math.Max(shape.Sides, (_seen.Width - 256) / 2) : shape.Sides, rows = Wide ? Math.Max(0, (_seen.Height - 240) / 2) : 0;
         View.From = only ? Math.Clamp(-sides - more - Left, 0, Width - 64) & ~7 : 0;
         View.To = only ? Math.Clamp(256 + sides + more - Left + 7 & ~7, View.From + 64, Width) : Width;
         View.Bottom = only ? Math.Min(Height, (shape.Taller ? 232 : 224) + rows + more - Top) : Height;
@@ -284,7 +286,7 @@ internal sealed class Scene
         int from = View.From, wide = View.To - from;
         var part = _part.AsSpan(0, wide * Strip);
         var kind = _kind.AsSpan(0, wide * Strip);
-        bool many = Crew.IsMany;
+        bool many = Wide;
         var (left, high) = Middle;
         _before = (Game.Camera.X, Game.Camera.Y);
         for (int k = View.Begin / Strip; k < Height / Strip && (!many || k * Strip < View.Bottom); k++)
@@ -352,7 +354,7 @@ internal sealed class Scene
     public void CoverStairs(Floor floor)
     {
         const int wide = 64, high = 48, wall = Storeys.Top * 8;
-        if (_stands && Crew.IsMany)
+        if (_stands && Wide)
         {
             CoverEach(floor, wide, high, wall);
             return;
