@@ -203,3 +203,34 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_CHAIR=frame:player,...` | puts that one before the landlord's chair (courtyard, garden); he sits down with A |
 | `HB_TOWERIS=player` | that one is the tower from the first floor on, without a chair |
 | `HB_TOWERBOT=1`, `HB_TOWERFROM=frame` | buttons for whoever is the tower (players 2 to 4): moves, turns, acts |
+
+### The players the computer plays (`Lab/BrainTest.cs`)
+
+| Switch | What it does |
+|---|---|
+| `HB_BRAIN=hero` (any temper: tourist, collector, scholar, hurried, unlucky, critic, reader, pupil) | a brain plays Link, with the hearts and the level he has there. At the end one line for each floor: how he left it, who hurt him, what he was at |
+| `HB_ON=3,7,12`, `HB_LIMIT=n` | these floors one after the other, he comes by the stairs (without it he goes on as long as he lives); so many frames for a floor (3600: short for a floor of clouds) |
+| `HB_BRAINHEARTS=n` | so many hearts |
+| `HB_BRAINTELL=n`, `HB_BRAINSTEPS=from:to`, `HB_BRAINMAP=frame` | what he is at, every n frames or in each of these frames; the ground around him and how far it is from there |
+
+### A landlord's days (`Lab/HouseTest.cs`, `Lab/YearsTest.cs`; with `HB_MODE=7 HB_FLOOR=0`)
+
+| Switch | What it does |
+|---|---|
+| `HB_HOUSE=n` | n days: the doors are opened at the desk, somebody looks on and reads the evening. Each evening page as `evening{day}.{page}.png` |
+| `HB_HOUSEDAY`, `HB_HOUSETILL`, `HB_HOUSESTARS` (390: 3.9), `HB_HOUSEROOM` | how the house stands at first; the last one is how many floors the town allows |
+| `HB_HOUSEFLOORS=n`, `HB_HOUSEOF=small` (`every`, `cruel`) | it has so many floors, those of this example again and again |
+| `HB_HOUSEEVENT=1..5`, `HB_HOUSEANSWER=0/1` | rain, coupons, school class, audit, strike; and what he says to it |
+| `HB_HOUSEPURSE=n`, `HB_HOUSEHEARTS=n`, `HB_HOUSEFAINT=frame,...` | so much money and so many hearts for each guest; then all who are in get a last blow |
+| `HB_HOUSEKEEPS=500` | the house keeps these stars by day, whatever they write (with 20 floors: it is won) |
+| `HB_HOUSEHAND=n`, `HB_HOUSEKEYS=frame:buttons,...` | his hand does the next act beside the first guest every n frames; what he presses by day |
+| `HB_HOUSETELL=n`, `HB_HOUSEFAR=y`, `HB_HOUSEWAIT=n` | who is where, every n frames; the lawn from far away; the first morning is so much longer (for `HB_KEYS`) |
+| `HB_HOUSESTATE=save:load` (`0:0`: in the evening) | a real save state, made and loaded so many frames after the doors opened. It needs a real file, see below |
+| `HB_YEARS=days`, `HB_YEARSEED=n`, `HB_YEARTELL=1` | whole years in figures: what a good, a cruel, a dear and a lazy house earn, and what is said of them |
+
+A landlord through the real file page (title, a file called G, the page's answer "Landlord"), for files and states:
+`HB_BEGIN=0 HB_PAGES=1 HB_TITLE=930 HB_KEYS=1700:8,1780:32,1800:256,1930:256,1960:8,2090:64,2110:64,2170:256,2200:256,2240:256`.
+With `HB_TITLE=930,6000` and `6820:8,7200:32,7300:256,7500:256` at the end of the keys he goes back to the title by day and loads that file.
+
+The runner itself: `--DRAW=1` makes a picture in every frame (the camera moves only then, as in the game), `--FLAT=1` leaves the HUD
+in the picture when the camera is far; a test may ask for a picture by name: `AppContext.SetData("lab.shot", name)`.
