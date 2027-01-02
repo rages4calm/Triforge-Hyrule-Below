@@ -24,7 +24,7 @@ internal sealed class Crooked : Part
     private IDisposable _listening;
 
     /// A heavy blow has just come down. Shows something, or nothing.
-    public static void Heavy(string who) => Tower.Now.Part<Crooked>().Shaken(who, After);
+    public static void Heavy(string who) => Tower.Now.Part<Crooked>().Shaken(who, Tower.Now.Here?.Kind == FloorKind.Roof ? 2 : After);   // (that fight is short)
 
     /// Somebody outside gives it a push, and nobody has to wait for it.
     public static void Push(string who) => Tower.Now.Part<Crooked>().Shaken(who, 1);
@@ -66,6 +66,10 @@ internal sealed class Crooked : Part
     private void Shaken(string who, int after)
     {
         _blows++;
+        if (GeraldCalls.Pretend)
+        {
+            Tower.Say($"CROOKED? {who}, frame {Tower.Frame}: blow {_blows}, may {MayHang}, now {_hanging.Is} for {_hanging.Age}, rest {_rest}, voice {Tower.Part<Voice>().IsSpeaking}");
+        }
         if (!MayHang)
         {
             return;
