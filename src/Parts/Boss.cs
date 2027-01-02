@@ -45,42 +45,50 @@ internal sealed class Boss : Part
     public static IEnumerable<OwnFight> OurOwn => s_fights.OfType<OwnFight>().Where(f => f.IsBuilt).OrderBy(f => f.Floors[0]);
 
     /// His name and how much of him is left, 0 to 1; null: nobody fights.
-    public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - (_floor.Record.Wounds + _part / (float)Costs) / _blows) : null;
+    public (string Name, float Left)? Bar => IsFighting ? (_fight.Name, 1 - (_floor.Record.Wounds + _part / (float)FightCrew.Costs) / _blows) : null;
 
     /// The boss of this floor, alive or not; null: it has none.
     public static BossFight Of(Floor floor) => floor.Kind != FloorKind.Boss ? null : Array.Find(s_fights, f => f.IsBuilt && f.Floors.Contains(floor.Number)) ?? s_fights.First(f => f is MoldormFight);
 
     // ---- several Links
 
-    /// So much a whole blow costs, and each blow of theirs is worth two: half as many again for each further player. What he
-    /// does after so many blows, and when he shuts himself again, stays as it is.
-    private static int Costs => Crew.Count + 1;
-
     /// So many whole ones the last blow made: none or one, as a rule.
     public int Units { get; private set; }
 
     /// The one he goes for now: each of them in turn. Another one when he begins something new (since: how long he has been
     /// at it; free: he may look for another one then), and at once when this one lies there or waits in the hall.
-    public LinkPlayer Aimed(Floor floor, int since, bool free = true)
+    /// guest: none whom the computer plays, if there is another.
+    public LinkPlayer Aimed(Floor floor, int since, bool free = true, bool guest = false)
     {
         bool begins = since <= _since;
         (_since, _afterFor) = (since, _afterFor + 1);
-        if (!Fits(floor, _after) || begins && free && _afterFor > 150)
+        if (!Fits(floor, _after, false) || begins && free && (_afterFor > 150 || !Fits(floor, _after, guest)))
         {
-            for (int k = 1; k <= Crew.Count; k++)
-            {
-                int next = (_after + k) % Crew.Count;
-                if (Fits(floor, next))
-                {
-                    (_after, _afterFor) = (next, 0);
-                    break;
-                }
-            }
+            _ = guest && Turns(floor, true) || Turns(floor, false);
         }
         return _after < Crew.Count && Crew.Stands(Crew.All[_after]) ? Crew.All[_after] : Crew.First;
     }
 
-    private static bool Fits(Floor floor, int place) => place < Crew.Count && Crew.Stands(Crew.All[place]) && FightCrew.FeetOf(floor, Crew.All[place]).Y >= FightCrew.Hall;
+    // to the next one in the row
+    private bool Turns(Floor floor, bool guest)
+    {
+        for (int k = 1; k <= Crew.Count; k++)
+        {
+            int next = (_after + k) % Crew.Count;
+            if (Fits(floor, next, guest))
+            {
+                _afterFor = next == _after ? _afterFor : 0;
+                _after = next;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool Fits(Floor floor, int place, bool guest) => place < Crew.Count && Crew.Stands(Crew.All[place]) && !(guest && Crew.All[place].IsComputer) && FightCrew.FeetOf(floor, Crew.All[place]).Y >= FightCrew.Hall;
+
+    /// The one he goes for, and since when (frames): the mark over his head shows it for a moment.
+    public (LinkPlayer One, int For) GoesFor => (_after < Crew.Count ? Crew.All[_after] : Crew.First, _afterFor);
 
     // ----
 
@@ -259,9 +267,7 @@ internal sealed class Boss : Part
     {
         var record = _floor.Record;
         int before = record.Wounds;
-        _part += 2 * whole;
-        Units = _part / Costs;
-        _part %= Costs;
+        Units = FightCrew.Whole(ref _part, whole);
         record.Wounds = Math.Min(_blows, before + Units);
         Blows.Tell(foe, record.Wounds, false);
         Tower.Say($"floor {_floor.Number}: blow {record.Wounds} of {_blows} on {_fight.Name} ({how})");

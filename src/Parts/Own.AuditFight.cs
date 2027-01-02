@@ -54,6 +54,8 @@ internal sealed partial class AuditFight : OwnFight
     protected override bool Bites => false;   // (he does not touch the clients: what hurts here is paper, and it can be seen coming)
     protected override (int X, int Y, int Wide, int High) Flesh => Size switch { 0 => (-12, -36, 24, 38), 1 => (-20, -38, 40, 40), _ => (-32, -44, 64, 46) };
 
+    protected override bool LooksRound => _does is not (Does.Watches or Does.Stands or Does.Hangs or Does.Falls or Does.Lands or Does.Darts);
+
     // ---- the money: it is never in danger
 
     // What he has stands in the climb itself, and the climb is written together with Link's things: whatever is saved, and
@@ -120,7 +122,7 @@ internal sealed partial class AuditFight : OwnFight
         _filed = Math.Max(0, _filed - 1);
         Items(floor, feet);
         Forms(floor, feet);
-        Coins(floor, feet);
+        Coins(floor);
         if (_does is Does.Waits or Does.Reads or Does.Sends)
         {
             _flip = feet.X < X;
@@ -446,9 +448,9 @@ internal sealed partial class AuditFight : OwnFight
                 Game.Sound.PlayEffect(SoundEffect.Bonk);
                 continue;
             }
-            if (BossArt.Meets(floor, form.X, form.Y, 15, 6) && Game.Link.Blinking == 0)
+            if (FightCrew.IsMet(floor, form.X, form.Y, 15, 6))
             {
-                Burn(floor);
+                FightCrew.Hurt(floor, form.X, form.Y, 15, 6, Burns, true);
                 Scraps(form.X, form.Y, 5);
                 _forms.RemoveAt(k);
             }
@@ -575,9 +577,9 @@ internal sealed partial class AuditFight : OwnFight
                 }
                 break;
             case Does.Lands:
-                if (Age < 5 && !IsAtTheStairs(floor) && InTheRing(feet.X, feet.Y))
+                if (Age < 5)
                 {
-                    Strike(floor, X, Y - 4, 60, 40);
+                    Crew.Each(Shake, floor);
                 }
                 if (Age >= _lasts)
                 {
@@ -596,6 +598,15 @@ internal sealed partial class AuditFight : OwnFight
 
     /// Where the floor shakes when he comes down: as wide as the red ring that was there before.
     private (int Wide, int High) Ring => Size == 2 ? (52, 32) : (42, 26);
+
+    private void Shake(Floor floor)
+    {
+        var (x, y) = FightTools.Feet(floor);
+        if (y >= FightCrew.Hall && InTheRing(x, y))
+        {
+            StrikeHim(floor, X, Y - 4, 60, 40);
+        }
+    }
 
     private bool InTheRing(float x, float y)
     {
@@ -647,10 +658,7 @@ internal sealed partial class AuditFight : OwnFight
             return;
         }
         (X, Y) = (X + _dx * Rush, Y + _dy * Rush);
-        if (BossArt.Meets(floor, X, Y - 6, 8, 6))
-        {
-            Burn(floor);   // (small bats: no push)
-        }
+        FightCrew.Hurt(floor, X, Y - 6, 8, 6, Burns, true);   // (small bats: no push)
         if (Age < _lasts)
         {
             return;
@@ -698,7 +706,7 @@ internal sealed partial class AuditFight : OwnFight
         }
     }
 
-    private void Coins(Floor floor, (int X, int Y) feet)
+    private void Coins(Floor floor)
     {
         for (int k = _coins.Count - 1; k >= 0; k--)
         {
@@ -727,14 +735,14 @@ internal sealed partial class AuditFight : OwnFight
                     continue;
                 }
             }
-            if (coin.Age > 24 && FightTools.Far(coin.X, coin.Y, feet.X, feet.Y - 4) < 15)
+            if (coin.Age > 24 && FightCrew.Who(floor, coin, static (c, at) => FightTools.Far(c.X, c.Y, at.X, at.Y - 4) < 15) is { } finder)
             {
                 _coins.RemoveAt(k);
                 int back = Refund(_share);
                 Game.Sound.PlayEffect(SoundEffect.RupeePickup);
                 if (back > 0)
                 {
-                    Tower.Now.Part<Numbers>().Show("+" + back, Numbers.Green, Game.Link.X + 8, Game.Link.Y - 8);
+                    Tower.Now.Part<Numbers>().Show("+" + back, Numbers.Green, finder.X + 8, finder.Y - 8);
                 }
             }
         }
@@ -742,14 +750,8 @@ internal sealed partial class AuditFight : OwnFight
 
     // ---- small things
 
-    // something burning or falling meets Link: no push
-    private static void Burn(Floor floor)
-    {
-        if (Game.Link.Blinking == 0 && !IsAtTheStairs(floor))
-        {
-            Game.Link.Damage(8);   // (Foes says how much it is on this floor)
-        }
-    }
+    // something burning or falling meets Link: no push, and not in the hall (Foes says how much it is on this floor)
+    private const int Burns = 8;
 
     private void Scraps(float x, float y, int count)
     {

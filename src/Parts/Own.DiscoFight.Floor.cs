@@ -44,6 +44,7 @@ internal sealed partial class DiscoFight
             }
             // a walk to do, but one that can be done: from Link to the first colour, from any of those to the second (and back)
             float far = Nearest(feet.X, feet.Y, first) is var (x, y) ? Frames(x - feet.X, y - feet.Y) : 999, worst = far < 14 ? 200 : Math.Max(0, far - 74) * 4;
+            worst += Crew.IsMany ? ForOthers(floor, first) : 0;
             for (int k = 0; second >= 0 && k < _deal.Length; k++)
             {
                 if (_deal[k] == first || _deal[k] == second && _calls > 2)
@@ -63,6 +64,20 @@ internal sealed partial class DiscoFight
             }
         }
         best.CopyTo(_deal, 0);
+    }
+
+    // how much too far it is for the other Links (the same walk as for him)
+    private float ForOthers(Floor floor, int color)
+    {
+        float worst = 0;
+        foreach (var one in Crew.All)
+        {
+            if (Crew.Stands(one) && !one.IsCurrent && FightCrew.FeetOf(floor, one) is var (fx, fy) && Nearest(fx, fy, color) is var (x, y))
+            {
+                worst += Math.Max(0, Frames(x - fx, y - fy) - 74) * 2;
+            }
+        }
+        return worst;
     }
 
     // so long Link walks that far (askew he is slower each way), until he stands well in the square
@@ -484,7 +499,7 @@ internal sealed partial class DiscoFight
     // the steps, before his chest (his face stays free), always in the picture
     private void PaintRow(Floor floor)
     {
-        float y = Math.Max(Y - 44, Game.Camera.Y - floor.ToWorldY(0) + 62);
+        float y = Math.Max(Y - 44, SeenFrom - floor.ToWorldY(0) + 62);
         for (int n = 0; n < Shown; n++)
         {
             bool now = _does == Does.Shows ? n == Shown - 1 : _does == Does.Watches && n == _step;

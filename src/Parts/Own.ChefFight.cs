@@ -39,8 +39,9 @@ internal sealed partial class ChefFight : OwnFight, ITaught
     private Food[] _menu = [];                        // what he throws from here
     private int _lasts, _step, _said, _dish, _spot, _boils, _patience;
     private bool _foul, _flip, _spared, _saidSalt, _boilsAgain;
-    private float _toX, _toY, _slideX, _slideY, _lastX, _lastY;
-    private int _slides;
+    private float _toX, _toY;
+    private readonly float[] _slideX = new float[Crew.Most], _slideY = new float[Crew.Most], _lastX = new float[Crew.Most], _lastY = new float[Crew.Most];
+    private readonly int[] _slides = new int[Crew.Most];   // (each Link by himself)
     private float _pinX, _pinY, _pinWay;              // the rolling pin; its way 0: there is none
     private int _pinAge;
     private float _domeX, _domeY, _domeZ;             // dish and dome
@@ -59,6 +60,8 @@ internal sealed partial class ChefFight : OwnFight, ITaught
     protected override bool Bites => false;
     protected override (int X, int Y, int Wide, int High) Flesh => (-22, -48, 44, 50);
 
+    protected override bool LooksRound => _does is Does.Stands or Does.Strolls or Does.Stalks or Does.Serves or Does.Bakes or Does.Rolls;
+
     private int Phase => Left > Second ? 1 : Left > Third ? 2 : 3;
     private bool IsLate => Left <= (Phase == 1 ? All - 3 : Phase == 2 ? Second - 3 : 3);
 
@@ -68,10 +71,13 @@ internal sealed partial class ChefFight : OwnFight, ITaught
         (X, Y, Z) = (256, 262, 0);
         (_boilsAgain, _twice) = (false, false);
         (_does, _lasts, _step, _said, _dish, _spot, _boils, _patience) = (Does.Waits, 40, 0, 0, 0, 0, 0, 0);
-        (_foul, _flip, _spared, _saidSalt, _slides, _slideX, _slideY) = (Phase > 1, false, false, false, 0, 0, 0);
-        (_lastX, _lastY) = FightTools.Feet(floor);
+        (_foul, _flip, _spared, _saidSalt) = (Phase > 1, false, false, false);
+        Array.Clear(_slides);
+        Crew.Each(Stands, floor);
         Array.Clear(_mills);
     }
+
+    private void Stands(Floor floor) => (_lastX[Crew.Now], _lastY[Crew.Now]) = FightTools.Feet(floor);
 
     protected override void Leave()
     {
@@ -98,7 +104,14 @@ internal sealed partial class ChefFight : OwnFight, ITaught
     protected override void Act(Floor floor, (int X, int Y) feet)
     {
         bool away = IsAtTheStairs(floor);
-        Slides(floor);
+        if (Crew.IsMany)
+        {
+            Crew.Each(Slides, floor);
+        }
+        else
+        {
+            Slides(floor);
+        }
         MoveThings(floor, feet);
         MovePot();
         MovePin(floor);
@@ -556,13 +569,13 @@ internal sealed partial class ChefFight : OwnFight, ITaught
             // (from now on it is what it is)
             _foul = true;
             Says("FINISHED! Have a taste.", Tall, 120);
-            Sample();
+            Crew.Each(_ => Sample());
         }
         else if (Left == Third)
         {
             _clouds.Clear();
             Says("Eat THIS! Then you are the DESSERT!", Tall, 120);
-            Sample();
+            Crew.Each(_ => Sample());
         }
         else
         {
@@ -599,34 +612,36 @@ internal sealed partial class ChefFight : OwnFight, ITaught
 
     private void Slides(Floor floor)
     {
+        int me = Crew.Now;
         var (x, y) = FightTools.Feet(floor);
-        float dx = x - _lastX, dy = y - _lastY;
-        (_lastX, _lastY) = (x, y);
+        float dx = x - _lastX[me], dy = y - _lastY[me];
+        (_lastX[me], _lastY[me]) = (x, y);
         if (Game.Link.State != LinkState.Ground)
         {
-            _slides = 0;
+            _slides[me] = 0;
             return;
         }
-        if (_slides == 0)
+        if (_slides[me] == 0)
         {
             if (!_slicks.Exists(s => s.Age > 6 && IsNear(x, y, s.X, s.Y, 24, 11)) || dx * dx + dy * dy < .5f)
             {
                 return;
             }
             float far = MathF.Sqrt(dx * dx + dy * dy);
-            (_slides, _slideX, _slideY) = (26, dx / far * 1.9f, dy / far * 1.9f);
+            (_slides[me], _slideX[me], _slideY[me]) = (26, dx / far * 1.9f, dy / far * 1.9f);
             Game.Sound.PlayEffect(SoundEffect.MantleSlide);
         }
-        _slides--;
+        int left = --_slides[me];
+        float wayX = _slideX[me], wayY = _slideY[me];
         // (it never takes him over the edge)
-        if (!FightTools.IsFloor(floor, x + _slideX * 9, y + _slideY * 9) || IsPot(x + _slideX * 4, y + _slideY * 4))
+        if (!FightTools.IsFloor(floor, x + wayX * 9, y + wayY * 9) || IsPot(x + wayX * 4, y + wayY * 4))
         {
-            _slides = 0;
+            _slides[me] = 0;
             return;
         }
-        int stepX = (int)MathF.Round(_slideX * _slides / 26 + (_slides % 2 == 0 ? .3f : -.3f)), stepY = (int)MathF.Round(_slideY * _slides / 26 + (_slides % 2 == 0 ? .3f : -.3f));
-        (Game.Link.X, Game.Link.Y) = (Game.Link.X + (_slideX == 0 ? 0 : stepX), Game.Link.Y + (_slideY == 0 ? 0 : stepY));
-        (_lastX, _lastY) = (x + stepX, y + stepY);
+        int stepX = (int)MathF.Round(wayX * left / 26 + (left % 2 == 0 ? .3f : -.3f)), stepY = (int)MathF.Round(wayY * left / 26 + (left % 2 == 0 ? .3f : -.3f));
+        (Game.Link.X, Game.Link.Y) = (Game.Link.X + (wayX == 0 ? 0 : stepX), Game.Link.Y + (wayY == 0 ? 0 : stepY));
+        (_lastX[me], _lastY[me]) = (x + stepX, y + stepY);
     }
 
     // ---- the rolling pin
@@ -726,12 +741,12 @@ internal sealed partial class ChefFight : OwnFight, ITaught
                 }
                 continue;
             }
-            if (Phase != 2 || _does is Does.Reels or Does.Waits || !FightTools.IsCut(floor, x, MillY - 8, 36, 20))
+            if (Phase != 2 || _does is Does.Reels or Does.Waits || FightCrew.WhoCuts(floor, x, MillY - 8, 36, 20) is not { } cutter)
             {
                 continue;
             }
             _mills[k] = MillFills;
-            var (dx, dy) = Game.Link.Facing switch { Facing.Left => (-1, 0), Facing.Right => (1, 0), Facing.Up => (0, -1), _ => (0, 1) };
+            var (dx, dy) = cutter.Facing switch { Facing.Left => (-1, 0), Facing.Right => (1, 0), Facing.Up => (0, -1), _ => (0, 1) };
             _clouds.Add(new Pepper { X = x + dx * 16, Y = MillY + dy * 12, Dx = dx * 1.7f, Dy = dy * 1.7f });
             Game.Sound.PlayEffect(SoundEffect.MagicPowder);
         }
@@ -807,8 +822,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
         }
         _domeZ = 0;
         Game.Sound.PlayEffect(SoundEffect.Clank);
-        bool caught = Game.Link.Blinking == 0 && BossArt.Meets(floor, _domeX, _domeY - 5, 27, 11);
-        Hit(floor, _domeX, _domeY - 5, 27, 11);
+        bool caught = Hit(floor, _domeX, _domeY - 5, 27, 11);
         if (caught)
         {
             Says("Too small. Send it BACK.", Tall, 100);
@@ -903,13 +917,7 @@ internal sealed partial class ChefFight : OwnFight, ITaught
     }
 
     // (the engine's own touch takes nearly half of his hearts up here)
-    private static void Hit(Floor floor, float x, float y, float halfWide, float halfHigh)
-    {
-        if (Game.Link.Blinking == 0 && BossArt.Meets(floor, x, y, halfWide, halfHigh))
-        {
-            Game.Link.Damage(8);
-        }
-    }
+    private static bool Hit(Floor floor, float x, float y, float halfWide, float halfHigh) => FightCrew.Hurt(floor, x, y, halfWide, halfHigh, 8);
 
     private void Crumbs(float x, float y, uint of, int many = 10)
     {

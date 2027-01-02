@@ -130,6 +130,7 @@ internal sealed partial class HenFight
 
     private void Brood(Floor floor, (int X, int Y) feet)
     {
+        feet = Crew.IsMany ? Hero(floor, feet) : feet;
         if (_trail.Count == 0 || FightTools.Far(_trail[0].X, _trail[0].Y, feet.X, feet.Y) >= 1.2f)
         {
             _trail.Insert(0, feet);
@@ -141,7 +142,7 @@ internal sealed partial class HenFight
         _scolded = Math.Max(0, _scolded - 1);
         foreach (var egg in _eggs)
         {
-            Roll(floor, egg, feet);
+            Roll(floor, egg);
         }
         _eggs.RemoveAll(e => e.Deep > 150 || e.Does == EggDoes.Splat && e.Age > 150 || e.Does == EggDoes.Shells && e.Age > 200);
         for (int k = 0; k < _chicks.Count; k++)
@@ -161,7 +162,20 @@ internal sealed partial class HenFight
 
     private static void Turn(Egg egg, EggDoes does) => (egg.Does, egg.Age) = (does, 0);
 
-    private void Roll(Floor floor, Egg egg, (int X, int Y) feet)
+    // of several Links the children follow always the same one: the first who stands
+    private static (int X, int Y) Hero(Floor floor, (int X, int Y) feet)
+    {
+        foreach (var one in Crew.All)
+        {
+            if (Crew.Stands(one))
+            {
+                return FightCrew.FeetOf(floor, one);
+            }
+        }
+        return feet;
+    }
+
+    private void Roll(Floor floor, Egg egg)
     {
         egg.Age++;
         if (egg.Deep > 0)
@@ -171,9 +185,9 @@ internal sealed partial class HenFight
         }
         if (egg.Does is EggDoes.Rolls or EggDoes.Rests or EggDoes.Cracks)
         {
-            if (egg.Age > 8 && FightTools.IsCut(floor, egg.X, egg.Y - 4, Fair(34, 40), Fair(17, 22)))
+            if (egg.Age > 8 && FightCrew.WhoCuts(floor, egg.X, egg.Y - 4, Fair(34, 40), Fair(17, 22)) is { } batter)
             {
-                Bat(egg, feet);
+                BatBy(floor, egg, batter);
                 return;
             }
             egg.Z += egg.Dz;
@@ -205,9 +219,8 @@ internal sealed partial class HenFight
                 {
                     Turn(egg, EggDoes.Rests);
                 }
-                else if (egg.Age < 140 && egg.Z < 11 && Game.Link.Blinking == 0 && BossArt.Meets(floor, egg.X, egg.Y - 3, 5, 4))
+                else if (egg.Age < 140 && egg.Z < 11 && FightCrew.Hurt(floor, egg.X, egg.Y - 3, 5, 4, 8))   // (Foes says how much it is on this floor)
                 {
-                    Game.Link.Damage(8);   // (Foes says how much it is on this floor)
                     Turn(egg, EggDoes.Splat);
                     Game.Sound.PlayEffect(SoundEffect.SmallSplash);
                 }
@@ -265,6 +278,8 @@ internal sealed partial class HenFight
     }
 
     // struck: towards her it flies back at her, any other way it is lost
+    private void BatBy(Floor floor, Egg egg, LinkPlayer batter) => Crew.As(batter, () => Bat(egg, FightTools.Feet(floor)));
+
     private void Bat(Egg egg, (int X, int Y) feet)
     {
         var (wx, wy) = Game.Link.Facing switch { Facing.Up => (0f, -1f), Facing.Down => (0f, 1f), Facing.Left => (-1f, 0f), _ => (1f, 0f) };
@@ -303,10 +318,11 @@ internal sealed partial class HenFight
             Step(floor, chick, chick.X + chick.Dx, chick.Y + chick.Dy);
             return;
         }
-        if (chick.Age > 50 && _scolded == 0 && FightTools.IsCut(floor, chick.X, chick.Y - 4, 26, 12))
+        if (chick.Age > 50 && _scolded == 0 && FightCrew.WhoCuts(floor, chick.X, chick.Y - 4, 26, 12) is { } villain)
         {
             // he did it again
-            float ax = chick.X - feet.X, ay = chick.Y - feet.Y, r = Math.Max(1, MathF.Sqrt(ax * ax + ay * ay));
+            var at = FightCrew.FeetOf(floor, villain);
+            float ax = chick.X - at.X, ay = chick.Y - at.Y, r = Math.Max(1, MathF.Sqrt(ax * ax + ay * ay));
             (chick.Tumbles, chick.Dx, chick.Dy, chick.Dz) = (44, 1.6f * ax / r, 1.2f * ay / r, 2.4f);
             _scolded = 300;
             Cluck(3, 1);
@@ -392,9 +408,9 @@ internal sealed partial class HenFight
             return;
         }
         // struck away; if she is on the way to it, she has to think again
-        if (FightTools.IsCut(floor, cover.X, cover.Y - 6, 38, 20))
+        if (FightCrew.WhoCuts(floor, cover.X, cover.Y - 6, 38, 20) is { } cutter)
         {
-            (cover.Stands, cover.Age, cover.Dx, cover.Dz, cover.Z) = (false, 0, cover.X < floor.LinkAt.X + 8 ? -2.6f : 2.6f, 3.4f, 2);
+            (cover.Stands, cover.Age, cover.Dx, cover.Dz, cover.Z) = (false, 0, cover.X < FightCrew.FeetOf(floor, cutter).X ? -2.6f : 2.6f, 3.4f, 2);
             Game.Sound.PlayEffect(cover.Kind == "parasol" ? SoundEffect.Swish : SoundEffect.Break);
         }
     }

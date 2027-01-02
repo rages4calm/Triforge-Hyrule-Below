@@ -164,9 +164,9 @@ internal sealed partial class AuditFight
             {
                 Game.Sound.PlayEffect(SoundEffect.Thud);
             }
-            if (gift.Age >= Marked && gift.Age < Marked + 5 && FightTools.Far(gift.X, gift.Y, feet.X, feet.Y - 2) < 19)
+            if (gift.Age >= Marked && gift.Age < Marked + 5)
             {
-                Burn(floor);
+                FightCrew.HurtWhere(floor, gift, static (g, at) => FightTools.Far(g.X, g.Y, at.X, at.Y - 2) < 19, Burns, true);
             }
             if (gift.Age == Marked + 34)
             {
@@ -180,10 +180,7 @@ internal sealed partial class AuditFight
             if (line.Age > LineWaits)
             {
                 line.X += line.Dx;
-                if (Math.Abs(line.X - feet.X) < 7 && Math.Abs(feet.Y - 4 - line.GapY) > Gap - 4)
-                {
-                    Burn(floor);
-                }
+                FightCrew.HurtWhere(floor, line, static (l, at) => Math.Abs(l.X - at.X) < 7 && Math.Abs(at.Y - 4 - l.GapY) > Gap - 4, Burns, true);
             }
         }
         _lines.RemoveAll(l => l.X is < 96 or > 416);
@@ -193,7 +190,7 @@ internal sealed partial class AuditFight
         }
         if (_handAge > 0)
         {
-            Tick(floor, feet);
+            Tick(floor);
         }
     }
 
@@ -223,9 +220,9 @@ internal sealed partial class AuditFight
                 Game.Sound.PlayEffect(SoundEffect.GrassRustle);
                 _bills.RemoveAt(k);
             }
-            else if (bill.Z < 12 && Game.Link.Blinking == 0 && BossArt.Meets(floor, bill.X, bill.Y, 5, 3))
+            else if (bill.Z < 12 && FightCrew.IsMet(floor, bill.X, bill.Y, 5, 3))
             {
-                Burn(floor);
+                FightCrew.Hurt(floor, bill.X, bill.Y, 5, 3, Burns, true);
                 Scraps(bill.X, bill.Y, 4);
                 _bills.RemoveAt(k);
             }
@@ -237,7 +234,7 @@ internal sealed partial class AuditFight
     }
 
     // the clock: he stands in its middle, and there the hand is slow
-    private void Tick(Floor floor, (int X, int Y) feet)
+    private void Tick(Floor floor)
     {
         _handAge++;
         if (_handAge > HandWaits)
@@ -247,10 +244,7 @@ internal sealed partial class AuditFight
             {
                 Game.Sound.PlayEffect(SoundEffect.MenuCursor);
             }
-            if (OnTheHand(feet.X, feet.Y - 3, _hand))
-            {
-                Burn(floor);
-            }
+            FightCrew.HurtWhere(floor, this, static (he, at) => he.OnTheHand(at.X, at.Y - 3, he._hand), Burns, true);
         }
         if (_handAge > HandWaits + HandRuns)
         {
@@ -296,9 +290,9 @@ internal sealed partial class AuditFight
             for (int k = 0; k < Stamps; k++)
             {
                 var (x, y) = OnTheReceipt(FirstStamp + k * StampStep, _whip);
-                if (FightTools.IsFloor(floor, x, y) && FightTools.Far(x, y, feet.X, feet.Y - 2) < 14)
+                if (FightTools.IsFloor(floor, x, y))
                 {
-                    Burn(floor);
+                    FightCrew.HurtWhere(floor, (X: x, Y: y), static (stamp, at) => FightTools.Far(stamp.X, stamp.Y, at.X, at.Y - 2) < 14, Burns, true);
                 }
             }
         }

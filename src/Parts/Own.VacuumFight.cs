@@ -35,7 +35,9 @@ internal sealed partial class VacuumFight : OwnFight
     private readonly Bucket _bucket = new();
     private Does _does;
     private int _setting, _next, _turn, _thumps, _runs, _shown, _bulge, _tellAgain;
-    private float _way, _nx, _ny, _nz, _toX, _toY, _dragX, _dragY, _speed;
+    private float _way, _nx, _ny, _nz, _toX, _toY, _speed;
+    private readonly float[] _dragX = new float[Crew.Most], _dragY = new float[Crew.Most];   // (each Link by himself)
+    private int _rider;                                // of several the one in the hose
     private bool _rides, _jammed, _stairs;
     private ModImage[] _stones;
 
@@ -51,6 +53,8 @@ internal sealed partial class VacuumFight : OwnFight
     protected override (int X, int Y, int Wide, int High) Flesh => (-27, -44, 54, 44);
     protected override bool Bites => _does is Does.Rolls or Does.Warns or Does.Sucks or Does.Thumps or Does.Aims or Does.Charges or Does.Eats;
 
+    protected override bool LooksRound => _does is not (Does.Sucks or Does.Swallows or Does.Chokes or Does.Coughs or Does.Blows or Does.Charges or Does.Taut);
+
     private int Setting => Left > Two ? 1 : Left > Three ? 2 : 3;
     private int Side => _nx < X ? -1 : 1;
     private bool Pulls => _does == Does.Sucks;
@@ -64,7 +68,9 @@ internal sealed partial class VacuumFight : OwnFight
         _puffs.Clear();
         _junk.Clear();
         (_does, _setting, _next, _turn, _thumps, _runs, _shown, _bulge, _tellAgain) = (Does.Rolls, Setting, Fair(100, 150), 0, 0, 0, 0, 0, 0);
-        (_rides, _jammed, _dragX, _dragY, _speed) = (false, false, 0, 0, 0);
+        (_rides, _jammed, _speed) = (false, false, 0);
+        Array.Clear(_dragX);
+        Array.Clear(_dragY);
         (_way, _nx, _ny, _nz) = (MathF.PI / 2, X + 38, Y + 8, 6);
         foreach (var (x, y) in new[] { (150, 300), (190, 420), (352, 300), (330, 424), (240, 400) })
         {
@@ -84,7 +90,7 @@ internal sealed partial class VacuumFight : OwnFight
     {
         if (_rides)
         {
-            Game.Link.IsHidden = false;
+            Crew.As(_rider < Crew.Count ? Crew.All[_rider] : null, () => Game.Link.IsHidden = false);
             _rides = false;
         }
     }
@@ -115,6 +121,7 @@ internal sealed partial class VacuumFight : OwnFight
             case Does.Rolls: Roll(floor, feet); break;
             case Does.Warns: Warn(feet); break;
             case Does.Sucks: Suck(floor, feet); break;
+            case Does.Swallows when Crew.IsMany: SwallowOne(floor); break;
             case Does.Swallows: Swallow(floor); break;
             case Does.Chokes: Choke(floor); break;
             case Does.Coughs: Cough(floor); break;
@@ -265,12 +272,10 @@ internal sealed partial class VacuumFight : OwnFight
         {
             Game.Sound.PlayEffect(SoundEffect.Swish);
         }
-        Drag(floor, feet, -1);
-        // who gets into the nozzle
-        if (Age > 8 && Game.Link.Blinking == 0 && !_stairs && Game.Link.State == LinkState.Ground && FightTools.Far(_nx, _ny, feet.X, feet.Y) < 17)
+        Drag(floor, -1);
+        if (Age > 8 && (Crew.IsMany ? Crew.Is(GoesIn, floor) : GoesIn(floor)))
         {
             _rides = true;
-            Game.Link.IsHidden = true;
             Game.Sound.PlayEffect(SoundEffect.Fall);
             Do(Does.Swallows);
             return;
@@ -279,6 +284,31 @@ internal sealed partial class VacuumFight : OwnFight
         {
             Do(Does.Rests);
         }
+    }
+
+    // who gets into the nozzle
+    private bool GoesIn(Floor floor)
+    {
+        var (x, y) = FightTools.Feet(floor);
+        if (Game.Link.Blinking != 0 || y < FightCrew.Hall || Game.Link.State != LinkState.Ground || FightTools.Far(_nx, _ny, x, y) >= 17)
+        {
+            return false;
+        }
+        _rider = Crew.Now;
+        Game.Link.IsHidden = true;
+        return true;
+    }
+
+    private void SwallowOne(Floor floor)
+    {
+        if (_rider < Crew.Count && Crew.Stands(Crew.All[_rider]))
+        {
+            Crew.As(Crew.All[_rider], () => Swallow(floor));
+            return;
+        }
+        ShowLink();       // (something else has taken his last heart in there)
+        _bulge = 0;
+        Do(Does.Rests);
     }
 
     // up the hose, once round the bag, and out again: damage only at the end
@@ -570,7 +600,7 @@ internal sealed partial class VacuumFight : OwnFight
         {
             Game.Sound.PlayEffect(SoundEffect.BigFlap);
         }
-        Drag(floor, feet, 1);
+        Drag(floor, 1);
         if (Age >= first && (Age - first) % each == 0 && _shots < shots)
         {
             _shots++;
@@ -653,9 +683,8 @@ internal sealed partial class VacuumFight : OwnFight
                 Puff(square.X, square.Y, 8, 1);
                 continue;
             }
-            if (Game.Link.Blinking == 0 && BossArt.Meets(floor, square.X, square.Y, 6, 5))
+            if (FightCrew.Hurt(floor, square.X, square.Y, 6, 5, 8))
             {
-                Game.Link.Damage(8);
                 Puff(square.X, square.Y, 8, 2);
                 Game.Sound.PlayEffect(SoundEffect.Shatter);
                 _squares.Remove(square);
@@ -833,20 +862,34 @@ internal sealed partial class VacuumFight : OwnFight
     }
 
     // way -1: to the nozzle. Always slower than Link walks; the pull never takes him over an edge, the push may.
-    private void Drag(Floor floor, (int X, int Y) feet, int way)
+    private void Drag(Floor floor, int way)
     {
-        float reach = way < 0 ? SuckReach : BlowReach;
-        if (_stairs || !InCone(feet.X, feet.Y, reach) || Game.Link.Z > 0 || Game.Link.State is not (LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion or LinkState.StopDash))
+        if (Crew.IsMany)
         {
-            _dragX = _dragY = 0;
+            Crew.Each(DragHim, floor, way);
+        }
+        else
+        {
+            DragHim(floor, way);
+        }
+    }
+
+    private void DragHim(Floor floor, int way)
+    {
+        int me = Crew.Now;
+        var feet = FightTools.Feet(floor);
+        float reach = way < 0 ? SuckReach : BlowReach;
+        if (feet.Y < FightCrew.Hall || !InCone(feet.X, feet.Y, reach) || Game.Link.Z > 0 || Game.Link.State is not (LinkState.Ground or LinkState.SpinAttacking or LinkState.SpinAttackMotion or LinkState.StopDash))
+        {
+            _dragX[me] = _dragY[me] = 0;
             return;
         }
         float dx = feet.X - _nx, dy = feet.Y - _ny, far = Math.Max(1, MathF.Sqrt(dx * dx + dy * dy)), soft = Math.Min(1, Age / 20f);
         float speed = soft * (way < 0 ? far < 44 ? 1.2f : .5f + .5f * (1 - far / reach) : .82f - .3f * far / reach);
-        _dragX += way * dx / far * speed;
-        _dragY += way * dy / far * speed;
-        int px = (int)_dragX, py = (int)_dragY;
-        (_dragX, _dragY) = (_dragX - px, _dragY - py);
+        _dragX[me] += way * dx / far * speed;
+        _dragY[me] += way * dy / far * speed;
+        int px = (int)_dragX[me], py = (int)_dragY[me];
+        (_dragX[me], _dragY[me]) = (_dragX[me] - px, _dragY[me] - py);
         if (way < 0 && !(FightTools.IsFloor(floor, feet.X + 7 * Math.Sign(px) + px, feet.Y) && FightTools.IsFloor(floor, feet.X, feet.Y + 5 * Math.Sign(py) + py)))
         {
             return;
@@ -915,9 +958,9 @@ internal sealed partial class VacuumFight : OwnFight
             return;
         }
         // struck: it slides away
-        if (Math.Abs(b.Dx) + Math.Abs(b.Dy) < .2f && FightTools.IsCut(floor, b.X, b.Y - 6, 28, 16))
+        if (Math.Abs(b.Dx) + Math.Abs(b.Dy) < .2f && FightCrew.WhoCuts(floor, b.X, b.Y - 6, 28, 16) is { } cutter)
         {
-            var (wx, wy) = Game.Link.Facing switch { Facing.Up => (0, -1), Facing.Down => (0, 1), Facing.Left => (-1, 0), _ => (1, 0) };
+            var (wx, wy) = cutter.Facing switch { Facing.Up => (0, -1), Facing.Down => (0, 1), Facing.Left => (-1, 0), _ => (1, 0) };
             (b.Dx, b.Dy) = (wx * 2.6f, wy * 2.6f);
             Game.Sound.PlayEffect(SoundEffect.Clank);
         }

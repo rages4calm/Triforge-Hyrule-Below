@@ -37,7 +37,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
     private bool _judged, _late;
     // while he watches
     private float _fromX, _fromY, _wasX, _wasY;
-    private int _moved, _swings;
+    private int _moved, _swings, _actor;               // (the one of several who is told what to do)
     private bool _swung;
     private int _hurts, _rude;                         // for his review
 
@@ -55,6 +55,8 @@ internal sealed partial class CriticFight : OwnFight, IWished
 
     private int Phase => Left > DirectsAt ? 1 : Left > ReadsAt ? 2 : 3;
     private bool Again => (All - Left) % 4 >= 2;       // the second round of a phase
+    protected override bool LooksRound => _does == Does.Walks;
+    protected override bool NeedsGuest => Phase == 2;  // (he says what he wants to see: nobody can tell that to the computer)
 
     protected override void Begin(Floor floor)
     {
@@ -96,7 +98,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
             case Does.Weeps: Weep(); break;
             case Does.Bows when Age >= _lasts: Next(); break;
             case Does.Directs: Direct(floor, feet, away); break;
-            case Does.Reads: Read(floor, feet, away); break;
+            case Does.Reads: Read(floor, feet); break;
             case Does.Asks when Age >= _lasts: Do(Does.Shows); break;
             case Does.Shows: Show(floor, feet, away); break;
             case Does.Gasps when Age >= _lasts: Do(Does.Weeps, Fair(250, 300)); break;
@@ -199,7 +201,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
         {
             return;
         }
-        if (_struck)
+        if (_struck && !(_close && Crew.IsMany))   // (one brave one is enough)
         {
             Lose();
             Mutters(s_hit);
@@ -208,7 +210,7 @@ internal sealed partial class CriticFight : OwnFight, IWished
         else if (_close)
         {
             Mutters(s_close);
-            Give();
+            Crew.As(_brave < Crew.Count ? Crew.All[_brave] : null, Give);
         }
         else
         {
@@ -325,8 +327,8 @@ internal sealed partial class CriticFight : OwnFight, IWished
         {
             pick = (pick + 1) % 4;
         }
-        (_lastWish, _wants) = (pick, all[pick]);
-        Says(_wants switch
+        (_lastWish, _wants, _actor) = (pick, all[pick], Crew.Now);
+        Says((Crew.IsMany ? Crew.NameOf(Game.Players.Current) + "! " : "") + _wants switch
         {
             Wants.Still => "Stand still! Suspense!", Wants.Run => "Run! Faster! Drama!", Wants.Left => "Exit left! LEFT!", Wants.Right => "Exit right! RIGHT!",
             Wants.Swing => "Swing it! Three times!", Wants.LeftSwing => "To the left, and swing it!", _ => "To the right, and swing it!",
@@ -337,6 +339,11 @@ internal sealed partial class CriticFight : OwnFight, IWished
 
     private void Direct(Floor floor, (int X, int Y) feet, bool away)
     {
+        if (Crew.Now != _actor)
+        {
+            Do(Does.Walks, 24);      // (the star of the piece has left the stage)
+            return;
+        }
         // (swings count from the first word on)
         bool swings = Game.Link.IsSwingingSword;
         _swings += swings && !_swung ? 1 : 0;

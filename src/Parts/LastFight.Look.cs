@@ -177,12 +177,12 @@ internal sealed partial class LastFight
     {
         if (_act == Act.Echo)
         {
-            int behind = s_behind[Math.Min(Wounds, s_behind.Length - 1)];
+            int behind = Behind;
             const int apart = 14;
             for (int k = behind - 1 - (apart - 1 - _clock % apart); k > 8; k -= apart)
             {
                 var mark = _trail[_n - 1 - k & 255];
-                if (mark.Look != null && k > _away - 8)
+                if (mark.Look != null && k > _away - 8 && _n - 1 - k >= _fresh)
                 {
                     Lay(k > behind / 2 ? Star : Dot, mark.X + 8, mark.Y + 20);
                 }

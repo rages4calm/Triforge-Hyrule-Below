@@ -60,6 +60,9 @@ internal sealed partial class ReceptionFight : OwnFight
     // near the hall: who arrives sees its face, and the room is in front of it. With the queue it stands nearer to the tickets
     private int HomeY => Phase == 3 ? 326 : 292;
     private int Phase => Left > BreakAt ? 1 : Left > QueueAt ? 2 : 3;
+    protected override bool LooksRound => _does is not (Does.Flies or Does.Squats);
+    private int _holder;                               // whose head the ticket is over: of several Links the one who got it. It counts for all of them
+
     private bool IsShut => !_home && _does is Does.Shut or Does.Crouches or Does.Flies or Does.Squats or Does.Rings;
 
     protected override void Begin(Floor floor)
@@ -104,8 +107,8 @@ internal sealed partial class ReceptionFight : OwnFight
     {
         _wag = Math.Max(0, _wag - 1);
         MovePresses(floor);
-        MovePlanes(floor, feet);
-        PickUp(floor, feet);
+        MovePlanes(floor);
+        PickUp(floor);
         foreach (var ink in _inks)
         {
             ink.Age++;
@@ -205,7 +208,14 @@ internal sealed partial class ReceptionFight : OwnFight
         }
         if (_does != Does.Flies)
         {
-            KeepOut(floor);
+            if (Crew.IsMany)
+            {
+                Crew.Each(KeepOut, floor);
+            }
+            else
+            {
+                KeepOut(floor);
+            }
         }
     }
 
@@ -242,6 +252,7 @@ internal sealed partial class ReceptionFight : OwnFight
     {
         _mine = 0;
         _given = number;
+        _holder = Crew.Now;
         Do(Does.Gives, 84);
     }
 
@@ -451,9 +462,9 @@ internal sealed partial class ReceptionFight : OwnFight
                     _inks.Add(new Ink { X = press.X, Y = press.Y, Word = press.Word });
                 }
             }
-            if (press.Age >= StampLands && press.Age < StampLands + 5 && Game.Link.Blinking == 0 && BossArt.Meets(floor, press.X, press.Y - 2, 14, 7))
+            if (press.Age >= StampLands && press.Age < StampLands + 5)
             {
-                Game.Link.Damage(8);
+                FightCrew.Hurt(floor, press.X, press.Y - 2, 14, 7, 8);
             }
         }
         _presses.RemoveAll(p => p.Age > StampGone);
@@ -472,7 +483,7 @@ internal sealed partial class ReceptionFight : OwnFight
         }
     }
 
-    private void MovePlanes(Floor floor, (int X, int Y) feet)
+    private void MovePlanes(Floor floor)
     {
         foreach (var plane in _planes)
         {
@@ -491,9 +502,8 @@ internal sealed partial class ReceptionFight : OwnFight
                 }
                 plane.Age = 9999;
             }
-            else if (plane.Z < 16 && Game.Link.Blinking == 0 && BossArt.Meets(floor, plane.X, plane.Y - 4, 3, 3))
+            else if (plane.Z < 16 && FightCrew.Hurt(floor, plane.X, plane.Y - 4, 3, 3, 4))
             {
-                Game.Link.Damage(4);
                 plane.Age = 9999;
             }
         }
@@ -649,7 +659,7 @@ internal sealed partial class ReceptionFight : OwnFight
     }
 
     // walked over, or fetched with the sword; his old one stays there (not the 9,812: nobody wants it)
-    private void PickUp(Floor floor, (int X, int Y) feet)
+    private void PickUp(Floor floor)
     {
         if (_does is not (Does.Spins or Does.Calls))
         {
@@ -658,12 +668,12 @@ internal sealed partial class ReceptionFight : OwnFight
         foreach (var ticket in _tickets)
         {
             ticket.Age++;
-            float far = FightTools.Far(ticket.X, ticket.Y, feet.X, feet.Y);
-            ticket.Fresh &= far < 26;
-            if (ticket.Age < 24 || ticket.Fresh || far > 15 && !FightTools.IsCut(floor, ticket.X, ticket.Y - 6, 34, 16))
+            ticket.Fresh = ticket.Fresh && FightCrew.Who(floor, ticket, static (t, at) => FightTools.Far(t.X, t.Y, at.X, at.Y) < 26) != null;
+            if (ticket.Age < 24 || ticket.Fresh || (FightCrew.Who(floor, ticket, static (t, at) => FightTools.Far(t.X, t.Y, at.X, at.Y) <= 15) ?? FightCrew.WhoCuts(floor, ticket.X, ticket.Y - 6, 34, 16)) is not { } finder)
             {
                 continue;
             }
+            _holder = Crew.IsMany ? finder.Number - 1 : 0;
             Game.Sound.PlayEffect(SoundEffect.ItemPickup);
             int old = _mine;
             _mine = ticket.Number;
