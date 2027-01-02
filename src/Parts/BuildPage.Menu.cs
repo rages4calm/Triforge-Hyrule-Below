@@ -18,7 +18,9 @@ internal sealed partial class BuildScreen
     private LetterPad _pad;
     private (int X, int Y) _padAt;
     private string _seven, _sevenWhy;       // the letters, or why there are none
-    private bool _copied;
+    private bool _copied, _down;
+    private TowerPost.Mine[] _mine;         // his towers with seven letters, and what became of them; null: not asked yet
+    private int _oneOfMine;
 
     private void OpenMenu()
     {
@@ -29,19 +31,58 @@ internal sealed partial class BuildScreen
         [
             new(() => "Another floor", () => $"On top of this one. {BuildItems.AnotherFloor.Price} rupees' worth of stone.", () => Floors(_work.Add(Here == null ? 0 : _floor, false), 1)),
             new(() => "Copy this floor", () => "The same once more, on top of it.", () => Floors(Here == null ? "There is no floor here." : _work.Add(_floor, true), 1)),
-            new(() => "One floor up", () => "It changes places with the one above.", () => Floors(_work.Move(_floor, 1), 1)),
-            new(() => "One floor down", () => "It changes places with the one below.", () => Floors(_work.Move(_floor, -1), -1)),
+            new(() => $"Move it: < {(_down ? "down" : "up")} >", () => _down ? "It changes places with the one below." : "It changes places with the one above.", () => Floors(_work.Move(_floor, _down ? -1 : 1), _down ? -1 : 1), _ => _down = !_down),
             new(() => "Empty this floor", () => "Everything out. The walls stay.", () => Floors(_work.Clear(_floor), 0)),
             new(() => "Take this floor away", () => "Y brings it back.", () => Floors(_work.Remove(_floor), 0)),
             new(() => "Do it again", () => "What Y took back.", () => Again()),
             new(() => "A name for the house", () => House.Name == "" ? "It has none yet." : House.Name, OpenName, Gap: true),
             new(() => $"Example: < {ExampleName} >", () => "A finished tower instead of yours. Y brings yours back.", TakeExample, by => _example = (_example + by + Blueprints.All.Length) % Blueprints.All.Length),
             new(() => "Copy the whole tower", () => "As text, for the clipboard. Nothing is sent.", CopyAll, Gap: true),
-            new(() => "Make seven letters", () => TowerPost.IsThere ? "Sends your tower and your file's name to carl-prewitt.com." : "There is no post office here.", MakeSeven),
+            new(() => "Make seven letters", () => TowerPost.IsThere ? "Sends the tower, your file's name and your key to carl-prewitt.com." : "There is no post office here.", MakeSeven),
+            new(() => Theirs is { } one ? $"On: < {(one.Name.Length > 18 ? one.Name[..18] : one.Name)} >" : "What they said", TheySaid, AskThem, by => _oneOfMine += by),
             new(() => "Paste a tower", () => "Somebody's text instead of yours. Y brings yours back.", Paste),
             new(() => "Close", () => "Everything is kept.", Close, Gap: true),
         ];
         _order = Math.Min(_order, _orders.Length - 1);
+    }
+
+    // ---- what became of the towers he gave away
+
+    private TowerPost.Mine Theirs => _mine is { Length: > 0 } ? _mine[(_oneOfMine % _mine.Length + _mine.Length) % _mine.Length] : null;
+
+    private string TheySaid()
+    {
+        if (TowerPost.IsBusy)
+        {
+            return "One moment...";
+        }
+        if (Theirs is not { } one)
+        {
+            return _mine != null ? "No tower of yours has seven letters yet." : TowerPost.IsThere ? "Asks carl-prewitt.com. Sends your key, nothing else." : "There is no post office here.";
+        }
+        var (climbs, _, falls, stars) = one.Word;
+        return climbs == 0 ? $"{one.Id}: fetched {one.Fetched} times. No review yet." : $"{one.Id}: {climbs} {(climbs == 1 ? "review" : "reviews")}, {stars / 10}.{stars % 10} stars, {falls} {(falls == 1 ? "fall" : "falls")}.";
+    }
+
+    private void AskThem()
+    {
+        if (!Went(TowerPost.IsThere ? null : "There is no post office here.", SoundEffect.Chime) || TowerPost.IsBusy)
+        {
+            return;
+        }
+        _says = null;
+        TowerPost.Ask((mine, why) =>
+        {
+            _mine = mine ?? _mine;
+            if (why != null)
+            {
+                Went(why, SoundEffect.Error);
+            }
+            else
+            {
+                Game.Sound.PlayEffect(SoundEffect.Secret);
+            }
+        });
     }
 
     private string ExampleName => Blueprints.All[_example] switch { "small" => "small", "every" => "all machines", _ => "cruel" };

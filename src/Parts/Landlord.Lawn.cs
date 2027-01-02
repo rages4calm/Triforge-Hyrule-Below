@@ -301,7 +301,7 @@ internal sealed partial class Landlord
         int y = 60;
         Draw(list, 128 - list.Width / 2, y);
         var on = _rows[_line];
-        string foot = _no ?? (on is Row.Open or Row.Door ? People() : on == Row.Event ? Events.Morning(House.Today) : on == Row.Plans ? Tower.Blue.Floors.Count < House.Room ? $"Room for {House.Room} floors" : "More room with more stars" : null);
+        string foot = _no ?? (on is Row.Open or Row.Door ? People() : on == Row.Event ? Events.Morning(House.Today) : on == Row.Plans ? Tower.Blue.Floors.Count < House.Room ? $"Room for {House.Room} floors" : "More room with more guests and stars" : null);
         if (foot != null)
         {
             int k = 0;

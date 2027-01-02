@@ -182,7 +182,7 @@ internal sealed partial class NewFilePage
                 {
                     canvas.DrawImage(k * 10 + 5 <= word.Stars ? HouseArt.StarOn : HouseArt.StarOff, 0, middle - 48 + k * 20, box.Y + 72);
                 }
-                Write(canvas, $"{word.Climbs} climbed it, {word.Won} got to the flag, {word.Falls} {(word.Falls == 1 ? "fall" : "falls")}.", middle, box.Y + 88, White);
+                Write(canvas, $"{word.Climbs} got to the flag and told us, with {word.Falls} {(word.Falls == 1 ? "fall" : "falls")}.", middle, box.Y + 88, White);
             }
             else
             {

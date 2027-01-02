@@ -99,6 +99,7 @@ A tower you built is a long text you can copy and send to a friend yourself. Not
 - **Make the letters:** the tower, its name, the name of your game file as its builder, how many floors it has, the version of the mod, and the random key of the rankings (so that only you can take it back).
 - **Type somebody's letters:** these letters, nothing else. What comes back is read as a tower and nothing else, and checked as strictly as a code from the clipboard.
 - **Send a review** after a friend's tower: how far you got, your falls, your stars, and the random key.
+- **What they said:** asks how often your towers were fetched and what the reviews say. Sends the random key, nothing else.
 - **Take it back:** "Delete my results" in the rankings' menu takes your towers and reviews off the server, too.
 - Everybody who has the seven letters can get the tower. Do not put into its signs or its name what strangers should not read.
 
