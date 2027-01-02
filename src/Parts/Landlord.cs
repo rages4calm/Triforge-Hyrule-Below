@@ -28,6 +28,9 @@ internal sealed partial class Landlord : Part
     /// Nothing is written while guests are in: who stops in the middle of a day begins that morning again.
     public bool IsUnsaved => IsDay;
 
+    /// That morning, as long as guests are in: what a file gets when he stops now (the climb's text, the game's block).
+    public (string Climb, byte[] Block)? ToKeep => IsDay && _keptClimb != null && _keptBlock != null ? (_keptClimb, _keptBlock) : null;
+
     private static House House => Tower.Climb.House;
 
     private static Visitors Visitors => Tower.Part<Visitors>();
