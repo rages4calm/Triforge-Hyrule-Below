@@ -202,7 +202,7 @@ internal sealed class Journey : Trip
         {
             size *= .35f + .65f * Scene.Smooth(Frame / 50f);
         }
-        LinkPicture.Paint(scene, LinkAt.X - (scene.View.CamX - 128), LinkAt.Y - (scene.View.CamY - 113), size);
+        LinkPicture.Paint(scene, LinkAt.X - (scene.View.CamX - 128), LinkAt.Y - (scene.View.CamY - 113), size, Frame, t);
     }
 
     public override void Stop()

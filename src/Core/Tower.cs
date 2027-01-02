@@ -509,6 +509,7 @@ internal sealed class Tower
         {
             Leave(_next.Way);
             (Trip, _next) = (_next, null);
+            SetOff();
             Trip.Start(Here ?? Shown);
             Here = null;
         }
@@ -516,6 +517,7 @@ internal sealed class Tower
         {
             bool thrown = Frame - _hurtAt[Crew.Now] < 40;
             Leave(stairs ? Way.Stairs : thrown ? Way.Thrown : Way.Hole);
+            SetOff();
             if (at >= 0 && at != Here.Number && (pit || m.subsubmodule_index == 2 && m.staircase_var1 < 9))
             {
                 // (in a boss rush nobody falls down a floor)
@@ -536,6 +538,11 @@ internal sealed class Tower
             Trip.Stop();
             Here = Trip.To;
             _arriving = Trip.Way;
+            if (Trip.Way != Way.Stairs)
+            {
+                Company.Arrive(Here);
+            }
+            Company.OnePicture(false);
             _done = (Trip as Journey)?.Done;
             _left = false;
             Trip = null;
@@ -543,7 +550,14 @@ internal sealed class Tower
         else if (Trip == null && _left && Game.World.IsPlaying)
         {
             _left = false;   // (he turned round on the first step)
+            Company.OnePicture(false);
         }
+    }
+
+    private static void SetOff()
+    {
+        Company.Starts();
+        Company.OnePicture(Crew.IsMany);
     }
 
     private void Leave(Way way)

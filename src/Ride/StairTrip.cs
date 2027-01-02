@@ -106,7 +106,7 @@ internal sealed class StairTrip : Trip
         float y = _linkY + (_landY + To.OffY - _linkY) * Scene.Smooth(_part);
         float size = .35f + .65f * Scene.Smooth(_part * 1.15f);
         Tower.Part<Umbrella>().Paint(scene, Frame, x - (scene.View.CamX - 128), y - (scene.View.CamY - 113), size);
-        LinkPicture.Paint(scene, x - (scene.View.CamX - 128), y - (scene.View.CamY - 113), size);
+        LinkPicture.Paint(scene, x - (scene.View.CamX - 128), y - (scene.View.CamY - 113), size, Frame, _part);
     }
 
     public override void Stop() => Machine.ShowSprites();
