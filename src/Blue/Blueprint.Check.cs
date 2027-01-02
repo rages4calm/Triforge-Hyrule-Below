@@ -314,6 +314,15 @@ internal sealed partial class Blueprint
                 return "Not on the machine. It moves.";
             }
         }
+        if (t.What == Thing.Star && Around(1, k => s.At(k & 63, k >> 6) != Storey.Floor || s.Kind[k] != 0))
+        {
+            return "A star wants firm floor all round.";
+        }
+        if (t.What == Thing.Foe && BlueFoes.Of(t.Kind).Room > 1 && Around(2, k => s.At(k & 63, k >> 6) == Storey.Wall))
+        {
+            return "It needs more room around it.";
+        }
+        bool Around(int far, Func<int, bool> bad) => Enumerable.Range(0, (2 + 2 * far) * (2 + 2 * far)).Any(k => bad(Math.Clamp(y - far + k / (2 + 2 * far), 0, N - 1) * N + Math.Clamp(x - far + k % (2 + 2 * far), 0, N - 1)));
         for (int j = y; j < y + 2 * h; j++)
         {
             for (int i = x; i < x + 2 * w; i++)

@@ -13,6 +13,7 @@ internal sealed partial class Storey
     public readonly Dictionary<int, int> Ends = new();         // where a wall ends in the open air: its outer line goes round that end; 0 west, 1 east, 2 north, 3 south
     public readonly Dictionary<int, int> Seam = new();         // innermost tiles of the diagonal walls (the floor goes on under their inner half)
     public readonly List<(int SrcX, int SrcY, int W, int H, int X, int Y)> Stamps = new(); public readonly HashSet<int> Lawn = new();   // whole pieces of the overworld (pixels there, pixels here) on grass
+    public bool Beds;                                          // its grass lies in beds on the floor, with an edge (StoreyDraw.Bed)
     public readonly List<(int X, int Y)> Squares = new(), Gaps = new();   // on a star's floor: the squares that come and go (left upper corners in pixels), and those that are missing at first
     public readonly List<(int X, int Y, string What)> Finds = new();   // special chests: "great" (4 x 3 tiles), "drop" (2 x 2, on an island nobody walks to); Whole() does not ask for them
     public (int X, int Y, int W, int H)? Catch;                // the drop chest's island: who falls into its pit's reach lands on it

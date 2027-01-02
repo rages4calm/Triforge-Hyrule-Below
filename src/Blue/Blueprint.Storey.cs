@@ -23,6 +23,8 @@ internal sealed partial class Blueprint
     /// The left upper tile of a thing (2 x 2 tiles).
     public static (int X, int Y) TileOf(BlueThing thing) => (Left + 2 * thing.X, TopRow + 2 * thing.Y);
 
+    public Blueprint Copy() => new() { Name = Name, Author = Author, Floors = [.. Floors.Select(f => f.Copy())] };
+
     /// What this floor is for the rest of the tower.
     public FloorKind KindOf(int number) => this[number] is not { } floor ? FloorKind.Roof : floor.Find(Thing.Boss) != null ? FloorKind.Boss : floor.Find(Thing.Captain) != null ? FloorKind.Captain : FloorKind.Rooms;
 
@@ -53,7 +55,7 @@ internal sealed partial class Blueprint
 
     private static Storey Rooms(BlueFloor floor, string look, int down, int up)
     {
-        var s = new Storey { Look = look, Name = "blue " + floor.Shape.ToString().ToLowerInvariant(), Trick = floor.Machine is Trick.Crumble or Trick.Star or Trick.Belts or Trick.Ice or Trick.Blocks or Trick.Edge ? floor.Machine : Trick.None };
+        var s = new Storey { Beds = true, Look = look, Name = "blue " + floor.Shape.ToString().ToLowerInvariant(), Trick = floor.Machine is Trick.Crumble or Trick.Star or Trick.Belts or Trick.Ice or Trick.Blocks or Trick.Edge ? floor.Machine : Trick.None };
         Outline(s, floor.Shape).Walls();
         var good = SquaresOf(floor.Shape);
         for (int k = 0; k < Wide * High; k++)

@@ -5,7 +5,7 @@ namespace HyruleBelow;
 
 /// A storey for the game (its room definition, its tiles) and for the view (its picture, seen from the floors above).
 /// Define and Read borrow the game; everything else in here is pure and may run on any thread.
-internal static class StoreyDraw
+internal static partial class StoreyDraw
 {
     /// What the game drew of a room, and the graphics to turn it into a picture.
     public sealed class Drawn
@@ -242,7 +242,7 @@ internal static class StoreyDraw
         }
         foreach (var (tile, way) in s.Seam)
         {
-            Corner(tile, (x, y) => way switch { 0 => x + y > 8, 1 => x < y - 1, 2 => x > y + 1, _ => x + y < 6 }, i => px[i] = grown ? Grass : floor[i]);
+            Corner(tile, (x, y) => way switch { 0 => x + y > 8, 1 => x < y - 1, 2 => x > y + 1, _ => x + y < 6 }, i => px[i] = grown && !s.Beds ? Grass : floor[i]);
         }
         Ends(s, px);
         s.Well.Paint(px);
@@ -317,7 +317,7 @@ internal static class StoreyDraw
         {
             if (Lawn(i))
             {
-                px[i] = Grass;
+                px[i] = s.Beds ? Bed(lawn, i, px[i]) : Grass;
             }
         }
         foreach (var (sx, sy, w, h, x0, y0) in s.Stamps)
