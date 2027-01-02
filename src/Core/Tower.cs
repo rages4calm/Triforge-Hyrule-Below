@@ -70,6 +70,9 @@ internal sealed class Tower
     public Buttons Held => Riding && Crew.IsMany ? _held[0] | _held[1] | _held[2] | _held[3] : _held[Crew.Now];
     public Buttons Pressed => Riding && Crew.IsMany ? _pressed[0] | _pressed[1] | _pressed[2] | _pressed[3] : _pressed[Crew.Now];
     /// Of any of them: a page that is for everybody.
+    /// What anybody holds.
+    public Buttons HeldByAny => Crew.IsMany ? HeldBy(0) | HeldBy(1) | HeldBy(2) | HeldBy(3) : Held;
+
     public Buttons PressedByAny => Crew.IsMany ? _pressed[0] | _pressed[1] | _pressed[2] | _pressed[3] : _pressed[0];
     internal Buttons PressedBy(int who) => _pressed[who];
     internal Buttons HeldBy(int who) => _held[who];
@@ -466,6 +469,10 @@ internal sealed class Tower
         if (playing && _arriving is { } way)
         {
             _arriving = null;
+            if (way == Way.Load)
+            {
+                Company.Arrive(Here, later: true);
+            }
             Arrive(way);
             var done = _done;
             _done = null;
@@ -474,6 +481,7 @@ internal sealed class Tower
         if (playing)
         {
             Fallen();
+            Company.Spread(Here);
             Parts.Frame(Here);
         }
         Parts.Always();
@@ -509,7 +517,7 @@ internal sealed class Tower
         {
             Leave(_next.Way);
             (Trip, _next) = (_next, null);
-            SetOff();
+            SetOff(false);
             Trip.Start(Here ?? Shown);
             Here = null;
         }
@@ -517,7 +525,7 @@ internal sealed class Tower
         {
             bool thrown = Frame - _hurtAt[Crew.Now] < 40;
             Leave(stairs ? Way.Stairs : thrown ? Way.Thrown : Way.Hole);
-            SetOff();
+            SetOff(pit);
             if (at >= 0 && at != Here.Number && (pit || m.subsubmodule_index == 2 && m.staircase_var1 < 9))
             {
                 // (in a boss rush nobody falls down a floor)
@@ -554,9 +562,9 @@ internal sealed class Tower
         }
     }
 
-    private static void SetOff()
+    private static void SetOff(bool pit)
     {
-        Company.Starts();
+        Company.Starts(pit);
         Company.OnePicture(Crew.IsMany);
     }
 

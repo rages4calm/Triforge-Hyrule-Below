@@ -158,9 +158,9 @@ internal sealed class Hud : Part
         int over = _y - _part.Area.Y;
         int y = at.Y + over + down;
         Machine.InFront(picture, at.X, y - (Game.Graphics.View.Current.Taller ? 8 : 0));
-        if (Crew.IsMany && !Tower.Riding)
+        if (Crew.IsMany)
         {
-            return;   // (that view is not the picture's own size then)
+            return;   // (that one is in the game's display, which is seen on a ride too)
         }
         Tower.Scene?.Over.Add((picture, at.X, y));   // (on a ride the game shows no sprites: into the view itself too)
     }

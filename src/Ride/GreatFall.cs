@@ -54,6 +54,9 @@ internal sealed class GreatFall : Trip
     private int _walk;                       // frames to the edge
     private Facing _way;                     // how he looked
     private ActorPicture _first;
+    private readonly LinkPlayer _whose = Game.Players.Current;   // it is about him; the others follow him down
+    private List<Company.Fellow> _fellows = new();
+    private (int X, int Y)[] _beside;
     private bool _entered, _over;
     private int _dip, _held, _bell, _bright;
     private SpriteFrame[] _birds;
@@ -77,6 +80,13 @@ internal sealed class GreatFall : Trip
         (_x, _y) = from.LinkAt;
         _way = Game.Link.Facing;
         _first = LinkPicture.Now(false);
+        if (Crew.IsMany)
+        {
+            (_x, _y) = (_whose.X - from.ToWorldX(0), _whose.Y - from.ToWorldY(0));
+            _way = _whose.Facing;
+            _first = Crew.PictureOf(_whose);
+            _fellows = Company.Fellows(from, _whose);
+        }
         (_camX, _camY) = (Game.Camera.X - from.ToWorldX(0) + from.OffX, Game.Camera.Y - from.ToWorldY(0) + from.OffY);
         _shift = Machine.CameraShift();
         // to the edge, not through the chicken
@@ -250,8 +260,8 @@ internal sealed class GreatFall : Trip
     // Start, or A held for a moment: the next part, with a short dip into black
     private void Skipping()
     {
-        _held = (Tower.Held & Buttons.A) != 0 ? _held + 1 : 0;
-        if (_dip == 0 && ((Tower.Pressed & Buttons.Start) != 0 || _held > 24) && !(_act == Act.Landing && _t > Stairs - 12))
+        _held = (Tower.HeldByAny & Buttons.A) != 0 ? _held + 1 : 0;
+        if (_dip == 0 && ((Tower.PressedByAny & Buttons.Start) != 0 || _held > 24) && !(_act == Act.Landing && _t > Stairs - 12))
         {
             _dip = 1;
         }
@@ -314,7 +324,7 @@ internal sealed class GreatFall : Trip
     {
         Game.Actors.AreHeld = false;
         Game.Link.Pose = null;
-        Game.Link.Facing = Facing.Up;
+        Crew.Each(link => link.Facing = Facing.Up);
         Game.Memory.INIDISP_copy = 15;
         Machine.ShowSprites();
     }
@@ -382,7 +392,7 @@ internal sealed class GreatFall : Trip
         (view.Lift, view.Fade) = (0, 1);
         scene.Floors(100, 100, false);
         float top = eyeY - 24;
-
+        Follow(view, all, top);
 
         if (_how == Start_.Chickens)
         {
@@ -427,6 +437,27 @@ internal sealed class GreatFall : Trip
         else
         {
             Walked(view, all);
+        }
+    }
+
+    // the others look after him, and then they go the same way
+    private void Follow(TowerView view, int all, float top)
+    {
+        foreach (var one in _fellows)
+        {
+            int goes = (_how == Start_.Shoved ? _walk + Tips + 8 : Drops + 12) + 15 * one.Number;
+            float gone = _how == Start_.Chickens ? Chickens.Front(top, all) - (one.Y + 23) + 20 : Math.Max(0, all - goes) * 2.7f;
+            float y = one.Y + gone * (_how == Start_.Chickens ? 1.08f : 1);
+            if (y < EdgeY + 19)
+            {
+                var facing = _how == Start_.Chickens && all > 6 ? Facing.Up : gone > 0 || _how == Start_.Chickens ? Facing.Down : Math.Abs(_x - one.X) > 12 ? _x < one.X ? Facing.Left : Facing.Right : Facing.Down;
+                _cast.Add((y + 23, () => Person(view, all < 3 ? one.First : _looks[BodyPose.Walking, gone > 0 ? 1 + all / 3 % 8 : 0, facing], one.X, y, who: one.One, own: all < 3)));
+            }
+            else
+            {
+                float after = (y - EdgeY - 19) / (_how == Start_.Chickens ? 7.8f : 2.7f);
+                _cast.Add((9000, () => Falling(view, one.X + 4 * MathF.Sin(all * .5f + one.Number), Math.Min(y, EdgeY + 90), after, all + 9 * one.Number, one.One)));
+            }
         }
     }
 
@@ -513,7 +544,7 @@ internal sealed class GreatFall : Trip
     }
 
     // over the edge and down: smaller and smaller, behind the roof where that is over him. t: frames since nothing holds him
-    private void Falling(TowerView view, float x, float y, float t, int beat)
+    private void Falling(TowerView view, float x, float y, float t, int beat, LinkPlayer who = null)
     {
         float z = .62f * t * t;
         if (z > 5000)
@@ -521,7 +552,7 @@ internal sealed class GreatFall : Trip
             return;
         }
         var look = t < 16 ? _looks[BodyPose.FallingIntoHole, 0, Facing.Down] : _looks[BodyPose.Walking, 1 + beat / 3 % 8, (beat / 5 % 4) switch { 0 => Facing.Down, 1 => Facing.Left, 2 => Facing.Up, _ => Facing.Right }];
-        Person(view, look, x, y, z, shadow: false);
+        Person(view, look, x, y, z, shadow: false, who: who);
     }
 
     // the dark one with no face; at the edge it looks down after him
@@ -532,17 +563,17 @@ internal sealed class GreatFall : Trip
     }
 
     // one of his pictures; x, y: his body's left upper corner in pixels of the tower
-    private void Person(TowerView view, ActorPicture look, float x, float y, float z = 0, float size = 1, bool shadow = true, bool dark = false, int seen = 256)
+    private void Person(TowerView view, ActorPicture look, float x, float y, float z = 0, float size = 1, bool shadow = true, bool dark = false, int seen = 256, LinkPlayer who = null, bool own = false)
     {
         if (look == null)
         {
             return;
         }
-        if (shadow && look != _first && _looks.Shadow is { } under)
+        if (shadow && !own && look != _first && _looks.Shadow is { } under)
         {
             view.Things.Add(new(under.Image.GetPixels(), under.Image.Width, under.Image.Height, x + under.OffsetX, y + under.OffsetY, z, size, 0, 0) { Seen = seen });
         }
-        var image = look.Image;
+        var image = !Crew.IsMany || own || look == _first ? look.Image : Company.Dressed(look.Image, who ?? _whose);   // (the pictures are of the one the game follows)
         int edge = dark ? 1 : 0;
         view.Things.Add(new(dark ? Shadow.Dark(image) : image.GetPixels(), image.Width + 2 * edge, image.Height + 2 * edge,
             x + 8 + (look.OffsetX - edge - 8) * size, y + 12 + (look.OffsetY - edge - 12) * size, z, size, 0, 0) { Seen = seen, Behind = z > 0 });
@@ -589,6 +620,17 @@ internal sealed class GreatFall : Trip
             float lx = view.CamX - 8 + 7 * MathF.Sin(beat * 9) * calm, ly = view.CamY - 13 + 5 * MathF.Sin(beat * 13) * calm + (1 - near) * 128 - behind * behind * 190;
             float size = LinkPicture.InTheAir * (.3f + .7f * near) * (1 + behind * .9f);
             _cast.Add((1, () => Person(view, InTheLift(t), lx, ly, 0, size, shadow: false)));
+        }
+        foreach (var one in _fellows)
+        {
+            int n = one.Number, late = t - 7 * (n + 1);
+            float near_ = Scene.Smooth((late - 16) / 62f), behind_ = Math.Max(0, (late - Leaves) / 24f), side = n == 0 ? -25 : n == 1 ? 25 : 0;
+            if (late > 16 && behind_ < 1.3f)
+            {
+                float lx = view.CamX - 8 + side + 6 * MathF.Sin(beat * 8 + n) * calm, ly = view.CamY - 13 + (n == 2 ? -24 : 3) + 5 * MathF.Sin(beat * 11 + n * 2) * calm + (1 - near_) * 128 - behind_ * behind_ * 190;
+                float size = LinkPicture.InTheAir * (.3f + .7f * near_) * (1 + behind_ * .9f);
+                _cast.Add((0, () => Person(view, InTheLift(t < Calm ? t + 11 * (n + 1) : Math.Max(Calm, late)), lx, ly, 0, size, shadow: false, who: one.One)));
+            }
         }
 
         // the display and its bell
@@ -640,7 +682,7 @@ internal sealed class GreatFall : Trip
             if (t is > 0 and < 1)
             {
                 float away = 1 - Scene.Smooth(t / .16f) + Scene.Smooth((t - .84f) / .16f);
-                Put(look, side * (30 + 190 * away), 12 + 3 * MathF.Sin(_t * .13f + side));
+                Put(look, side * ((_fellows.Count > 0 ? 56 : 30) + 190 * away), 12 + 3 * MathF.Sin(_t * .13f + side));
             }
         }
         if (h is < 90 and > 74)
@@ -690,6 +732,7 @@ internal sealed class GreatFall : Trip
             LiftSign.Draw(1, true, false);
             return;
         }
+        Land(view, t, x, y);
         float bounce = t < 14 ? 7 * MathF.Sin(t * MathF.PI / 14) : t < 22 ? 2 * MathF.Sin((t - 14) * MathF.PI / 8) : 0;
         var look = t < Sits ? _looks[BodyPose.Dying, 5, Facing.Down] : t < GetsUp ? _looks[BodyPose.InBed, 1, Facing.Down] : _looks[BodyPose.Walking, 0, Facing.Up];
         if (t is >= SwordSticks and < SwordSticks + 12)
@@ -711,6 +754,36 @@ internal sealed class GreatFall : Trip
             _cast.Add((Yard.Sword.Y + To.OffY, () => view.Things.Add(new(_sword.GetPixels(), _sword.Width, _sword.Height, Yard.Sword.X + To.OffX - _sword.Width / 2 + wobble, Yard.Sword.Y + To.OffY - _sword.Height - far * 190, 0, 1, 0, 0))));
         }
         LiftSign.Draw(t < Ground ? 1 : 0, true, _bright > 0, 8 - (int)(36 * Scene.Smooth((t - Long(Act.Landing) + 20) / 16f)));
+    }
+
+    // the others come down beside him, one after the other
+    private void Land(TowerView view, int t, float x, float y)
+    {
+        if (_fellows.Count == 0)
+        {
+            return;
+        }
+        _beside ??= Company.Beside(To, _land.X, _land.Y);
+        foreach (var one in _fellows)
+        {
+            int n = one.Number, at = t - 9 * (n + 1);
+            float ox = x + _beside[n].X, oy = y + _beside[n].Y;
+            if (at == 0)
+            {
+                Game.Sound.PlayEffect(SoundEffect.Thud);
+            }
+            if (at < 0)
+            {
+                float far = Math.Min(1, -at / 9f);
+                _cast.Add((oy, () => Ground_(view, ox, oy, 1 - .6f * far)));
+                _cast.Add((oy + 1, () => Person(view, _looks[BodyPose.FallingIntoHole, 0, Facing.Down], ox, oy - far * 150, 0, 1 + far * 1.8f, shadow: false, who: one.One)));
+                continue;
+            }
+            float bounce = at < 14 ? 6 * MathF.Sin(at * MathF.PI / 14) : 0;
+            int up = t - 7 * (n + 1);
+            var look = up < Sits ? _looks[BodyPose.Dying, 5, Facing.Down] : up < GetsUp ? _looks[BodyPose.InBed, 1, Facing.Down] : _looks[BodyPose.Walking, 0, Facing.Up];
+            _cast.Add((oy + 23, () => { Ground_(view, ox, oy, 1); Person(view, look, ox, oy - bounce, shadow: false, who: one.One); }));
+        }
     }
 
     private void Ground_(TowerView view, float x, float y, float size)

@@ -30,7 +30,7 @@ internal sealed class LastMorning : Part
     public override void Begin(bool resumed)
     {
         Forget();
-        _reading = Game.Events.Input.Read.Subscribe(input =>
+        _reading = Crew.Listen((input, _, _) =>
         {
             if (IsOn && Tower.Stage)
             {
@@ -113,10 +113,11 @@ internal sealed class LastMorning : Part
         {
             return;
         }
-        _held = (Tower.Held & Buttons.A) != 0 ? _held + 1 : 0;
+        _held = (Tower.HeldByAny & Buttons.A) != 0 ? _held + 1 : 0;
         var (x, y) = floor.LinkAt;
+        var walks = Crew.IsMany && _hitAt < 0 ? Company.OverTheEdge(floor) : null;
         _calm += _hitAt < 0 && y > 216 ? 1 : 0;   // (in the hall nobody can push him down)
-        if ((Tower.Pressed & Buttons.Start) != 0 || _held > 24)
+        if ((Tower.PressedByAny & Buttons.Start) != 0 || _held > 24)
         {
             Leave(GreatFall.Start_.Skipped);
         }
@@ -127,9 +128,9 @@ internal sealed class LastMorning : Part
                 Leave(GreatFall.Start_.Chickens);
             }
         }
-        else if (Opening.InTheAir(floor, x, y))
+        else if (Crew.IsMany ? walks != null : Opening.InTheAir(floor, x, y))
         {
-            Leave(GreatFall.Start_.Walked);
+            Crew.As(walks, () => Leave(GreatFall.Start_.Walked));
         }
         else if (_calm > Patience)
         {
@@ -153,6 +154,11 @@ internal sealed class LastMorning : Part
         _end--;
         var words = TheEndPicture;
         int away = Math.Max(0, 24 - _end);
+        if (Crew.IsMany)
+        {
+            Machine.InFront(words, 128 - words.Width / 2, 40 - away * 4);
+            return;
+        }
         Game.Graphics.DrawScreenInFront(words, 128 - words.Width / 2, 40 - away * 4);
     }
 

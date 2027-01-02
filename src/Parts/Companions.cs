@@ -34,6 +34,8 @@ internal sealed class Companions : Part
     /// There was company in this climb, at any time.
     public static bool Had(Climb climb) => climb.Notes.GetValueOrDefault(Most) > 1;
 
+    public override bool OnStage => true;
+
     public override void Begin(bool resumed)
     {
         Forget();
@@ -185,6 +187,7 @@ internal sealed class Companions : Part
         }
         if (Tower.Frame % 8 == 0)
         {
+            Company.Learn();
             for (int k = 0; k < Crew.Count; k++)
             {
                 _looks[k] = Crew.Stands(Crew.All[k]) && Crew.PictureOf(Crew.All[k]) is { } look ? look : _looks[k];
