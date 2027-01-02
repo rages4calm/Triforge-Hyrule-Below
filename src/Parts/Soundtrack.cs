@@ -45,7 +45,7 @@ internal static class Soundtrack
 
     private static ModContext s_context;
     private static readonly Dictionary<string, string> s_chosen = new();
-    private static readonly HashSet<string> s_silent = new();   // files that gave no sound: as it comes, until they are looked at again
+    private static readonly HashSet<string> s_silent = new();   // what gave no sound ("tune:16" is the tune as it comes from his pack): passed over, until it is looked at again
 
     public static List<Place> Places { get; private set; } = [];
 
@@ -217,13 +217,18 @@ internal static class Soundtrack
     public static string PathOf(string choice)
     {
         string path = choice.StartsWith("song:", StringComparison.Ordinal) ? s_context.PathOf($"Content/Music/{choice[5..]}.ogg") : IsHis(choice) ? Path.Combine(Home, choice[5..]) : null;
-        return path != null && !s_silent.Contains(choice) && IsMusic(path) ? path : null;
+        return path != null && !IsSilent(choice) && IsMusic(path) ? path : null;
     }
 
     /// Where it begins again, in seconds; null: as the file says.
     public static double? AgainOf(string choice) => choice.StartsWith("song:", StringComparison.Ordinal) ? s_songs.GetValueOrDefault(choice[5..]).Again : null;
 
     public static void GaveNoSound(string choice) => s_silent.Add(choice);
+
+    public static bool IsSilent(string choice) => s_silent.Contains(choice);
+
+    /// It was not its fault: nothing at all could be heard.
+    public static void Forgive(string choice) => s_silent.Remove(choice);
 
     /// The files may be others by now.
     public static void LookAgain() => s_silent.Clear();

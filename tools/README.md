@@ -124,6 +124,8 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_TUNES=1` | every change of the music in the log |
 | `HB_CHOOSE=place=choice,...`, `HB_SHUFFLE=1`, `HB_MUSICFILES=1` | the Tower soundtrack: these choices, a fixed mix; test files in the mod's `Music` folder (`Lab/SoundTest.cs` names them) |
 | `HB_BEND=0:0`, `HB_NOBUS=1`, `HB_MUTE=1`, `HB_SAYMUSIC=1` | "Music follows the climb" and "Music falls with you" off; no sound bus free; all music taken away; what the chip plays, in the log |
+| `HB_LISTEN=n`, `AUDIO='"soundEffects":false'` before `tools/lab.sh` | every n frames which tune was asked for and whether the chip plays; nothing but music in the sound. With `--WAV=file`: `python tools/listen.py file runs/NAME/Mods/mods.log` puts both side by side, place by place |
+| `HB_LISTENS=0`, `HB_MUSICIS=frame:241,...`, `HB_MUSICON=frame:0,frame:1` | how long nothing is heard counts in frames only (the lab is faster than the game); the game itself asks for a tune or a fade; the option Music off and on |
 | `HB_BENDER=folder`, `HB_PAGES=folder` | the bender alone with made-up music, as raw floats; the soundtrack's page as pictures |
 | `HB_CLOCK=1`, `HB_DAYSPEED=n` | every hour of the world and its weather in the log; the day goes n times faster |
 | `HB_CHECK=n` | n towers as pure logic: is every floor whole? |

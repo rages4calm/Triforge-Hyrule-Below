@@ -63,6 +63,7 @@ internal sealed partial class Tunes
         {
             _recordings = [BossOf(fight)];
         }
+        _recordings = [.. _recordings.Where(number => !Soundtrack.IsSilent("pack:" + number))];
     }
 
     // ---- the songs
@@ -101,14 +102,22 @@ internal sealed partial class Tunes
         {
             return;
         }
+        string name = "song:" + file;
+        if (Soundtrack.IsSilent(name))
+        {
+            return;   // (the boss's own tune plays)
+        }
         string path = $"Content/Music/{file}.ogg";
         if (!Game.Sound.PlayMusicFile(Tower.Context, path, again))
         {
             Tower.Say("no song: " + path);
+            Soundtrack.GaveNoSound(name);
             return;
         }
-        _again = s_read.Add(file) && singer.Clock != null;   // (it is read while the first beats go by: then once more, on the one)
+        bool isNew = s_read.Add(file);
+        _again = isNew && singer.Clock != null;   // (it is read while the first beats go by: then once more, on the one)
         (_singer, _song, _sung, _from) = (singer, file, 0, singer.Clock ?? 0);
+        Asked(isNew);
 #if LAB
         Tower.Say($"{Tower.Frame}: song {file}, clock {_from}");
 #endif
