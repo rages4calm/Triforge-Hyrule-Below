@@ -27,6 +27,43 @@ internal sealed class ReplayTest
         Game.Events.Frame.Ended.Subscribe(_ => Ended(), HandlerOrder.Late);   // (after the tower's own turn)
     }
 
+    /// HB_REPLAYOPEN=file, with HB_BEGIN=0: a recording of another run (its saves/replays/walk), opened in a game that knows nothing of it.
+    public static void Open()
+    {
+        int wait = 0, same = 0;
+        string[] first = File.ReadAllLines(Lab.Text("REPLAYOPEN") + ".moments");
+        Game.Events.Frame.Ended.Subscribe(_ =>
+        {
+            if (s_record == null)
+            {
+                if (Game.World.IsPlaying && ++wait == 40)
+                {
+                    s_record = ReplayRecord.Load(Lab.Text("REPLAYOPEN"));
+                    Tower.Say($"REPLAY opened, {s_record?.Frames} frames; reasons against it: {string.Join("; ", Game.Replay.Play(s_record))}");
+                }
+                return;
+            }
+            if (s_again.Count >= first.Length)
+            {
+                return;
+            }
+            s_again.Add(Now());
+            string now = s_again[^1].ToString();
+            if (now == first[s_again.Count - 1])
+            {
+                same++;
+            }
+            else if (s_again.Count - same < 4)
+            {
+                Tower.Say($"   frame {s_again.Count - 1}: first {first[s_again.Count - 1]}, again {now}");
+            }
+            if (s_again.Count == first.Length)
+            {
+                Tower.Say($"REPLAY RESULT, opened afresh: {same} of {first.Length} frames the same");
+            }
+        }, HandlerOrder.Late);
+    }
+
     // the lab's climb has no game file: here it gets one, as a player's has (replays only know those)
     private static void AsAFile()
     {
@@ -126,7 +163,7 @@ internal sealed class ReplayTest
             if (s_t > s_frames)
             {
                 s_record = Game.Replay.StopRecording();
-                s_record.Save("walk");   // (to open it in a game started afresh)
+                File.WriteAllLines(s_record.Save("walk") + ".moments", s_first.Select(m => m.ToString()));   // (to open it in a game started afresh: HB_REPLAYOPEN)
                 Robot.Keys = 0;
                 var why = Game.Replay.Play(s_record);
                 Tower.Say($"REPLAY {s_record.Frames} frames recorded, now played; reasons against it: {string.Join("; ", why)}");

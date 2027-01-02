@@ -106,6 +106,10 @@ internal static class Lab
         {
             ReplayTest.Load();
         }
+        if (Has("REPLAYOPEN"))
+        {
+            ReplayTest.Open();
+        }
         if (Has("PAGES"))
         {
             PageHost.Load();
