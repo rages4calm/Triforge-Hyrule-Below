@@ -104,7 +104,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_NUMBERS=0` | the option Numbers off (or 1: on) |
 | `HB_NOHUD=1`, `HB_THREADS=n` | no level bar; how many threads draw the view |
 | `HB_TELL=1` (or 2) | every arrival (every step of the game) in the log |
-| `HB_CREW=3`, `HB_CREWDO=wander,follow` | two to four Links; what the others do, one word for each (wander, follow, fight, still). `HB_CREWSPLIT=1`: each has a view of his own (else one picture for all), `HB_CREWVIEW=n`: the pictures show player n's |
+| `HB_CREW=3`, `HB_CREWDO=wander,follow` | two to four Links; what the others do, one word for each (wander, follow, fight, still). `HB_CREWSPLIT=1`: each has a view of his own (else one picture for all), `HB_CREWVIEW=n`: the pictures show player n's, `HB_CREWCPU=frame`: one more comes then, whom the computer plays |
 | `HB_CREWFROM=frame`, `HB_CREWUNTIL=frame` | they join then, they leave then (frames of the program) |
 | `HB_CREWAT=frame:player:x:y,...`, `HB_CREWHOLD=player:from:to:buttons,...` | puts one of them there; holds his buttons |
 | `HB_CREWDOWN=frame:player,...`, `HB_CREWHEARTS=n`, `HB_CREWTELL=n` | his last heart is gone; keeps so many hearts; every n frames in the log where they all are and how they do |

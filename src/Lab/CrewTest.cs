@@ -9,7 +9,7 @@ namespace HyruleBelow.Lab;
 /// one for all further ones; wander). HB_CREWSPLIT=1: each has a view of his own (else one picture for all), HB_CREWVIEW=n: the
 /// pictures show player n's. HB_CREWFROM=frame, HB_CREWUNTIL=frame: they come then, they leave then (frames of the program).
 /// HB_CREWAT=frame:player:x:y,... puts one there; HB_CREWHOLD=player:from:to:buttons,... holds buttons; HB_CREWDOWN=frame:player,...
-/// takes his last heart; HB_CREWTELL=n: where they are and how they do, every n frames; HB_CREWHEARTS=n: keeps so many.
+/// takes his last heart; HB_CREWCPU=frame: one more comes then, whom the computer plays (with HB_CREW=2 or 3); HB_CREWTELL=n: where they are and how they do, every n frames; HB_CREWHEARTS=n: keeps so many.
 internal sealed class CrewTest : Part
 {
 #pragma warning disable CA2255   // (so it joins the parts by itself, and the list in Lab.cs stays as it is)
@@ -26,6 +26,8 @@ internal sealed class CrewTest : Part
 
     public override bool OnStage => true;
 
+    private static ComputerPlayer _computer;
+
     private static int Many => Math.Clamp(Lab.Number("CREW", 1), 1, 4);
 
     // what player n (2 to 4) holds in this frame
@@ -34,6 +36,10 @@ internal sealed class CrewTest : Part
         if (player == 2)
         {
             s_frames++;
+        }
+        if (player == Many + 1 && _computer?.IsThere == true)
+        {
+            return Plays | (Lab.Has("CREWSPLIT") ? 0 : OneScreen) | 1ul << 21 | (ulong)(ushort)_computer.Held;   // (as the game's own words for him: the first of his kind)
         }
         if (player > Many || s_frames < Lab.Number("CREWFROM", 0) || s_frames >= Lab.Number("CREWUNTIL", int.MaxValue))
         {
@@ -97,6 +103,18 @@ internal sealed class CrewTest : Part
                 "still" => 0,
                 _ => Wander(k, n),
             });
+        }
+        if (Lab.Has("CREWCPU") && Tower.Playing)
+        {
+            if (n >= Lab.Number("CREWCPU", 1) && _computer == null)
+            {
+                _computer = Game.Players.AddComputer(PlayerColor.Purple, "Hortensia");
+                Tower.Say($"{n}: a player of the computer: {_computer}");
+            }
+            if (_computer?.Link is { } his)
+            {
+                _computer.Held = (Buttons)s_keys[his.Number - 1];
+            }
         }
         foreach (var at in Lab.List("CREWAT").Where(a => a[0] == n && Tower.Here != null && a[1] <= Game.Players.Links.Count))
         {
