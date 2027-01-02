@@ -66,6 +66,9 @@ internal sealed class Haunted : Part
         Forget();
     }
 
+    /// With several Links: he has to do with the one nearest to him.
+    public override (int X, int Y)? About(Floor floor) => _pieces.Count > 0 && !IsOver(floor) ? (floor.ToWorldX((int)_x), floor.ToWorldY((int)_y)) : null;
+
     private void Forget()
     {
         _pieces.Clear();
@@ -337,7 +340,7 @@ internal sealed class Haunted : Part
         }
     }
 
-    private static bool Near(int worldX, int worldY) => Math.Abs(worldX - Game.Link.X) < 130 && Math.Abs(worldY - Game.Link.Y) < 105;
+    private static bool Near(int worldX, int worldY) => Crew.NearestAt(worldX, worldY) is var (x, y) && Math.Abs(worldX - x) < 130 && Math.Abs(worldY - y) < 105;
 
     private void Glimmer(float x, float y, int many)
     {
@@ -756,7 +759,7 @@ internal sealed class Haunted : Part
         if (_says != null && Tower.Playing)
         {
             int high = GeraldArt.Bubble(_says, false).Height;
-            bool below = y - 4 - high - Game.Camera.Y < 56;
+            bool below = y - 4 - high - Machine.Top < 56;
             var bubble = GeraldArt.Bubble(_says, below);
             Game.Graphics.DrawWorldInFront(bubble, 0, Machine.KeepIn(x + HauntedArt.Wide / 2 - bubble.Width / 2, bubble.Width), below ? y + HauntedArt.High + 2 : y - 2 - high, 3);
         }

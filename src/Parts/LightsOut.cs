@@ -30,7 +30,8 @@ internal sealed class LightsOut : Part
     private float[] _glow = [];
     private int _age, _back, _seen, _heard;
     private float _dark;
-    private bool _on, _swung;
+    private bool _on;
+    private readonly bool[] _swung = new bool[Crew.Most];
 
     /// For the tests: this floor has no light, whatever the tower says; -1: all have.
     public static int Only { get; set; }
@@ -59,7 +60,8 @@ internal sealed class LightsOut : Part
         _lights.Clear();
         _sparks.Clear();
         _people.Clear();
-        (_age, _back, _seen, _heard, _dark, _on, _swung) = (0, 0, 0, 0, 0, false, false);
+        (_age, _back, _seen, _heard, _dark, _on) = (0, 0, 0, 0, 0, false);
+        Array.Clear(_swung);
     }
 
     // ---- what stands where
@@ -229,9 +231,30 @@ internal sealed class LightsOut : Part
             float want = _burn[i] == 0 ? 0 : _burn[i] > Burns * 2 / 3 ? 70 : _burn[i] > Burns / 3 ? 58 : 44;
             _glow[i] += (want - _glow[i]) * .12f;
         }
-        bool swing = Game.Link.IsSwingingSword || (Tower.Pressed & Buttons.A) != 0;
-        if (swing && !_swung)
+        Crew.Each(Strike, floor);
+        foreach (var shot in Game.Actors.OfType<Ancilla>())
         {
+            if (shot.Id is AncillaId.LampFlame or AncillaId.FireRodShot)
+            {
+                for (int i = 0; i < _burn.Length; i++)
+                {
+                    if (Math.Abs(shot.X - floor.ToWorldX(spots[i].X * 8)) < 18 && Math.Abs(shot.Y - floor.ToWorldY(spots[i].Y * 8)) < 18)
+                    {
+                        Fire(i);
+                    }
+                }
+            }
+        }
+    }
+
+    // his sword (or the button) lights the one he looks at
+    private void Strike(Floor floor)
+    {
+        ref bool swung = ref _swung[Crew.Now];
+        bool swing = Game.Link.IsSwingingSword || (Tower.Pressed & Buttons.A) != 0;
+        if (swing && !swung)
+        {
+            var spots = StandsOn(floor);
             var (lx, ly) = floor.LinkAt;
             bool spin = Game.Link.State is LinkState.SpinAttacking or LinkState.SpinAttackMotion;
             for (int i = 0; i < _burn.Length; i++)
@@ -249,20 +272,7 @@ internal sealed class LightsOut : Part
                 }
             }
         }
-        _swung = swing;
-        foreach (var shot in Game.Actors.OfType<Ancilla>())
-        {
-            if (shot.Id is AncillaId.LampFlame or AncillaId.FireRodShot)
-            {
-                for (int i = 0; i < _burn.Length; i++)
-                {
-                    if (Math.Abs(shot.X - floor.ToWorldX(spots[i].X * 8)) < 18 && Math.Abs(shot.Y - floor.ToWorldY(spots[i].Y * 8)) < 18)
-                    {
-                        Fire(i);
-                    }
-                }
-            }
-        }
+        swung = swing;
     }
 
     private void Fire(int i)
@@ -286,10 +296,19 @@ internal sealed class LightsOut : Part
         int wx = floor.ToWorldX(0), wy = floor.ToWorldY(0);
         var goals = Tower.Part<Goals>();
         bool lantern = Game.Items[ItemId.Lamp].Has;
-        float reach = goals.Flame > 0 ? 76 : lantern ? 62 : 48;
         foreach (var player in Crew.Standing)
         {
-            _lights.Add(new(player.X + 8 - wx, player.Y + 12 - wy, reach, 1, Hue.Warm));
+            _lights.Add(new(player.X + 8 - wx, player.Y + 12 - wy, goals.Carries(player) ? 76 : lantern ? 62 : 48, 1, Hue.Warm));
+        }
+        if (Crew.IsMany)
+        {
+            foreach (var player in Crew.All)
+            {
+                if (player.IsDown && !player.FellBelow && !player.IsSpectator)
+                {
+                    _lights.Add(new(player.X + 8 - wx, player.Y + 16 - wy, 30, .7f, Hue.Warm));   // (his candle lies beside him)
+                }
+            }
         }
         var spots = StandsOn(floor);
         for (int i = 0; i < _glow.Length; i++)
@@ -481,12 +500,13 @@ internal sealed class LightsOut : Part
 
     private static void Candles()
     {
-        if (Tower.Part<Goals>().Flame > 0)
-        {
-            return;   // (he has a better one)
-        }
+        var goals = Tower.Part<Goals>();
         foreach (var player in Crew.Standing)
         {
+            if (goals.Carries(player))
+            {
+                continue;   // (he has a better one)
+            }
             var candle = LightsOutArt.Candle.Image;
             var flame = LightsOutArt.Flames[Tower.Frame / 7 % 2].Image;
             Game.Graphics.DrawWorldInFront(candle, 0, player.X + 6, player.Y - 4, 2);
@@ -520,7 +540,7 @@ internal sealed class LightsOut : Part
     // ---- the darkness: a picture over the room, two dots a piece
 
     private const int Cell = 2, More = 24, Steps = 6;
-    private static readonly PictureStyle s_night = new() { InFront = true, Priority = 3, FootY = 9000, Scale = Cell, PivotX = 0, PivotY = 0 };
+    private static readonly PictureStyle s_night = new() { InFront = true, Priority = 3, FootY = 9000, Scale = Cell, PivotX = 0, PivotY = 0 }, s_wideNight = s_night with { Scale = 2 * Cell };
 
     private byte[] Ground(Floor floor)
     {
@@ -552,7 +572,16 @@ internal sealed class LightsOut : Part
     {
         var shape = Game.Graphics.View.Current;
         int left = (Game.Camera.X + Machine.CameraShift() - shape.Sides - More) & ~1, top = (Game.Camera.Y - More) & ~1;
-        int w = (256 + 2 * shape.Sides + 2 * More) / Cell, h = (240 + 2 * More) / Cell;
+        int wide = 256 + 2 * shape.Sides + 2 * More, high = 240 + 2 * More, cell = Cell;
+        if (Crew.IsMany)
+        {
+            // (all that they see together. Where the picture stands back, a piece is as small as ever with twice the dots)
+            var seen = Game.World.View;
+            cell = seen.Width > 500 || seen.Height > 300 ? 2 * Cell : Cell;
+            (left, top) = ((seen.X - More) & ~3, (seen.Y - More) & ~3);
+            (wide, high) = ((seen.Width + 2 * More + 3) & ~3, (seen.Height + 2 * More + 3) & ~3);
+        }
+        int w = wide / cell, h = high / cell;
         if (s_px.Length != w * h)
         {
             (s_px, s_shine, s_warm) = (new uint[w * h], new float[w * h], new float[w * h]);
@@ -566,7 +595,7 @@ internal sealed class LightsOut : Part
             // (a flame is never quite still)
             float reach = light.Hue == Hue.Warm ? light.Reach + 1.5f * MathF.Sin(Tower.Frame * .21f + n * 2) + (Tower.Frame / 5 * 7 + n * 3) % 3 - 1 : light.Reach;
             n++;
-            float cx = (light.X - fx) / Cell, cy = (light.Y - fy) / Cell, r = reach / Cell, soft = 1 / (r * .5f);
+            float cx = (light.X - fx) / cell, cy = (light.Y - fy) / cell, r = reach / cell, soft = 1 / (r * .5f);
             int x0 = Math.Max(0, (int)(cx - r)), x1 = Math.Min(w - 1, (int)(cx + r) + 1), y0 = Math.Max(0, (int)(cy - r)), y1 = Math.Min(h - 1, (int)(cy + r) + 1);
             for (int y = y0; y <= y1; y++)
             {
@@ -586,10 +615,10 @@ internal sealed class LightsOut : Part
         var ground = Ground(floor);
         for (int y = 0; y < h; y++)
         {
-            int gy = fy + y * Cell >> 1;
+            int gy = fy + y * cell >> 1;
             for (int x = 0; x < w; x++)
             {
-                int i = y * w + x, gx = fx + x * Cell >> 1;
+                int i = y * w + x, gx = fx + x * cell >> 1;
                 float night = (uint)gx < 256 && (uint)gy < 256 ? ground[gy * 256 + gx] : 120;
                 // in steps, as a console does it
                 float shade = MathF.Ceiling((1 - Math.Min(1, s_shine[i])) * Steps) / Steps;
@@ -600,6 +629,6 @@ internal sealed class LightsOut : Part
                 s_px[i] = (uint)a << 24 | (uint)blu << 16 | (uint)grn << 8 | (uint)red;
             }
         }
-        Game.Graphics.DrawWorld(new ModImage(w, h, s_px), 0, left, top, s_night);
+        Game.Graphics.DrawWorld(new ModImage(w, h, s_px), 0, left, top, cell == Cell ? s_night : s_wideNight);
     }
 }

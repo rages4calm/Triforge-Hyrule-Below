@@ -481,6 +481,9 @@ internal sealed class Goals : Part
         Crew.Each(Light, floor, setup);
     }
 
+    /// This one has the flame over his head.
+    public bool Carries(LinkPlayer one) => Flame > 0 && (!Crew.IsMany || Bearer.Number == one.Number);
+
     private LinkPlayer Bearer => _bearer < Crew.Count ? Crew.All[_bearer] : Crew.First;
 
     private void BurnDown()
