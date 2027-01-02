@@ -54,6 +54,10 @@ internal sealed class Losing : Part
         }
         var mode = Modes.Of(climb);
         int garden = mode switch { Mode.Walk => Math.Max(0, floor.Number - 1), Mode.OneBreath => 0, _ => LastGarden(floor.Number) };
+        if (Tower.Blue != null)
+        {
+            garden = Math.Max(garden, floor.Number - 3);   // (few have gardens: three floors are enough)
+        }
         var (x, y) = floor.LinkAt;
         Throw();
         if (!Tower.Ride(new Journey(garden, Way.Loss) { Each = Rain, Done = Wake }))

@@ -60,12 +60,14 @@ internal sealed class TowerMapPage : ModScreen
     private readonly Dictionary<int, uint[]> _plans = new();
     private readonly int _here;
     private readonly HashSet<int> _pictured = new();
+    private readonly int _top, _each;   // the roof's number, and how many rows a floor has
     private int _at, _time, _still;
 
     public TowerMapPage(Tower tower)
     {
         _tower = tower;
         _at = _here = tower.Here.Number;
+        (_top, _each) = (tower.Top, Math.Clamp(High / tower.Top, 2, 14));
     }
 
     public override void Update(ScreenInput input)
@@ -84,7 +86,7 @@ internal sealed class TowerMapPage : ModScreen
         }
         int step = (input.IsRepeated(Buttons.Up) ? 1 : 0) - (input.IsRepeated(Buttons.Down) ? 1 : 0)
             + (input.IsRepeated(Buttons.Right) ? 10 : 0) - (input.IsRepeated(Buttons.Left) ? 10 : 0);
-        int to = Math.Clamp(_at + step, 0, 100);
+        int to = Math.Clamp(_at + step, 0, _top);
         if (to != _at)
         {
             _at = to;
@@ -108,23 +110,27 @@ internal sealed class TowerMapPage : ModScreen
     private void Whole(Canvas canvas, int x, int y)
     {
         var climb = _tower.Climb;
-        for (int floor = 1; floor <= 100; floor++)
+        for (int floor = 1; floor <= _top; floor++)
         {
-            int row = y + High - floor * 2, part = (floor - 1) % 10, inset = floor / 34;   // (a little narrower towards the top)
-            uint stone = s_stone[(floor - 1) / 10];
+            int row = y + High - floor * _each, part = _tower.Blue != null ? 0 : (floor - 1) % 10, inset = floor * 2 / 68;   // (a little narrower towards the top)
+            uint stone = s_stone[_tower.Blue is { } blue ? blue[Math.Min(floor, _top - 1)]?.Look % 10 ?? 0 : (floor - 1) / 10];
             if (!Seen(floor))
             {
                 stone = Numbers.Mix(0xFF22120C, stone, .22f);
             }
-            canvas.FillRect(x + inset, row, Wide - 2 * inset, 2, Of(part == 9 ? Numbers.Mix(stone, White, .25f) : stone));
-            canvas.FillRect(x + inset, row, 2, 2, Of(Numbers.Mix(stone, White, .3f)));
-            canvas.FillRect(x + Wide - inset - 3, row, 3, 2, Of(Numbers.Mix(stone, 0xFF100808, .5f)));
-            // light in the windows where he has been
-            for (int k = 7 + floor / 2 % 2 * 4; Seen(floor) && (floor & 1) == 1 && part != 9 && k < Wide - 6; k += 8)
+            canvas.FillRect(x + inset, row, Wide - 2 * inset, _each, Of(part == 9 ? Numbers.Mix(stone, White, .25f) : stone));
+            canvas.FillRect(x + inset, row, 2, _each, Of(Numbers.Mix(stone, White, .3f)));
+            canvas.FillRect(x + Wide - inset - 3, row, 3, _each, Of(Numbers.Mix(stone, 0xFF100808, .5f)));
+            if (_each > 3)
             {
-                canvas.FillRect(x + k, row, 2, 2, new Color(248, 216, 120));
+                canvas.FillRect(x + inset, row, Wide - 2 * inset, 1, Of(Numbers.Mix(stone, 0xFF100808, .45f)));   // (few floors: each one is seen)
             }
-            if (part == 9 && floor < 100 && Seen(floor) && climb.Of(floor).Open || floor == 95 && Seen(95))
+            // light in the windows where he has been
+            for (int k = 7 + floor / (_each > 3 ? 1 : 2) % 2 * 4; Seen(floor) && ((floor & 1) == 1 || _each > 3) && part != 9 && k < Wide - 6; k += 8)
+            {
+                canvas.FillRect(x + k, row + (_each - 1) / 2, 2, 2 + _each / 7, new Color(248, 216, 120));
+            }
+            if (_tower.Blue != null ? Seen(floor) && _tower[floor].IsGarden : part == 9 && floor < 100 && Seen(floor) && climb.Of(floor).Open || floor == 95 && Seen(95))
             {
                 canvas.FillRect(x + inset, row, Wide - 2 * inset - 3, 2, Of(Green));   // a garden
             }
@@ -156,7 +162,7 @@ internal sealed class TowerMapPage : ModScreen
         canvas.FillRect(x - 5, at - 1, 1, 4, Of(Gold));
         canvas.FillRect(x + Wide + 1, at - 1, 1, 4, Of(Gold));
 
-        int Row(int floor) => y + High - Math.Max(0, floor * 2);
+        int Row(int floor) => y + High - Math.Max(0, floor * _each - (_each - 2) / 2);
     }
 
     // ---- one floor
@@ -166,7 +172,7 @@ internal sealed class TowerMapPage : ModScreen
         const int width = 168;
         int middle = x + width / 2;
         bool seen = Seen(_at);
-        Write(canvas, _at == 0 ? "The lawn" : _at == 100 ? "Floor 100" : "Floor " + _at, middle, y + 2, _at == _here ? Gold : White);
+        Write(canvas, _at == 0 ? "The lawn" : "Floor " + _at, middle, y + 2, _at == _here ? Gold : White);
         Write(canvas, Kind(seen), middle, y + 18, Grey);
         int mapX = middle - Side / 2, mapY = y + 37;
         if (seen)
@@ -227,7 +233,7 @@ internal sealed class TowerMapPage : ModScreen
             return (Rival.FloorNow == _at ? Rival.OnMap : "", "");
         }
         var floor = _tower[_at];
-        string stairs = _at == 100 || floor.IsGarden ? "" : floor.Record.Open || _at < climb.Highest ? "The stairs are open" : "The stairs are shut";
+        string stairs = _at == _top || floor.IsGarden ? "" : floor.Record.Open || _at < climb.Highest ? "The stairs are open" : "The stairs are shut";
         string left = Left(true);
         return left == "" ? (stairs, Rival.FloorNow == _at ? Rival.OnMap : "") : (left, stairs);
     }
@@ -251,7 +257,7 @@ internal sealed class TowerMapPage : ModScreen
         }
         var floor = _tower[number];
         var storey = floor.Storey;
-        uint stone = number == 0 ? 0xFF48A050 : s_stone[floor.Block], ground = Numbers.Mix(stone, White, .35f), wall = Numbers.Mix(stone, 0xFF180C08, .45f);
+        uint stone = number == 0 ? 0xFF48A050 : s_stone[floor.House], ground = Numbers.Mix(stone, White, .35f), wall = Numbers.Mix(stone, 0xFF180C08, .45f);
         var px = new uint[Side * Side];
         for (int y = 0; y < Storey.N; y++)
         {
@@ -293,7 +299,7 @@ internal sealed class TowerMapPage : ModScreen
     {
         var floor = _tower[number];
         var storey = floor.Storey;
-        if (storey.HasUp && number != 100)
+        if (storey.HasUp && number != _top)
         {
             Fill(px, storey.Up.X, storey.Up.Y, 4, 4, floor.Record.Open || number < _tower.Climb.Highest ? White : Red);
         }

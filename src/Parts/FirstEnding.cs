@@ -7,6 +7,8 @@ namespace HyruleBelow;
 /// the other world is to be seen (World) and how much of the evening (Evening).
 internal sealed class FirstEnding : Part
 {
+    public override bool OnlyInHundred => true;
+
     // the climb's notes
     private const string Told = "ending.credits", Cast = "ending.spell", Light = "ending.light";
 

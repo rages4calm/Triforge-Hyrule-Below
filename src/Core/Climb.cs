@@ -48,6 +48,9 @@ internal sealed class Climb
     /// A tower somebody built, as its code (Blueprint.Code.cs); null: the hundred floors of the seed.
     public string Blue { get; set; }
 
+    /// The seven letters that tower came by (TowerPost); null: it came as a long code, and nobody waits for a review.
+    public string BlueId { get; set; }
+
     /// The game file's own block (hearts, sword, items) as text, for the part that saves.
     public string Link { get; set; }
 

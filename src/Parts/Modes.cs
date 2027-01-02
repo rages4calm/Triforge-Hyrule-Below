@@ -47,7 +47,7 @@ internal static class Modes
     }
 
     /// Everybody begins this one with the same: nothing from his other climbs comes along.
-    public static bool IsEven => Tower.Now.Climb is { } climb && Of(climb) is Mode.Day or Mode.Rush;
+    public static bool IsEven => Tower.Now.Climb is { } climb && (climb.Blue != null || Of(climb) is Mode.Day or Mode.Rush);
 
     public static Mode[] Open
     {

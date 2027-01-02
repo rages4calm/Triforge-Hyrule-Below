@@ -58,7 +58,7 @@ internal sealed class SoundTest : Part
         }
         if (Tower.Frame == 30)
         {
-            Tower.Say("JUKEBOX has room on " + string.Join(" ", Enumerable.Range(1, 19).Select(k => k * 5).Where(f => (f % 10 == 0 || f == 95) && Jukebox.Fits(Tower[f].Storey))));
+            Tower.Say("JUKEBOX has room on " + string.Join(" ", Enumerable.Range(1, 19).Select(k => k * 5).Where(f => Tower[f] != null && (f % 10 == 0 || f == 95) && Jukebox.Fits(Tower[f].Storey))));
         }
         if (Tower.Frame == 30 && Lab.Has("PAGES"))
         {

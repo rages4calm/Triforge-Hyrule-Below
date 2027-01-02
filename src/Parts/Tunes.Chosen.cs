@@ -26,9 +26,13 @@ internal sealed partial class Tunes
         {
             return "";
         }
-        if (floor.IsGarden)
+        if (floor.IsGarden || floor.IsCalmRoof)
         {
             return Record ?? Soundtrack.For("garden");
+        }
+        if (Record != null)
+        {
+            return Record;   // (a jukebox in a built tower)
         }
         return _playing switch
         {
@@ -36,7 +40,7 @@ internal sealed partial class Tunes
             MusicTrack.GanonFight => Soundtrack.For("roof"),
             MusicTrack.Boss when Boss.Waiting(floor) is OwnFight own && (IsChosen(own) || Options.Songs) => Soundtrack.For(Soundtrack.IdOf(own)),
             MusicTrack.Boss => Soundtrack.For("boss"),
-            _ => _playing == s_blocks[floor.Block] ? Soundtrack.For(s_places[floor.Block]) : "",
+            _ => _playing == s_blocks[floor.House] ? Soundtrack.For(s_places[floor.House]) : "",
         };
     }
 

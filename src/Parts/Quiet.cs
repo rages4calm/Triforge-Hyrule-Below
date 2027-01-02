@@ -103,6 +103,6 @@ internal static class Quiet
     public static bool IsBusy()
     {
         var tower = Tower.Now;
-        return tower.Part<Gifts>().IsOffering || tower.Part<HeroPage>().IsOpen || tower.Part<Knock>().IsOpen || tower.Part<FirstEnding>().IsShown || tower.Part<Garden>().IsBusy || tower.Part<BossRush>().IsShowing || tower.Part<BossTips>().IsOpen;
+        return tower.Part<Gifts>().IsOffering || tower.Part<HeroPage>().IsOpen || tower.Part<Knock>().IsOpen || tower.Part<FirstEnding>().IsShown || tower.Part<Garden>().IsBusy || tower.Part<BossRush>().IsShowing || tower.Part<GuestTower>().IsShowing || tower.Part<BossTips>().IsOpen;
     }
 }

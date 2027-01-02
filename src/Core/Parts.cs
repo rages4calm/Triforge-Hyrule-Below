@@ -50,14 +50,16 @@ internal static class Parts
     // while a scene has the tower for itself nothing happens to the others, but they are there for the floors that are made
     private static readonly HashSet<string> s_forAll = ["Begin", "Plan", "Define"];
 
-    private static bool Waits(Part part) => Tower.Now.Stage && !part.OnStage;
+    private static bool Waits(Part part) => Tower.Now.Stage && !part.OnStage || IsAway(part);
+
+    private static bool IsAway(Part part) => part.OnlyInHundred && Tower.Now.Blue != null;
 
     /// Calls one hook of every part. (The two hooks of every frame have their own loops below: no garbage.)
     public static void Each(string hook, Action<Part> call)
     {
         foreach (var part in All)
         {
-            if (Waits(part) && !s_forAll.Contains(hook))
+            if (Waits(part) && (IsAway(part) || !s_forAll.Contains(hook)))
             {
                 continue;
             }

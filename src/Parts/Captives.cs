@@ -6,6 +6,8 @@ namespace HyruleBelow;
 /// every climb, and helps; and one light more burns in the land below at night.
 internal sealed class Captives : Part
 {
+    public override bool OnlyInHundred => true;
+
     private sealed record Captive(string Id, int Floor, SpriteId Look, string Thanks, string[] Says);
 
     private static readonly Captive[] s_all =

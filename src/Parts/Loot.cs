@@ -67,7 +67,8 @@ internal sealed class Loot : Part
         {
             int n = r.Below(100);
             bool blue = treasure && i == 0 && floor.Number is 24 or 44 or 64 or 84 && Tower.Climb.Rules >= 2;
-            string what = blue ? "blue"
+            string what = floor.Blue is { } built ? BuildItems.Chests[built.At(Thing.Chest, storey.Chests[i])?.Kind ?? 0]
+                : blue ? "blue"
                 : treasure && i == storey.Chests.Count - 1 && Hearts(floor.Number) ? "container"
                 : treasure ? n < 50 ? "supplies" : "rupees50"
                 : n < 25 ? "rupees5" : n < 60 ? "rupees20" : n < 74 ? "rupees50" : n < 86 ? "heart" : "supplies";
@@ -372,6 +373,10 @@ internal sealed class Loot : Part
     /// Floor 7, or its neighbour when the drop chest is there.
     private static int LegFloor()
     {
+        if (Tower.Blue != null)
+        {
+            return -1;
+        }
         int low = Tower.DropOf(0).Low;
         return low == 7 ? 6 : 7;
     }

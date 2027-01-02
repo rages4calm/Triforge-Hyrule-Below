@@ -51,6 +51,8 @@ internal static class Lab
         Parts.All.Add(new RanksTest());
         Parts.All.Add(new SoundTest());
         Parts.All.Add(new LandTest());
+        Parts.All.Add(new BlueTest());
+        Parts.All.Add(new BlueWinner());
         if (Has("CHECK"))
         {
             Check.Run();
@@ -135,6 +137,15 @@ internal static class Lab
         };
         Modes.Set(climb, (Mode)Number("MODE", 0), Number("DAY", 0));
         climb.Floor = Number("FLOOR", climb.Floor);
+        if (BlueTest.Tower_() is { } blue)
+        {
+            climb.Blue = blue.ToCode();
+            climb.BlueId = Text("BUILTID") is { Length: > 0 } letters ? letters : null;
+            if (Has("BUILTCHECK"))
+            {
+                BlueTest.Told(blue);
+            }
+        }
         Puzzles.Only = Enum.TryParse(Text("PUZZLE"), out Puzzle only) ? only : Puzzle.None;
         Puzzles.OnlyHard = Number("PUZZLEHARD", -1);
         OddOnes.Only = Number("ODD", 0);

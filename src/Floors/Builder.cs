@@ -74,9 +74,9 @@ internal sealed class Builder
     {
         _around = floor;
         int low = floor - Below;
-        int high = Math.Min(100, Math.Max(floor + Above, alsoFrom));
+        int high = Math.Min(_tower.Top, Math.Max(floor + Above, alsoFrom));
         _wanted.Clear();
-        for (int f = 0; f <= 100; f++)
+        for (int f = 0; f <= _tower.Top; f++)
         {
             bool near = f >= low && f <= high;
             bool sample = f > 0 && f < low && IsSample(f);
@@ -214,7 +214,7 @@ internal sealed class Builder
         storey.AsAtFirst();   // (squares that fell on an earlier visit are back)
         var room = StoreyDraw.Define(storey);
         int number = floor.Number;
-        if (storey.HasUp && number < 100)
+        if (storey.HasUp && number < _tower.Top)
         {
             room.SetStairDestination(0, Rooms.Of(number + 1));
         }
@@ -346,6 +346,17 @@ internal sealed class Builder
         {
             Unset(number);
             _rooms.Remove(number);
+        }
+    }
+
+    /// This floor is another one from now on: nothing of the old one stays (Tower.Rebuild).
+    internal void Drop(int number)
+    {
+        _jobs.RemoveAll(job => job.Floor.Number == number);
+        _tower.Known(number)?.ForgetPicture();
+        if (_rooms.Remove(number))
+        {
+            Unset(number);
         }
     }
 

@@ -8,6 +8,8 @@ namespace HyruleBelow;
 /// (The second act is in LastFight.Mirror.cs, the third in LastFight.Himself.cs, what is seen in LastFight.Look.cs.)
 internal sealed partial class LastFight : Part
 {
+    public override bool OnlyInHundred => true;
+
     /// So many blows end it; from the first number on he is the mirror, from the second on himself.
     public const int All = 14, Mirrors = 5, Alone = 9;
 

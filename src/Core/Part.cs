@@ -19,6 +19,9 @@ internal abstract class Part
     /// It goes on while a scene has the tower for itself (Tower.Stage): the voice, the hour outside.
     public virtual bool OnStage => false;
 
+    /// It belongs to the hundred floors: a tower somebody built (Climb.Blue) goes without it, and none of its hooks is called.
+    public virtual bool OnlyInHundred => false;
+
     /// Once, as the mod loads. Nothing in here may change the normal game.
     public virtual void Load() { }
 

@@ -92,7 +92,7 @@ internal sealed class Captain : Part
     /// Where he hangs now (room pixels, left upper corner of his body); null: nobody does.
     public (int X, int Y)? RimPlace => _bodies.Find(b => b.Doing == Doing.Hangs) is { } b ? (b.RimX + b.OutX * 15, b.RimY + b.OutY * 15) : null;
 
-    private static Rank RankOf(Floor floor) => floor.Kind == FloorKind.Captain ? Array.Find(s_ranks, r => r.Floor == floor.Number) : null;
+    private static Rank RankOf(Floor floor) => floor.Kind == FloorKind.Captain ? Array.Find(s_ranks, r => r.Floor == floor.Like) : null;
 
     public override void Begin(bool resumed) => Forget();
 
@@ -176,7 +176,7 @@ internal sealed class Captain : Part
 
     public override void Arrive(Floor floor, Way way)
     {
-        if (floor == _floor && floor.Number == 5)
+        if (floor == _floor && floor.Like == 5)
         {
             Tower.Announce("Please be nice to our guards.");
         }
@@ -328,7 +328,7 @@ internal sealed class Captain : Part
     }
 
     /// A blow of his bombs on Link, softened like his own.
-    public static int Softened(Floor floor, int full) => floor.Number < 40 || Modes.IsHard ? full : Math.Max(1, (int)MathF.Round(full * (RankOf(floor)?.Count > 1 ? SofterOfTwo : Softer)));
+    public static int Softened(Floor floor, int full) => floor.Number < 40 && floor.Like < 40 || Modes.IsHard ? full : Math.Max(1, (int)MathF.Round(full * (RankOf(floor)?.Count > 1 ? SofterOfTwo : Softer)));
 
     /// The bombs a captain throws are no foes: nothing to be had for them.
     public static bool IsHisBomb(Sprite foe, Floor floor) => floor.Kind == FloorKind.Captain && foe.GameType == SpriteId.BombSoldier;
