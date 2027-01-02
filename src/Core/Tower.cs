@@ -19,7 +19,7 @@ internal sealed class Tower
     private Action _done;                                 // of the journey that brought him here
     private bool _left;
     private bool _save;
-    private int _hurtAt = -1000;
+    private readonly int[] _hurtAt = new int[Crew.Most];   // (each of them for himself)
 
     private Tower() { }
 
@@ -65,9 +65,11 @@ internal sealed class Tower
     public Builder Builder { get; private set; }
     internal Plans Plans { get; private set; }
 
-    /// The player's buttons: down now, and pressed since the frame before. On a ride the game does not get them.
-    public Buttons Held { get; private set; }
-    public Buttons Pressed { get; private set; }
+    /// The player's buttons: down now, and pressed since the frame before. On a ride the game does not get them. With several
+    /// players: of the one Game.Link is now, and on a ride of any of them.
+    public Buttons Held => Riding && Crew.IsMany ? _held[0] | _held[1] | _held[2] | _held[3] : _held[Crew.Now];
+    public Buttons Pressed => Riding && Crew.IsMany ? _pressed[0] | _pressed[1] | _pressed[2] | _pressed[3] : _pressed[Crew.Now];
+    private readonly Buttons[] _held = new Buttons[Crew.Most], _pressed = new Buttons[Crew.Most];
 
     /// The floor whose room the game has loaded now.
     internal Floor Shown { get; private set; }
@@ -159,7 +161,7 @@ internal sealed class Tower
         Climb = climb;
         Frame = 0;
         Height = climb.Floor;
-        _hurtAt = -1000;
+        Array.Fill(_hurtAt, -1000);
         // (this one stays until the program closes: the reason why nothing of it happens before a climb)
         Game.Rules.Enemies.LetSpritesWorkAnywhere();
         Scene = new Scene();
@@ -257,6 +259,7 @@ internal sealed class Tower
     {
         var on = Game.Events;
         _listening.Add(on.Input.Read.Subscribe(ReadButtons));
+        _listening.Add(on.Input.ReadOther.Subscribe(ReadButtons));
         _listening.Add(on.Frame.Starting.Subscribe(_ => RoomNumbers.Restore()));   // (first: see there)
         _listening.Add(on.Frame.Starting.Subscribe(_ => StairTrip.FrameStarts()));
         _listening.Add(on.Frame.Ended.Subscribe(_ => EachFrame()));
@@ -273,8 +276,13 @@ internal sealed class Tower
 
     private void ReadButtons(InputArgs input)
     {
-        Pressed = input.Held & ~Held;
-        Held = input.Held;
+        int of = input.Player == null ? 0 : input.Player.Number - 1;
+        for (int k = Crew.Count; of == 0 && k < Crew.Most; k++)
+        {
+            _held[k] = _pressed[k] = Buttons.None;   // (who has left holds nothing)
+        }
+        _pressed[of] = input.Held & ~_held[of];
+        _held[of] = input.Held;
         if (Riding)
         {
             input.Held = Buttons.None;   // (no menu opens in the middle of a fall)
@@ -502,7 +510,8 @@ internal sealed class Tower
         }
         else if (Trip == null && Here != null && (stairs || pit))
         {
-            Leave(stairs ? Way.Stairs : Frame - _hurtAt < 40 ? Way.Thrown : Way.Hole);
+            bool thrown = Frame - _hurtAt[Crew.Now] < 40;
+            Leave(stairs ? Way.Stairs : thrown ? Way.Thrown : Way.Hole);
             if (at >= 0 && at != Here.Number && (pit || m.subsubmodule_index == 2 && m.staircase_var1 < 9))
             {
                 // (in a boss rush nobody falls down a floor)
@@ -513,7 +522,7 @@ internal sealed class Tower
                 }
                 else
                 {
-                    Trip = new StairTrip(Here, this[at], pit, Frame - _hurtAt < 40);
+                    Trip = new StairTrip(Here, this[at], pit, thrown);
                 }
                 Here = null;
             }
@@ -641,7 +650,7 @@ internal sealed class Tower
         Parts.Each("Hurt", part => part.Hurt(blow));
         if (!blow.Cancel)
         {
-            _hurtAt = Frame;
+            _hurtAt[Crew.Now] = Frame;
         }
     }
 

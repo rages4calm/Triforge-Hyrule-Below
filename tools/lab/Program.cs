@@ -43,7 +43,10 @@ internal static class Lab
         foreach (var e in ModLoader.Entries) if (e.Problem.Length != 0) Console.WriteLine($"mod not loaded: {e.Folder}: {e.Problem}");
         long boot = t.ElapsedMilliseconds; var shots = Get("SHOT").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet(); string dir = Get("OUT", ".");
         var hold = Get("HOLD").Split(';', StringSplitOptions.RemoveEmptyEntries).Select(h => { var r = h.Split(':'); var f = r[0].Split('-'); return (From: int.Parse(f[0]), To: int.Parse(f[1]), Mask: int.Parse(r[1])); }).ToArray();
-        int w = 256 + ZeldaRtl.Env.ppu.extraLeftRight * 2, h = cfg.ExtendY ? 240 : 224; var buf = new byte[w * h * 4]; bool all = Get("DRAW") == "1"; double draw = 0, run = 0; int drawn = 0, bad = 0; t.Restart();
+        int w = 256 + ZeldaRtl.Env.ppu.extraLeftRight * 2, h = cfg.ExtendY ? 240 : 224; var buf = new byte[w * h * 4]; bool all = Get("DRAW") == "1";
+        // (the picture is larger while the camera stands back: several Links in one picture)
+        void Fit() { int wide = 256 + ZeldaRtl.Env.ppu.extraLeftRight * 2, high = (cfg.ExtendY ? 240 : 224) + ZeldaRtl.Env.ppu.moreRows; if (wide != w || high != h) { (w, h) = (wide, high); buf = new byte[w * h * 4]; } }
+        double draw = 0, run = 0; int drawn = 0, bad = 0; t.Restart();
         // the frames counted (shots, buttons, FRAMES) start once Link is at the place asked (TF_TESTHERE)
         bool wait = LaunchArgs.Has("TF_TESTHERE"); int start = 0; while (wait && !EditorTest.IsReady && !EditorTest.HasFailed && start < 6000) { runner.RunFrame(0); Rec.Sound(false); start++; if (ZeldaRtl.RunFrameExceptionCount != bad && bad++ < 5) Console.WriteLine($"start frame {start}: {ZeldaRtl.LastRunFrameException}"); }
         if (wait) Console.WriteLine($"lab: {(EditorTest.IsReady ? "there" : "NOT there")} after {start} frames, {t.ElapsedMilliseconds} ms"); t.Restart();
@@ -53,11 +56,11 @@ internal static class Lab
             if (f == 120 && Get("BANK") is { Length: > 0 } bank) { if (bank == "out") Misc.LoadOverworldSongs(); else Misc.LoadCreditsSongs(); } int keys = RobotKeys(); foreach (var x in hold) if (f >= x.From && f <= x.To) keys |= x.Mask;
             double t0 = t.Elapsed.TotalMilliseconds; int before = ZeldaRtl.RunFrameExceptionCount; runner.RunFrame(keys); Rec.Sound(true); double t1 = t.Elapsed.TotalMilliseconds; run += t1 - t0;
             if (ZeldaRtl.RunFrameExceptionCount != before && bad++ < 5) Console.WriteLine($"frame {f}: {ZeldaRtl.LastRunFrameException}");
-            bool rec = Rec.Wants(f); if (all || rec || shots.Contains(f)) { Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); draw += t.Elapsed.TotalMilliseconds - t1; drawn++; }
+            bool rec = Rec.Wants(f); if (all || rec || shots.Contains(f)) { Fit(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); draw += t.Elapsed.TotalMilliseconds - t1; drawn++; }
             if (rec) Rec.Picture(buf, w, h);
             if (shots.Contains(f)) { Directory.CreateDirectory(dir); Png.Write(Path.Combine(dir, $"f{f}.png"), buf, w, h); }
         }
-        if (dir != ".") { Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); Directory.CreateDirectory(dir); Png.Write(Path.Combine(dir, "last.png"), buf, w, h); }
+        if (dir != ".") { Fit(); Array.Clear(buf); ZeldaRtl.DrawPpuFrame(buf, w * 4, runner.RenderFlags); Directory.CreateDirectory(dir); Png.Write(Path.Combine(dir, "last.png"), buf, w, h); }
         Console.WriteLine($"lab: boot {boot} ms, {frames} frames in {t.ElapsedMilliseconds} ms ({run / Math.Max(1, frames):F2} ms a frame, picture {draw / Math.Max(1, drawn):F2} ms), {w}x{h}, module {Ram.main_module_index:X}/{Ram.submodule_index:X} room {Ram.dungeon_room_index:X} link {Ram.link_x_coord},{Ram.link_y_coord}, errors {ZeldaRtl.RunFrameExceptionCount}");
         Rec.Close(w, h); try { ModLoader.UnloadAll(); } catch (Exception e) { Console.WriteLine("unload: " + e.Message); }
         return ZeldaRtl.RunFrameExceptionCount == 0 ? 0 : 1;

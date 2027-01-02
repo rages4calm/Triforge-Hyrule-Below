@@ -87,6 +87,9 @@ internal sealed class Floor
     /// Link's own place here (left upper corner of his body), in room pixels.
     public (int X, int Y) LinkAt => (Game.Link.X - ToWorldX(0), Game.Link.Y - ToWorldY(0));
 
+    /// The same of the one who stands nearest to a place of the room (room pixels).
+    public (int X, int Y) NearestLink(int x, int y) => Crew.IsMany && Crew.Nearest(ToWorldX(x), ToWorldY(y)) is { } one ? (one.X - ToWorldX(0), one.Y - ToWorldY(0)) : LinkAt;
+
     /// Where he stands when he comes by a door, a lift or a loaded file: below the stairs down, in a garden in the middle.
     public (int X, int Y) Entry
     {

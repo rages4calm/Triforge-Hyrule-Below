@@ -4,19 +4,42 @@ namespace HyruleBelow;
 
 /// The Links who climb: one, or up to four (players of this device, of others on the network, and those the computer plays).
 /// Game.Link is one of them at a time: in an event about a Link the one it happens to, else the one the game follows.
-/// Everything that looks for Link by itself (a trap, a boss's aim, a plate) asks here.
+/// Everything that looks for Link by itself (a trap, a boss's aim, a plate) asks here. With one player alone every call in
+/// here is the plain thing it says, with Game.Link, so nothing changes for him.
 internal static class Crew
 {
+    /// So many at most.
+    public const int Most = 4;
+
     /// Everybody, those who lie there or watch too. One player alone: a list of one.
     public static IReadOnlyList<LinkPlayer> All => Game.Players.Links;
 
+    public static int Count => Game.Players.Links.Count;
+
     public static bool IsMany => Game.Players.Links.Count > 1;
 
+    /// The place in an array of four of the one Game.Link is now: what a part remembers about each of them by himself.
+    public static int Now => IsMany ? Game.Players.Current.Number - 1 : 0;
+
+    // who is in a hole just now and comes back (see Companions): he stands nowhere
+    internal static readonly bool[] Away = new bool[Most];
+
+    /// He is there and on his feet.
+    public static bool Stands(LinkPlayer one) => !one.IsDown && !Away[one.Number - 1];
+
     /// Those who stand.
-    public static IEnumerable<LinkPlayer> Standing => Game.Players.Links.Where(p => !p.IsDown);
+    public static IEnumerable<LinkPlayer> Standing => Game.Players.Links.Where(Stands);
 
     /// The one standing nearest to this world place: who a foe goes for.
-    public static LinkPlayer Nearest(int worldX, int worldY) => Game.Players.Nearest(worldX, worldY);
+    public static LinkPlayer Nearest(int worldX, int worldY) => IsMany ? Standing.DefaultIfEmpty(Game.Players.Current).MinBy(p => p.DistanceTo(worldX, worldY)) : Game.Players.Current;
+
+    /// Who is meant when it is about one of them and no place says which: the one the game follows, or the first who stands.
+    public static LinkPlayer First => Game.Players.Current is var here && Stands(here) ? here : Standing.FirstOrDefault() ?? here;
+
+    /// What they call each other: the name, where they gave one, else the colour.
+    public static string NameOf(LinkPlayer one) => one.Name is { Length: > 0 } name ? name : one.Color.ToString();
+
+    // ---- each of them in turn (one player alone: no step aside, and nothing for the clean-up of memory)
 
     /// Does something to everybody who stands: Game.Link is each of them in turn.
     public static void Each(Action<PlayerCharacter> what)
@@ -26,12 +49,103 @@ internal static class Crew
             what(Game.Link);
             return;
         }
-        foreach (var player in Standing.ToArray())
+        for (int k = 0; k < Count; k++)
         {
-            player.Do(what);
+            if (Stands(All[k]))
+            {
+                All[k].Do(what);
+            }
         }
     }
 
-    /// The first one standing of whom this is true; null: nobody.
-    public static LinkPlayer Any(Func<LinkPlayer, bool> what) => Standing.FirstOrDefault(what);
+    /// The same for what a part does with Link already: Each(Strike, floor).
+    public static void Each<T>(Action<T> what, T with)
+    {
+        if (IsMany)
+        {
+            EachOfMany(what, with);
+        }
+        else
+        {
+            what(with);
+        }
+    }
+
+    public static void Each<T, U>(Action<T, U> what, T with, U and)
+    {
+        if (IsMany)
+        {
+            EachOfMany(what, with, and);
+        }
+        else
+        {
+            what(with, and);
+        }
+    }
+
+    private static void EachOfMany<T>(Action<T> what, T with) => Each(_ => what(with));
+
+    private static void EachOfMany<T, U>(Action<T, U> what, T with, U and) => Each(_ => what(with, and));
+
+    /// True for one of them at least; the others are not asked any more then.
+    public static bool Is(Func<bool> what) => IsMany ? One(what) != null : what();
+
+    public static bool Is<T>(Func<T, bool> what, T with) => IsMany ? OneOfMany(what, with) != null : what(with);
+
+    public static bool Is<T, U>(Func<T, U, bool> what, T with, U and) => IsMany ? OneOfMany(what, with, and) != null : what(with, and);
+
+    /// The first one standing of whom this is true while he is Game.Link; null: nobody.
+    public static LinkPlayer One(Func<bool> what)
+    {
+        bool found = false;
+        for (int k = 0; k < Count; k++)
+        {
+            if (!IsMany)
+            {
+                return what() ? Game.Players.Current : null;
+            }
+            if (Stands(All[k]))
+            {
+                All[k].Do(_ => found = what());
+                if (found)
+                {
+                    return All[k];
+                }
+            }
+        }
+        return null;
+    }
+
+    private static LinkPlayer OneOfMany<T>(Func<T, bool> what, T with) => One(() => what(with));
+
+    private static LinkPlayer OneOfMany<T, U>(Func<T, U, bool> what, T with, U and) => One(() => what(with, and));
+
+    /// True for everybody who stands.
+    public static bool AllAre(Func<bool> what) => IsMany ? One(() => !what()) == null : what();
+
+    /// Game.Link is the one standing nearest to this world place while this runs.
+    public static void By(int worldX, int worldY, Action what)
+    {
+        if (IsMany)
+        {
+            As(Nearest(worldX, worldY), what);
+        }
+        else
+        {
+            what();
+        }
+    }
+
+    /// Game.Link is this one while this runs.
+    public static void As(LinkPlayer one, Action what)
+    {
+        if (!IsMany || one == null || one.IsCurrent)
+        {
+            what();
+        }
+        else
+        {
+            one.Do(_ => what());
+        }
+    }
 }

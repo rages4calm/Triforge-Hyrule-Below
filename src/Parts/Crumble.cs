@@ -17,7 +17,7 @@ internal sealed class Crumble : Part
     private readonly HashSet<(int, int)> _touched = new();
     private Floor _floor, _left;
     private int _since, _lastSound, _firm, _tries, _solved;
-    private (int X, int Y)? _on;                       // the riddle: the stone he stands on
+    private readonly (int X, int Y)?[] _on = new (int, int)?[Crew.Most];   // the riddle: the stone each of them stands on
 
     /// How long a stone holds after his first step: less, the higher he is.
     private static int HoldsOn(Floor floor) => floor.Step switch { 1 => 60, 2 or 3 or 5 => 50, 9 => 42, _ => 46 };
@@ -34,7 +34,7 @@ internal sealed class Crumble : Part
         _gone.Clear();
         _touched.Clear();
         _floor = null;
-        _on = null;
+        Array.Clear(_on);
         _since = _firm = _solved = 0;
         _lastSound = -99;
     }
@@ -96,7 +96,7 @@ internal sealed class Crumble : Part
         }
         else
         {
-            Step(floor, platform);
+            Crew.Each(Step, floor, platform);
         }
         Fall(floor, platform);
         Return(floor);
@@ -184,37 +184,14 @@ internal sealed class Crumble : Part
             return;
         }
         var storey = floor.Storey;
-        var (lx, ly) = floor.LinkAt;
-        int cx = lx + 8, cy = ly + 16;
-        // the stone under him: he has to be well over a new one before the old one counts as left
-        (int X, int Y)? now = null;
-        foreach (var (x, y) in storey.Squares)
+        for (int k = 0; k < Crew.Most; k++)
         {
-            int inside = _on == (x, y) ? -3 : 5;
-            if (cx >= x + inside && cx < x + 32 - inside && cy >= y + inside && cy < y + 32 - inside && !platform.Missing.Contains((x, y)))
+            if (k > 0 && (k >= Crew.Count || !Crew.Stands(Crew.All[k])))
             {
-                now = (x, y);
-                break;
+                _on[k] = null;   // (who is not there carries nothing down)
             }
         }
-        bool between = now == null && _on is { } old && cx > old.X - 6 && cx < old.X + 38 && cy > old.Y - 6 && cy < old.Y + 38;
-        if (now != _on && !between)
-        {
-            if (_on is { } left && _touched.Add(left))
-            {
-                _under.Add(new Stone { X = left.X, Y = left.Y, Holds = 6 });
-                if (Tower.Climb.Notes.ContainsKey("crumble.riddle"))
-                {
-                    floor.Plan.Done = Math.Min(5, _touched.Count * 6 / storey.Squares.Count);
-                }
-            }
-            if (now is { } to)
-            {
-                TrickArt.Brittle(storey, storey.M, floor.Level.Px, to.X, to.Y, 1);
-                Game.Sound.PlayEffect(SoundEffect.Tink);
-            }
-            _on = now;
-        }
+        Crew.Each(Walk, floor, platform);
         if (_touched.Count == storey.Squares.Count)
         {
             _solved = Tower.Frame;
@@ -226,7 +203,7 @@ internal sealed class Crumble : Part
             return;
         }
         // on firm ground, and some are gone while others are not: once more from the beginning
-        _firm = _on == null && _touched.Count > 0 && _under.Count == 0 && floor.Stand(lx, ly + 8) ? _firm + 1 : 0;
+        _firm = Array.TrueForAll(_on, at => at == null) && _touched.Count > 0 && _under.Count == 0 && Crew.AllAre(() => IsFirm(floor)) ? _firm + 1 : 0;
         if (_firm > Again)
         {
             _firm = 0;
@@ -243,6 +220,50 @@ internal sealed class Crumble : Part
         }
     }
 
+    private static bool IsFirm(Floor floor)
+    {
+        var (lx, ly) = floor.LinkAt;
+        return floor.Stand(lx, ly + 8);
+    }
+
+    // one of them, from stone to stone
+    private void Walk(Floor floor, Platform platform)
+    {
+        var storey = floor.Storey;
+        ref var on = ref _on[Crew.Now];
+        var (lx, ly) = floor.LinkAt;
+        int cx = lx + 8, cy = ly + 16;
+        // the stone under him: he has to be well over a new one before the old one counts as left
+        (int X, int Y)? now = null;
+        foreach (var (x, y) in storey.Squares)
+        {
+            int inside = on == (x, y) ? -3 : 5;
+            if (cx >= x + inside && cx < x + 32 - inside && cy >= y + inside && cy < y + 32 - inside && !platform.Missing.Contains((x, y)))
+            {
+                now = (x, y);
+                break;
+            }
+        }
+        bool between = now == null && on is { } old && cx > old.X - 6 && cx < old.X + 38 && cy > old.Y - 6 && cy < old.Y + 38;
+        if (now != on && !between)
+        {
+            if (on is { } left && Array.FindAll(_on, at => at == left).Length == 1 && _touched.Add(left))   // (nobody else stands on it)
+            {
+                _under.Add(new Stone { X = left.X, Y = left.Y, Holds = 6 });
+                if (Tower.Climb.Notes.ContainsKey("crumble.riddle"))
+                {
+                    floor.Plan.Done = Math.Min(5, _touched.Count * 6 / storey.Squares.Count);
+                }
+            }
+            if (now is { } to)
+            {
+                TrickArt.Brittle(storey, storey.M, floor.Level.Px, to.X, to.Y, 1);
+                Game.Sound.PlayEffect(SoundEffect.Tink);
+            }
+            on = now;
+        }
+    }
+
     // after two failed tries the next right stone shines, as long as he has done all right so far
     public override void Always()
     {
@@ -251,7 +272,7 @@ internal sealed class Crumble : Part
             return;
         }
         var answer = floor.Storey.Answer;
-        int k = _touched.Count + (_on == null ? 0 : 1);
+        int k = _touched.Count + _on.Distinct().Count(at => at != null);
         if (k >= answer.Count)
         {
             return;
@@ -259,7 +280,7 @@ internal sealed class Crumble : Part
         for (int i = 0; i < k; i++)
         {
             var (px, py) = Place(answer[i]);
-            if (i < _touched.Count ? !_touched.Contains((px, py)) : _on != (px, py))
+            if (i < _touched.Count ? !_touched.Contains((px, py)) : !_on.Contains((px, py)))
             {
                 return;
             }
@@ -273,5 +294,5 @@ internal sealed class Crumble : Part
 
     /// For the robot: how many stones he has left behind, and the one he is on.
     public int Walked => _touched.Count;
-    public (int X, int Y)? Standing => _on;
+    public (int X, int Y)? Standing => _on[0];
 }

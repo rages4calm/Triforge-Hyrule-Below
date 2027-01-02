@@ -64,8 +64,10 @@ internal sealed class CoopRiddle : Riddle
             h.Right = h.Vx > 0 || h.Vx == 0 && h.Right;
             return;
         }
+        var who = Near(h.X, h.Y);
         float dx = h.X - Cx, dy = h.Y - Cy, far = Math.Max(1, MathF.Sqrt(dx * dx + dy * dy));
-        bool swings = Game.Link.IsSwingingSword || Game.Link.IsDashing;
+        bool swings = false;
+        Crew.As(who, () => swings = Game.Link.IsSwingingSword || Game.Link.IsDashing);
         float gx = DoorX - h.X, gy = DoorY + 14 - h.Y, gate = Math.Max(1, MathF.Sqrt(gx * gx + gy * gy));
         if (h.Clever && gate < 44 && far < 90)
         {

@@ -135,7 +135,13 @@ internal sealed class BedRiddle : Riddle
         {
             Block(c % N, c / N, Full((c % N, c / N)));   // (the free ones too: the bed of the last visit stood somewhere else)
         }
-        // he fell into one of them from the floor above: he bounces off, to the nearest place he can walk away from
+        Everybody(Bounce);
+    }
+
+    // he fell into one of them from the floor above (or with several players: another one has rolled the bed onto him): he bounces
+    // off, to the nearest place he can walk away from
+    private void Bounce()
+    {
         if (!Enumerable.Range(0, N * N).Any(c => Full((c % N, c / N)) && Math.Abs(Cx - Middle(c % N, true)) < 24 && Math.Abs(Cy - Middle(c / N, false)) < 24))
         {
             return;
@@ -168,10 +174,14 @@ internal sealed class BedRiddle : Riddle
         // from here no way leads there, or Link is shut in: he gets up, still asleep, and wheels himself home
         int cx = Math.Clamp((int)MathF.Floor((Cx - Puzzles.Left) / (float)Cell) + 1, 0, R - 1), cy = Math.Clamp((int)MathF.Floor((Cy - Puzzles.Top) / (float)Cell) + 1, 0, R - 1);
         bool shut = !Walks(_at)[cy * R + cx] && (cx - 1, cy - 1) != _at && !Blocked(cx - 1, cy - 1);
+        if (Crew.IsMany && !shut)
+        {
+            Everybody(() => shut |= IsShut());
+        }
         _stuck = shut || _far[_at.Y * N + _at.X] < 0 ? _stuck + 1 : 0;
         if (_stuck > 50)
         {
-            if (Math.Abs(Cx - Puzzles.Left - _home.X * Cell - 16) < 30 && Math.Abs(Cy - Puzzles.Top - _home.Y * Cell - 16) < 30)
+            if (AnyIn(Puzzles.Left + _home.X * Cell - 13, Puzzles.Top + _home.Y * Cell - 13, 59, 59))
             {
                 return;   // (Link stands there: when he has gone)
             }
@@ -184,14 +194,57 @@ internal sealed class BedRiddle : Riddle
             Say("Zzz... wrong floor...", _bx + 16, _by - 10, 100);
             return;
         }
-        Push();
+        if (Crew.IsMany)
+        {
+            PushOfMany();
+        }
+        else
+        {
+            Push();
+        }
     }
 
-    private void Push()
+    private bool IsShut()
+    {
+        int x = Math.Clamp((int)MathF.Floor((Cx - Puzzles.Left) / (float)Cell) + 1, 0, R - 1), y = Math.Clamp((int)MathF.Floor((Cy - Puzzles.Top) / (float)Cell) + 1, 0, R - 1);
+        return !Walks(_at)[y * R + x] && (x - 1, y - 1) != _at && !Blocked(x - 1, y - 1);
+    }
+
+    // the one who pushes now is the one it is about; who stands where the bed rolls to jumps aside
+    private void PushOfMany()
+    {
+        bool pushes = false;
+        var was = _at;
+        Everybody(() =>
+        {
+            if (!pushes && PushedBy() >= 0)
+            {
+                pushes = true;
+                Push();
+            }
+        });
+        if (!pushes)
+        {
+            (_push, _pushed) = (0, -1);
+        }
+        if (_at != was)
+        {
+            Everybody(() =>
+            {
+                if (Math.Abs(Cx - Middle(_at.X, true)) < 24 && Math.Abs(Cy - Middle(_at.Y, false)) < 24)
+                {
+                    Bounce();
+                }
+            });
+        }
+    }
+
+    // the way he pushes it: 0 up, 1 down, 2 left, 3 right; -1: not at all
+    private int PushedBy()
     {
         float dx = _bx + 16 - Cx, dy = _by + 16 - Cy;
         var held = Tower.Held & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right);
-        int way = held switch
+        return held switch
         {
             Buttons.Up when dy is < 0 and >= -28 && Math.Abs(dx) < 15 => 0,
             Buttons.Down when dy is > 0 and <= 28 && Math.Abs(dx) < 15 => 1,
@@ -199,6 +252,11 @@ internal sealed class BedRiddle : Riddle
             Buttons.Right when dx is > 0 and <= 28 && Math.Abs(dy) < 15 => 3,
             _ => -1,
         };
+    }
+
+    private void Push()
+    {
+        int way = PushedBy();
         _push = way >= 0 && way == _pushed ? _push + 1 : 0;
         _pushed = way;
         if (_push < 14)
