@@ -42,6 +42,9 @@ internal sealed partial class Repeat : Part
 
     private int Held => _holders.Count(h => h >= 0);
 
+    /// With several Links: the button rings the bell for the one who stands at it.
+    public override (int X, int Y)? About(Floor floor) => _floor == floor && floor.Storey.Again is { } again ? (floor.ToWorldX(again.Bell.X * 8 + 8), floor.ToWorldY(again.Bell.Y * 8 + 16)) : null;
+
     public override void Begin(bool resumed)
     {
         Forget();
@@ -93,7 +96,13 @@ internal sealed partial class Repeat : Part
         if (_hid != on)
         {
             _hid = on;
-            Crew.Each(link => link.IsHidden = on);
+            foreach (var player in Crew.All)
+            {
+                if (!on || Crew.Stands(player))   // (who got up or lay down meanwhile is seen again too)
+                {
+                    player.Do(link => link.IsHidden = on);
+                }
+            }
         }
     }
 
@@ -127,6 +136,7 @@ internal sealed partial class Repeat : Part
         }
         Tower.Hint(floor.Number switch
         {
+            < 40 when Crew.IsMany => "All plates at once, please. There are not enough of you. Ring the bell to change that.",
             < 40 => "All plates at once, please. There is only one of you. Ring the bell to change that.",
             < 60 => "The green plate lifts the bars. Somebody should stay on it. You, for example.",
             < 80 => "The same again, with company. The company begins again, too.",
@@ -266,9 +276,9 @@ internal sealed partial class Repeat : Part
         }
         Take(floor);
         int steps = 1;
-        bool more = _take < again.Takes - 1, on = Crew.Standing.All(p => PlateUnder(floor, again, p.X - floor.ToWorldX(0), p.Y - floor.ToWorldY(0)) >= 0);
+        bool more = _take < again.Takes - 1;
         // who stands on his plate and has nothing else to do need not wait for the clock. In the last take he waits for himself.
-        _still = on && IsStill && Tower.Held == Buttons.None && (more || Settled(_time)) ? _still + 1 : 0;
+        _still = (Crew.IsMany ? AllWait(floor, again) : IsOnPlate(floor, again, Crew.First) && IsStill && Tower.Held == Buttons.None) && (more || Settled(_time)) ? _still + 1 : 0;
         bool hurries = _still > Still && more;
         if (hurries != _hurries)
         {
@@ -316,6 +326,37 @@ internal sealed partial class Repeat : Part
     }
 
     private (int X, int Y) _was;
+    private readonly int[] _wasAt = new int[Crew.Most];
+
+    private static bool IsOnPlate(Floor floor, Again again, LinkPlayer one) => PlateUnder(floor, again, one.X - floor.ToWorldX(0), one.Y - floor.ToWorldY(0)) >= 0;
+
+    // several: one of them stands on a plate at least, the others too or right beside one, and nobody holds anything. Whom the
+    // computer plays nobody waits for
+    private bool AllWait(Floor floor, Again again)
+    {
+        bool all = true, any = false;
+        for (int k = 0; k < Crew.Count; k++)
+        {
+            var one = Crew.All[k];
+            if (!Crew.Stands(one) || one.IsComputer)
+            {
+                continue;
+            }
+            int at = one.X << 16 | one.Y & 0xffff;
+            int x = one.X - floor.ToWorldX(0), y = one.Y - floor.ToWorldY(0);
+            any |= PlateUnder(floor, again, x, y) >= 0;
+            all &= at == _wasAt[k] && Tower.HeldBy(k) == Buttons.None && IsOnGround(one) && again.Plates.Exists(p => Math.Abs(x - p.X * 8) < 36 && Math.Abs(y + 8 - p.Y * 8) < 36);
+            _wasAt[k] = at;
+        }
+        return any && all;
+    }
+
+    private static bool IsOnGround(LinkPlayer one)
+    {
+        bool ground = false;
+        one.Do(link => ground = link.State == LinkState.Ground);
+        return ground;
+    }
 
     // he does not walk, and nothing carries him
     private bool IsStill
@@ -448,9 +489,9 @@ internal sealed partial class Repeat : Part
         {
             foreach (var track in _tracks)
             {
-                if (track.Take < _take && track.Steps.Count > 0)
+                if (track.Take < _take && track.Steps.Count > 0 && StepOf(track, _time) is var step && !IsAway(step))
                 {
-                    var (x, y) = PlaceOf(track, _time);
+                    var (x, y) = BodyOf(step);
                     if (PlateUnder(floor, again, x, y) is >= 0 and var p)
                     {
                         now[p] = track.Take;

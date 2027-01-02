@@ -240,6 +240,7 @@ internal sealed class Visitors : Part
                 link.Do(one => one.Health = who.Hearts);
                 _placed[k] = true;
             }
+            who.Brain.IsHeld = IsBusyBeside(who);
             var keys = who.IsGone ? Buttons.None : who.Brain.Think(link, floor);
             who.Waited += who.Brain.Now == Brain.Doing.Lost ? 1 : 0;
             if (k == 0)
@@ -325,6 +326,19 @@ internal sealed class Visitors : Part
         }
     }
 
+    // is another one of them still at a machine, a bed, a chest?
+    private bool IsBusyBeside(Visit who)
+    {
+        foreach (var other in _here)
+        {
+            if (other != who && !other.IsGone && (other.Brain.Wish >= 0 || other.Brain.Now == Brain.Doing.Chest))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ---- the things of the house
 
     private void Wishes(Floor floor, Visit who, LinkPlayer link)
@@ -336,7 +350,15 @@ internal sealed class Visitors : Part
         }
         if (brain.Age == 30 || brain.Age > 60 && brain.Age % 240 == 0)
         {
-            brain.Wish = brain.Wish < 0 ? Choose(built, who, link.Health, brain.Age == 30) : brain.Wish;
+            bool first = brain.Age == 30;
+            if (brain.Wish < 0 && first)
+            {
+                brain.Wish = Choose(built, who, link.Health, true, true);
+            }
+            if (brain.Wish < 0)
+            {
+                brain.Wish = Choose(built, who, link.Health, first, false);
+            }
         }
         if (!brain.IsAtWish)
         {
@@ -388,25 +410,29 @@ internal sealed class Visitors : Part
         {
             who.Say(said);
         }
-        brain.Wish = -1;
+        Tower.Say($"VISITORS: {who.Name} at the {thing.What} on floor {floor.Number}, purse {who.Purse}, hearts {link.Health}{(said != null ? ": " + said : "")}");
+        // (a seat and a word are free: then something for money may follow, but nobody tries everything)
+        brain.Wish = IsFree(thing.What) ? Choose(built, who, link.Health, true, false) : -1;
     }
 
-    // (first: he has just come; later only what he needs)
-    private int Choose(BlueFloor built, Visit who, int hearts, bool first)
+    private static bool IsFree(Thing what) => what is Thing.Sign or Thing.Bench or Thing.Gerald;
+
+    // (first: he has just come; later only what he needs. The odds of what costs money are in Lab/YearsTest.cs, too)
+    private int Choose(BlueFloor built, Visit who, int hearts, bool first, bool free)
     {
         int best = -1, most = 0;
         bool weak = hearts * 2 < who.Hearts;
         for (int k = 0; k < built.Things.Count; k++)
         {
             var what = built.Things[k].What;
-            if (who.Used.Contains(Tower.Here.Number * 256 + k) && !(what == Thing.Vending && weak))
+            if (IsFree(what) != free || who.Used.Contains(Tower.Here.Number * 256 + k) && !(what == Thing.Vending && weak))
             {
                 continue;
             }
             int wants = what switch
             {
-                Thing.Vending when who.Purse >= 10 => weak ? 95 : first ? 18 : 0,
-                Thing.Bed when who.Purse >= 20 => weak ? 80 : first && who.Kind == TemperKind.Tourist ? 35 : first ? 6 : 0,
+                Thing.Vending when who.Purse >= 10 => weak ? 95 : first ? 35 : 0,
+                Thing.Bed when who.Purse >= 20 => weak ? 80 : first && who.Kind == TemperKind.Tourist ? 35 : first ? 12 : 0,
                 Thing.Jukebox when who.Purse >= 3 && first => who.Kind is TemperKind.Tourist or TemperKind.Reader ? 55 : 25,
                 Thing.Bench when first => who.Kind == TemperKind.Tourist ? 75 : who.Kind == TemperKind.Critic ? 40 : 10,
                 Thing.Gerald when first => who.Kind is TemperKind.Scholar or TemperKind.Reader or TemperKind.Critic ? 70 : 30,

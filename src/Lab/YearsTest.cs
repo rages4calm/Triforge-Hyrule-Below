@@ -155,11 +155,13 @@ internal sealed class YearsTest : Part
                 }
             }
             v.Beaten += (int)(floor.Things.Count(t => t.What == Thing.Foe) * temper.Courage);
+            bool paid = false;
             foreach (var thing in floor.Things)
             {
                 int price = thing.What switch { Thing.Vending => 10, Thing.Bed => 20, Thing.Jukebox => 3, _ => 0 };
-                if (price > 0 && v.Purse > price * 3 && dice.Chance(45) && v.Pays(price))
+                if (price > 0 && !paid && v.Purse > price * 2 && dice.Chance(price == 20 ? 15 : 35) && v.Pays(price))
                 {
+                    paid = true;   // (one on each floor, as Visitors.Choose)
                     night.Things += price;
                     (v.Drinks, v.Nights, v.Songs) = (v.Drinks + (price == 10 ? 1 : 0), v.Nights + (price == 20 ? 1 : 0), v.Songs + (price == 3 ? 1 : 0));
                 }

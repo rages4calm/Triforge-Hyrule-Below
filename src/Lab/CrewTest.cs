@@ -136,9 +136,16 @@ internal sealed class CrewTest : Part
                 player.Do(link => link.Health = Math.Min(link.MaxHealth, hearts * 8));
             }
         }
+        if (n == Lab.Number("BOSSEND", -1) && Tower.Here is { Kind: FloorKind.Boss } roof)
+        {
+            const BindingFlags inside = BindingFlags.Instance | BindingFlags.NonPublic;
+            var boss = Tower.Part<Boss>();
+            ((BossFight)typeof(Boss).GetField("_fight", inside).GetValue(boss)).End();
+            typeof(Boss).GetMethod("Gone", inside).Invoke(boss, [roof, 256, 344]);   // (what comes after him is looked at)
+        }
         if (Lab.Number("CREWTELL", 0) is > 0 and var every && n % every == 0)
         {
-            Tower.Say($"CREW {n}: floor {Tower.Here?.Number.ToString() ?? "-"} height {Tower.Height:F1}, current {Game.Players.Current.Number}, seen {Game.World.View}; " + string.Join(" | ", Game.Players.Links.Select(p =>
+            Tower.Say($"CREW {n}: floor {Tower.Here?.Number.ToString() ?? "-"} height {Tower.Height:F1}, current {Game.Players.Current.Number}, seen {Game.World.View}, rupees {Game.Link.Rupees} (shown {Game.Memory.link_rupees_actual}); " + string.Join(" | ", Game.Players.Links.Select(p =>
                 $"{p.Number}{(p.IsSpectator ? " watches" : p.IsDown ? " down" : "")} {(Tower.Here is { } f ? (p.X - f.ToWorldX(0)) + "," + (p.Y - f.ToWorldY(0)) : p.X + "," + p.Y)} hp {p.Health} {p.Held}")));
         }
         var broken = s_broken ??= Type.GetType("Triforge.ZeldaGame.ZeldaRtl, Triforge.Game").GetMember("LastRunFrameException")[0];

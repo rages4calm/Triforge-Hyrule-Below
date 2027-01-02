@@ -173,6 +173,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_TRICKSAY=n`, `HB_NOFOES=1` | every n frames how the furniture and the lights are, and every blow on a floor without light; no foes |
 | `HB_BAT=1` (2), `HB_KINDLE=frame` | he strikes the flying furniture back (only holds the shield to it; neither goes with `HB_REPLAY`); he stands under the first candlestick and strikes |
 | `HB_SOLVE=frame` | the floor's goal is done |
+| `HB_BOSSEND=frame` | the boss of this floor is beaten then: for his garden and what comes after |
 | `HB_TRICKART=1` | the pictures of these floors and of Gerald's window, as `trick_*.png` |
 | `HB_SPECIAL=Haunted` (LightsOut) | with `HB_PROVE=n`: only such floors, and whether their furniture is in anybody's way |
 | `HB_TRICKS=0` (1 yes, 2 no) | "Tricks outside the game" as if windows could be opened here; what would be seen is in the log. 0: Gerald asks in the next garden whose gifts are chosen |
@@ -219,7 +220,7 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 |---|---|
 | `HB_HOUSE=n` | n days: the doors are opened at the desk, somebody looks on and reads the evening. Each evening page as `evening{day}.{page}.png` |
 | `HB_HOUSEDAY`, `HB_HOUSETILL`, `HB_HOUSESTARS` (390: 3.9), `HB_HOUSEROOM` | how the house stands at first; the last one is how many floors the town allows |
-| `HB_HOUSEFLOORS=n`, `HB_HOUSEOF=small` (`every`, `cruel`) | it has so many floors, those of this example again and again |
+| `HB_HOUSEFLOORS=n`, `HB_HOUSEOF=small` (`every`, `cruel`) | it has so many floors, those of this example again and again (`every:5`: five further on; the furnished one is the 9th of "every") |
 | `HB_HOUSEEVENT=1..5`, `HB_HOUSEANSWER=0/1` | rain, coupons, school class, audit, strike; and what he says to it |
 | `HB_HOUSEPURSE=n`, `HB_HOUSEHEARTS=n`, `HB_HOUSEFAINT=frame,...` | so much money and so many hearts for each guest; then all who are in get a last blow |
 | `HB_HOUSEKEEPS=500` | the house keeps these stars by day, whatever they write (with 20 floors: it is won) |

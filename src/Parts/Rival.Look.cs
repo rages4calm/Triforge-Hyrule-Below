@@ -24,7 +24,7 @@ internal sealed partial class Rival
                 break;
             case Meet.Flag:
                 OwnArt.Of("rival_flag").Draw(floor, "wave", Tower.Frame, _x, _y);
-                if (IsClose(floor, _x, _y, 40, 36) && Tower.Playing && !Quiet.IsBusy())
+                if (Crew.Is(static (on, me) => IsClose(on, me._x, me._y, 40, 36), floor, this) && Tower.Playing && !Quiet.IsBusy())
                 {
                     var lines = Note(Kind) > 0 && floor.Number > 64 ? RivalLines.KindFlags : RivalLines.Flags;
                     var board = GeraldArt.Board(string.Format(lines[FlagText(lines.Length)], floor.Number).Split('|'));
@@ -89,21 +89,22 @@ internal sealed partial class Rival
     private static void ToRead(ModImage image, int x, int y) => Game.Graphics.DrawWorldStanding(image, 0, x, y, y + 400, 3);
 
     // where a bubble goes: over them; under them where the hearts would hide it, and then beside Link, not on him
-    private static (int Left, int Top, bool Below) Over(Floor floor, ModImage image, int x, int y, int up)
+    private (int Left, int Top, bool Below) Over(Floor floor, ModImage image, int x, int y, int up)
     {
         int wx = floor.ToWorldX(x), left = wx - image.Width / 2, top = floor.ToWorldY(y - up) - image.Height;
         bool below = top - Machine.Top < 50;
         if (below)
         {
             top = floor.ToWorldY(y + 5);
-            int link = Game.Link.X, most = image.Width / 2 - 10;
-            if (link + 18 > left && link - 2 < left + image.Width && Game.Link.Y + 24 > top && Game.Link.Y < top + image.Height)
+            var (link, linkY) = Crew.IsMany && _who < Crew.Count ? (Crew.All[_who].X, Crew.All[_who].Y) : (Game.Link.X, Game.Link.Y);   // (whom they talk to)
+            int most = image.Width / 2 - 10;
+            if (link + 18 > left && link - 2 < left + image.Width && linkY + 24 > top && linkY < top + image.Height)
             {
                 int aside = link + 8 > wx ? Math.Max(-most, link - 4 - left - image.Width) : Math.Min(most, link + 20 - left);
                 left += aside;
                 if (link + 16 > left && link < left + image.Width)
                 {
-                    (left, top) = (left - aside, Game.Link.Y + 27);   // (he stands right under them)
+                    (left, top) = (left - aside, linkY + 27);   // (he stands right under them)
                 }
             }
         }

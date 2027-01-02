@@ -44,6 +44,9 @@ internal sealed partial class Brain
     /// He has had enough: whoever has invited him takes him out.
     public bool GivesUp { get; private set; }
 
+    /// One of his party is still at a machine, a bed, a chest: who takes the stairs takes all along, so he waits for him.
+    public bool IsHeld { get; set; }
+
     /// Wishes to be gone, whatever the reason (the house closes): he walks to the stairs down and out.
     public bool IsLeaving { get; set; }
 
@@ -121,6 +124,7 @@ internal sealed partial class Brain
         }
         _view = -1;
         (Wish, IsAtWish) = (-1, false);
+        _waited = 0;
         BeginTricks();
     }
 
@@ -238,8 +242,18 @@ internal sealed partial class Brain
             return view;
         }
         Now = Doing.Stairs;
-        return Lost(floor, Stairs(floor));
+        int up = Stairs(floor);
+        if (IsHeld && _far < 9 && _waited < (Kind == TemperKind.Hurried ? 240 : 600))
+        {
+            _waited++;
+            _still = 0;
+            Now = Doing.Waits;
+            return Step(floor, 0, near);
+        }
+        return Lost(floor, up);
     }
+
+    private int _waited;   // so long he has waited for them on this floor
 
     private int _paper;   // for how long he has had it open
 

@@ -85,6 +85,9 @@ The tower is played by one to four Links (players of this device, of the network
 - Pictures: `Machine.Top`, `Machine.KeepIn` (the edges of what they see together), `Machine.InFront` (papers and plates on the display). `Company` (src/Ride) has them on a ride: who comes from where, beside whom, one picture for all.
 - `Companions`: a fall alone (Gerald fishes him out, a heart poorer), the last heart (up again three times between two gardens, then he watches), whose turn it is at the cards, the mark `crew` in the climb's notes that keeps it off the online boards.
 - Fights: `FightCrew.Hurt`, `HurtWhere`, `IsMet`, `WhoCuts` instead of touching `Game.Link`; `Boss.Aimed` gives the one he goes for in turn (`OwnFight.LooksRound`: may he choose another one now?), `FightCrew.Whole` makes blows count less: half as many again for each further player.
+- The repeat floors: every Link has earlier selves of his own. A step with `Away` (in a hole, without hearts, come later) holds no plate and is not drawn. The bell rings by itself once one stands on a plate and the others stand still on or beside one.
+- The bottom left corner is the third player's only while `Game.Players.InOnePicture`. In the draw phase (`Always`) `Game.Link` is player 1, not the nearest one.
+- In one picture for all, the game shows 160 pixels beyond a floor and no more: in 21:9 with everybody far apart the sides stay black, however wide `Scene` is.
 
 ### Files
 
