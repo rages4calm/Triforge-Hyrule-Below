@@ -148,7 +148,7 @@ internal sealed class Hud : Part
     {
         var view = Game.Graphics.View.Current;
         (_x, _y) = Game.Controls.ByTouch ? (22, 62 + over) : (Margin - view.Sides, (view.Taller ? 240 : 224) - Margin - 2 * Height);
-        if (Crew.Count > 2 && !Crew.All[2].IsComputer && !Game.Controls.ByTouch)
+        if (Crew.Count > 2 && Game.Players.InOnePicture && Crew.All[2] is { IsComputer: false } third && (!third.IsSpectator || Game.Players.SpectatorControls) && !Game.Controls.ByTouch)
         {
             _y -= OverTheThird;
         }
