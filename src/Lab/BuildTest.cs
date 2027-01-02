@@ -3,7 +3,7 @@ using Triforge.Api;
 namespace HyruleBelow.Lab;
 
 /// The building page in the lab (PageHost shows it, HB_KEYS are its buttons, HB_PAGES its pictures). HB_BUILD=small, every, cruel,
-/// empty or a file with a code: it opens with this tower as the climb begins. HB_BUILDFLOOR: with this floor. HB_BUILDRUPEES: so much
+/// empty, here (the tower he stands in, which is rebuilt as the page closes) or a file with a code: it opens with this tower as the climb begins. HB_BUILDFLOOR: with this floor. HB_BUILDRUPEES: so much
 /// money there is, and some things are not unlocked. HB_MOUSE=frame:x:y:buttons;...: the mouse, from this frame on (buttons: 1 left,
 /// 2 right, 4 the wheel away from him, 8 toward him), frames as in HB_KEYS. HB_TYPE=frame:text: somebody types it. HB_CLIP=file: what he copied elsewhere.
 internal sealed class BuildTest : Part
@@ -62,12 +62,21 @@ internal sealed class BuildTest : Part
             return;
         }
         s_money = Lab.Number("BUILDRUPEES", -1);
-        var tower = name == "empty" ? new Blueprint() : File.Exists(name) ? Blueprint.FromCode(File.ReadAllText(name), out string _) : Blueprints.Of(name);
+        var tower = name == "here" ? Tower.Blue.Copy() : name == "empty" ? new Blueprint() : File.Exists(name) ? Blueprint.FromCode(File.ReadAllText(name), out string _) : Blueprints.Of(name);
         BuildPage.Open(new BuildJob
         {
             Tower = tower, Floor = Lab.Number("BUILDFLOOR", 1), Rupees = s_money < 0 ? null : () => s_money, Pay = cost => s_money -= cost,
             Refuse = s_money < 0 ? null : item => item.Thing == Thing.Boss ? "Nobody of that rank comes to a house with two stars." : item.Look == 9 ? "Three stars, and he lends you his bricks." : null,
-            Closed = () => Tower.Say($"BUILT: {tower.Name}, {tower.Floors.Count} floors, sound {tower.IsSound}, money {s_money}, code {tower.ToCode().Length} letters"),
+            Closed = () =>
+            {
+                Tell(tower);
+                if (name == "here")
+                {
+                    Tower.Rebuild(tower);
+                }
+            },
         });
     }
+
+    private static void Tell(Blueprint tower) => Tower.Say($"BUILT: {tower.Name}, {tower.Floors.Count} floors, sound {tower.IsSound}, money {s_money}, code {tower.ToCode().Length} letters");
 }
