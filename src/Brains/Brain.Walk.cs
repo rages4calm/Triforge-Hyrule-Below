@@ -45,6 +45,10 @@ internal sealed partial class Brain
             _stuckFor = 24;
         }
         _stuckFor = Math.Max(0, _stuckFor - 1);
+        if (floor.Storey.Restless && Hurries(floor, way, state, x, y) is { } hurries)
+        {
+            return hurries;
+        }
         // the next steps of the way
         int fromX = x, fromY = y, bestX = x, bestY = y;
         for (int i = 0; i < 14; i++)
@@ -102,6 +106,57 @@ internal sealed partial class Brain
         }
         _heldFor++;
         return keys;
+    }
+
+    // The floor that cannot make up its mind: onto squares only if they hold until he is over them, and off them in time.
+    private int? Hurries(Floor floor, Trail way, int state, int x, int y)
+    {
+        var star = Tower.Part<Star>();
+        int here = star.HoldsFor(x, y), fromX = x, fromY = y, steps = 0;
+        bool over = false;
+        for (int i = 0; i < 48 && Next(way, floor, state, fromX, fromY, out int nx, out int ny); i++)
+        {
+            (fromX, fromY) = (nx, ny);
+            steps++;
+            int holds = star.HoldsFor(nx, ny);
+            if (holds == 999)
+            {
+                if (over || i == 0)
+                {
+                    return null;   // firm, or over in time
+                }
+                continue;
+            }
+            over = true;
+            if (holds < steps * 6 + 14)
+            {
+                if (here == 999)
+                {
+                    Now = Doing.Waits;
+                    return i > 1 ? null : 0;   // (up to the last firm tile he may go)
+                }
+                return Save(floor, star, x, y);
+            }
+        }
+        return null;
+    }
+
+    // to the nearest place that stays
+    private int? Save(Floor floor, Star star, int x, int y)
+    {
+        int least = int.MaxValue, dx = 0, dy = 0;
+        for (int j = -7; j <= 7; j++)
+        {
+            for (int i = -7; i <= 7; i++)
+            {
+                int far = i * i + j * j;
+                if (far < least && floor.StandTile(x + i, y + j) && star.HoldsFor(x + i, y + j) == 999)
+                {
+                    (least, dx, dy) = (far, i, j);
+                }
+            }
+        }
+        return least == int.MaxValue ? null : Toward(dx * 8, dy * 8, 1);
     }
 
     // His tile belongs to a star already, and the star has not felt him yet (the last pixels): wholly onto it, or off again, never to and fro.
