@@ -93,7 +93,7 @@ internal sealed class CrewTest : Part
             s_keys[k] = Lab.List("CREWHOLD").Any(h => h[0] == player.Number) ? Held(player.Number, n) : (ushort)(!Tower.Playing || player.IsDown ? 0 : Does(player.Number) switch
             {
                 "follow" => Go(k, player, Game.Players.Links[0].X + (k == 2 ? -24 : 24), Game.Players.Links[0].Y + (k == 3 ? 24 : 0), false),
-                "fight" => Foe(player) is { } foe ? Go(k, player, foe.X, foe.Y, true) : 0,
+                "fight" => Foe(player) is { } foe ? Go(k, player, foe.X, foe.Y, true, Tower.Part<Boss>().IsFighting ? 58 : 30) : 0,
                 "still" => 0,
                 _ => Wander(k, n),
             });
@@ -140,7 +140,7 @@ internal sealed class CrewTest : Part
     private static Sprite Foe(LinkPlayer player) => Game.Actors.Sprites.Where(s => s.Exists && s.IsAlive && s.Kind is ActorKind.Enemy or ActorKind.Boss).MinBy(s => Math.Abs(s.X - player.X) + Math.Abs(s.Y - player.Y));
 
     // straight there; strikes: he cuts as soon as he stands before it
-    private static int Go(int k, LinkPlayer player, int x, int y, bool strikes)
+    private static int Go(int k, LinkPlayer player, int x, int y, bool strikes, int reach = 30)
     {
         int dx = x - player.X, dy = y - player.Y;
         bool sideways = Math.Abs(dx) > Math.Abs(dy);
@@ -150,7 +150,7 @@ internal sealed class CrewTest : Part
         {
             return far < 10 ? 0 : (Math.Abs(dx) > 3 ? toX : 0) | (Math.Abs(dy) > 3 ? toY : 0);
         }
-        if (far < 30 && Math.Abs(off) < 12)
+        if (far < reach && Math.Abs(off) < 12)
         {
             int held = s_rest[k] == 0 ? way | (int)Buttons.B : s_rest[k] < 3 ? way : 0;
             s_rest[k] = s_rest[k] == 0 ? 17 : s_rest[k];
