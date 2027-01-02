@@ -7,12 +7,11 @@ namespace HyruleBelow;
 internal sealed partial class Tunes
 {
     private const string Hush = "Content/Sounds/hush.wav";   // a moment of nothing
-    private const int Patience = 20 * 60;                    // so many frames may a file take until it is heard
 
     // What is really heard. It is no part of the climb: a bug report's snapshot must not bring back somebody else's.
     private static string s_heard = "";    // the choice; null: nobody knows (another moment was loaded, the page was open)
     private static bool s_isFile, s_isLow, s_wasTune, s_isFresh;
-    private static int s_frame, s_sinks = -1, s_since, s_counted;
+    private static int s_frame, s_sinks = -1;
 
     /// The jukebox's record, until he leaves the garden. Null: none.
     public static string Record { get; set; }
@@ -59,7 +58,7 @@ internal sealed partial class Tunes
             return;
         }
         string choice = Choice();
-        if (Soundtrack.RecordingOf(choice) is { } number)
+        if (Soundtrack.RecordingOf(choice) is { } number && !Soundtrack.IsSilent(choice))
         {
             _recordings = [number];
         }
@@ -67,7 +66,7 @@ internal sealed partial class Tunes
         {
             return;
         }
-        if (Soundtrack.TuneOf(choice) != null)
+        if (Soundtrack.TuneOf(choice) != null || Audible(choice) != _playing)
         {
             // (the game's request waits behind it, so not one note of it slips out)
             s_isFile = Game.Sound.PlayMusicFile(Tower.Context, Hush);
@@ -103,7 +102,7 @@ internal sealed partial class Tunes
             s_heard = null;
             return;
         }
-        if (_playing == MusicTrack.None || asked != _playing || Want() != _playing)
+        if (_playing == MusicTrack.None || asked != _playing && asked != MusicTrack.FadeOut || Want() != _playing)
         {
             return;   // (another tune is on its way)
         }
@@ -114,17 +113,6 @@ internal sealed partial class Tunes
             if (s_isLow && s_isFile)
             {
                 Rise();
-            }
-            if (Tower.Frame - s_since < 10)
-            {
-                s_counted = MusicClimbs.Heard;   // (what played before may still be on its way out)
-            }
-            // a file that never gives a sound: as it comes, then
-            if (s_isFile && MusicClimbs.HasBus && MusicClimbs.Heard == s_counted && Tower.Frame - s_since > Patience)
-            {
-                Tower.Say("no sound from " + choice);
-                Soundtrack.GaveNoSound(choice);
-                s_heard = null;
             }
             return;
         }
@@ -147,7 +135,7 @@ internal sealed partial class Tunes
     private void Change(string choice)
     {
         ChooseRecordings();
-        if (Soundtrack.RecordingOf(choice) is { } number)
+        if (Soundtrack.RecordingOf(choice) is { } number && !Soundtrack.IsSilent(choice))
         {
             _recordings = [number];
         }
@@ -156,7 +144,9 @@ internal sealed partial class Tunes
             return;
         }
         bool other = s_wasTune || Soundtrack.RecordingOf(s_heard) != null || Soundtrack.RecordingOf(choice) != null;
-        if (Soundtrack.TuneOf(choice) is { } tune)
+        var tune = Audible(choice);
+        bool chosen = Soundtrack.TuneOf(choice) != null || tune != _playing;
+        if (chosen)
         {
             Hear(tune);
         }
@@ -169,9 +159,10 @@ internal sealed partial class Tunes
             Hear(_playing);
         }
         s_isFresh = false;
-        s_wasTune = Soundtrack.TuneOf(choice) != null;
+        s_wasTune = chosen;
         s_heard = choice;
         Rise();
+        Asked();
 #if LAB
         Tower.Say($"{Tower.Frame}: heard is \"{choice}\", asked {Game.Sound.LastMusic}, floor {Tower.Here?.Number}");
 #endif
@@ -180,12 +171,13 @@ internal sealed partial class Tunes
     // a file, ours or the player's
     private bool Play(string choice)
     {
-        string path = Soundtrack.PathOf(choice) ?? (Soundtrack.RecordingOf(choice) is { } number ? InThePack(number) : null);
+        string path = Soundtrack.PathOf(choice) ?? (Soundtrack.RecordingOf(choice) is { } number && !Soundtrack.IsSilent(choice) ? InThePack(number) : null);
         if (path == null || !Game.Sound.PlayMusicAt(path, Soundtrack.AgainOf(choice)))
         {
             return false;
         }
-        (s_isFile, s_wasTune, s_heard, s_since, s_counted) = (true, false, choice, Tower.Frame, MusicClimbs.Heard);
+        (s_isFile, s_wasTune, s_heard) = (true, false, choice);
+        Asked(s_read.Add(choice));
         Rise(Soundtrack.IsHis(choice) ? Soundtrack.Volume / 100f : 1);
 #if LAB
         Tower.Say($"{Tower.Frame}: heard is \"{choice}\" from {Path.GetFileName(path)}, asked {Game.Sound.LastMusic}, floor {Tower.Here?.Number}");

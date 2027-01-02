@@ -55,8 +55,9 @@ internal sealed class MusicClimbs : Part
     {
         float height = Tower.Height;
         s_bender.Height = Options.MusicClimbs ? Thin(height) : 0;
-        // stairs, a lift and a door go down, too, but he does not fall there
-        bool falls = Tower.Trip is { Way: Way.Hole or Way.Thrown or Way.Loss or Way.Dive } && height < s_height;
+        // stairs, a lift and a door go down, too, but he does not fall there; and the great fall brings a tune of its own, which
+        // has only just begun (backwards there is next to nothing of it: the opening was silent, the end had no song)
+        bool falls = Tower.Trip is { Way: Way.Hole or Way.Thrown or Way.Loss or Way.Dive } and not GreatFall && height < s_height;
         Falls(Options.MusicFalls && falls && HasBus);
         s_height = height;
     }

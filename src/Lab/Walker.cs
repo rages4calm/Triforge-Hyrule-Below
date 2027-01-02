@@ -61,6 +61,11 @@ internal sealed class Walker : Part
         {
             Aim(floor, lx, ly);
         }
+        if (floor.Number == 0)   // (below the door, with HB_AT=240:248:190: straight up and in)
+        {
+            Robot.Keys = Up;
+            return;
+        }
         if (Tower.Frame - _since > Lab.Number("LIMIT", 3000))
         {
             Tower.Say($"STUCK on floor {floor.Number} ({storey.Name}) at {lx},{ly}, aim {(_toPit ? "a pit" : "the stairs")}");
