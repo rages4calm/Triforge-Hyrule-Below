@@ -39,7 +39,7 @@ internal sealed class BuildItem
 internal static partial class BuildItems
 {
     /// Null: no such thing.
-    public static BuildItem Of(string key) => s_byKey.GetValueOrDefault(key ?? "");
+    public static BuildItem Of(string key) => key == AnotherFloor.Key ? AnotherFloor : s_byKey.GetValueOrDefault(key ?? "");
 
     public static BuildItem Of(BlueShape shape) => Array.Find(All, i => i.Shape == shape);
     public static BuildItem OfLook(int look) => Array.Find(All, i => i.Look == look);
@@ -47,6 +47,9 @@ internal static partial class BuildItems
     public static BuildItem Of(Ground ground) => Array.Find(All, i => i.Ground == ground);
     public static BuildItem Of(BlueThing thing) => Array.Find(All, i => i.Thing == thing.What && thing.What != Thing.None && i.Kind == thing.Kind) ?? Array.Find(All, i => i.Thing == thing.What && thing.What != Thing.None);
     public static BuildItem OfWind => Of("machine.wind");
+
+    /// A new floor on top: not in the palette, but it has its price, and the job may refuse it.
+    public static readonly BuildItem AnotherFloor = new() { Key = "floor.new", Name = "Another floor", Price = 100, Group = BuildGroup.Floor, Text = "More house, more stairs." };
 
     /// What is in a chest: BlueThing.Kind is the place in this list.
     public static readonly string[] Chests = ["rupees5", "rupees20", "rupees50", "heart", "supplies"];

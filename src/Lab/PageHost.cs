@@ -10,14 +10,18 @@ internal static class PageHost
 {
     private const BindingFlags Own = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
-    private static FilePage s_page;
+    private static ModScreen s_page;
     private static ScreenInput s_input;
-    private static int s_frames, s_before;
+    private static int s_frames, s_before, s_held;
 
     /// The buttons are the page's: the game reads none.
     public static bool IsOpen => s_page is { IsClosed: false };
 
     public static int Keys;
+
+    private static Canvas s_canvas;
+    private static double s_sum;
+    private static int s_count;
 
     public static void Load()
     {
@@ -25,11 +29,16 @@ internal static class PageHost
         Game.Events.Frame.Starting.Subscribe(_ =>
         {
             s_frames++;
-            var page = (FilePage)pages.GetValue(Tower.Now.Part<Files>());
+            ModScreen page = BuildPage.Current is { IsClosed: false } build ? build : (FilePage)pages.GetValue(Tower.Now.Part<Files>());
             if (page == null || page.IsClosed)
             {
                 if (s_page != null)
                 {
+                    (s_page as BuildScreen)?.OnClose();
+                    if (s_count > 0)
+                    {
+                        Tower.Say($"PAGE {s_sum / s_count:0.00} ms a frame");
+                    }
                     Tower.Say($"PAGE closed at {s_frames}, module {Game.World.Module}, keys {Keys}, choice {(s_page as NewFilePage)?.Mode}, is closed {s_page.IsClosed}");
                 }
                 s_page = null;
@@ -44,6 +53,8 @@ internal static class PageHost
             Set("Frame", s_input.Frame + 1);
             Set("Held", (Buttons)Keys);
             Set("Pressed", (Buttons)(Keys & ~s_before));
+            s_held = Keys == s_before ? s_held + 1 : 0;
+            typeof(ScreenInput).GetField("RepeatTick", Own).SetValue(s_input, s_held > 20 && s_held % 5 == 0);
             s_before = Keys;
             page.Update(s_input);
             if (Lab.Text("PAGES").Split(',').Contains(s_frames.ToString()))
