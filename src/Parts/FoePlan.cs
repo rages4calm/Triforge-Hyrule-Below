@@ -83,7 +83,7 @@ internal static class FoePlan
 
         // the block's own order of its kinds: from floor to floor the next ones come, so two floors are never alike
         var order = new Rng(seed, block, Rng.Purpose("foes of the block"));
-        var pool = Shuffled(Bestiary.Kinds.Where(k => k.Blocks.Contains(block)), order);
+        var pool = Shuffled(Bestiary.Kinds.Where(k => storey.Stolen is { } piece ? piece.Place.Foes.Contains(k.Id) : k.Blocks.Contains(block)), order);   // (on a piece of Hyrule: who lives there)
         var fighters = pool.Where(k => k.Role != FoeRole.Trap).ToList();
         int mildest = fighters.Min(k => k.Danger), worst = fighters.Max(k => k.Danger);
         float limit = mildest + (worst - mildest) * s_danger[step - 1] + 0.5f;

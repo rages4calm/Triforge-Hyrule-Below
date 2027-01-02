@@ -51,6 +51,7 @@ internal static class Lab
         Parts.All.Add(new RanksTest());
         Parts.All.Add(new SoundTest());
         Parts.All.Add(new LandTest());
+        Parts.All.Add(new StolenTest());
         if (Has("CHECK"))
         {
             Check.Run();
@@ -59,6 +60,19 @@ internal static class Lab
         if (Has("REPEATS"))
         {
             Repeats.Run();
+            return;
+        }
+        StolenPlaces.Only = Has("PLACE") ? Text("PLACE", "") : null;
+        if (Has("STOLEN"))
+        {
+            int ready = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (++ready == 3)
+                {
+                    StolenTest.Run();
+                }
+            });
             return;
         }
         if (Has("PROVE"))
