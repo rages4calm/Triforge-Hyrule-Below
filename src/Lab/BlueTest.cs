@@ -53,6 +53,27 @@ internal sealed class BlueTest : Part
                 }
             });
         }
+        if (Lab.Number("BUILTTELL", 0) is > 0 and var stars && Tower.Frame > 20)
+        {
+            // HB_BUILTTELL=stars: a review of the tower with the letters of HB_BUILTID (another key than the builder's: another run)
+            TowerPost.Take();
+            if (Tower.Frame == 21)
+            {
+                TowerPost.Tell(Tower.Climb.BlueId, Tower.Blue.Floors.Count, 2, stars, true, (word, not) => Tower.Say($"POST: told, {word}, {not ?? "fine"}"));
+            }
+        }
+        foreach (var map in Lab.List("BUILTMAP").Where(m => m[0] == Tower.Frame && Tower.Here != null))
+        {
+            // HB_BUILTMAP=frame:floor: the page of the map button, at this floor
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            int wide = Lab.Number("WIDE", 426);
+            var canvas = (Canvas)Activator.CreateInstance(typeof(Canvas), own, null, [wide, 240], null);
+            var page = new TowerMapPage(Tower);
+            typeof(TowerMapPage).GetField("_at", own).SetValue(page, map[1]);
+            page.Draw(canvas);
+            var px = (Microsoft.Xna.Framework.Color[])typeof(Canvas).GetField("Pixels", own).GetValue(canvas);
+            File.WriteAllBytes(Path.Combine(Game.Launch.Get("OUT"), $"page_{map[0]}.raw"), px.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray());
+        }
         if (Tower.Frame == 5 && Lab.Has("BUILTBAD"))
         {
             Bad();

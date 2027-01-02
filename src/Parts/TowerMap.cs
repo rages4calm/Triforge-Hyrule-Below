@@ -196,7 +196,7 @@ internal sealed class TowerMapPage : ModScreen
         var (first, second) = Words(seen);
         Write(canvas, first, middle, y + 169, White);
         Write(canvas, second, middle, y + 184, White);
-        Write(canvas, "Up, Down: 1   Left, Right: 10", middle, y + 199, Grey);
+        Write(canvas, _top > 12 ? "Up, Down: 1   Left, Right: 10" : "Up, Down: another floor", middle, y + 199, Grey);
     }
 
     private string Kind(bool seen)
