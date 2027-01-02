@@ -21,7 +21,7 @@ internal sealed partial class Ranks
     {
         "HyruleBelow",
         "Cheats",                     // (it rests in the tower; one too old for that lets nobody climb: CheatsLock)
-        "DynamicControllerPrompts", "EnhancedInventory", "ItemMapChecklist", "KeybindManager", "LinkSpriteSwap", "LivingWorld",
+        "DynamicControllerPrompts", "EnhancedInventory", "GbaSoundPack", "ItemMapChecklist", "KeybindManager", "LinkSpriteSwap", "LivingWorld",
         "MoonlitVoices", "MusicPacks", "OpenDungeons", "SNITracker", "SpatialAudio", "StartMenuBelow", "TurtleRockFluteWarp", "Vertonung",
     };
 
