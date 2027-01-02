@@ -208,6 +208,19 @@ internal sealed class Star : Part
         _used[Crew.Now] = false;
     }
 
+    /// For the tower's hand: as if somebody had stepped on the first star. rest: so long nothing falls yet.
+    internal bool Touch(Floor floor, int rest)
+    {
+        if (_floor != floor || floor.Platform is not { } platform || floor.Storey.Restless || floor.Storey.Stars.Count == 0 || !IsStill)
+        {
+            return false;
+        }
+        var (x, y) = floor.Storey.Stars[0];
+        Swap(floor, platform, x * 8 + 8, y * 8 + 8, rest);
+        Game.Sound.PlayEffect(SoundEffect.Chime);
+        return true;
+    }
+
     /// The two sets of squares change places, from this place outward. rest: so long nothing falls.
     private void Swap(Floor floor, Platform platform, float fromX, float fromY, int rest)
     {

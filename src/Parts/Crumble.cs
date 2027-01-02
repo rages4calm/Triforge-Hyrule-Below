@@ -135,6 +135,33 @@ internal sealed class Crumble : Part
         }
     }
 
+    /// For the tower's hand: a brittle stone lies under this square of so many pixels (its left upper corner), and holds yet.
+    internal bool CanLoosen(Floor floor, int x, int y, int side) => _floor == floor && floor.Platform != null && !floor.Storey.IsRiddle && Under(x, y, side).Any(at => Waits(floor, at));
+
+    /// They give way after so many frames, without anybody on them, and come back as they always do.
+    internal void Loosen(Floor floor, int x, int y, int side, int holds)
+    {
+        foreach (var at in Under(x, y, side).Where(at => Waits(floor, at)))
+        {
+            _touched.Add(at);
+            _under.Add(new Stone { X = at.X, Y = at.Y, Holds = holds });
+        }
+    }
+
+    private bool Waits(Floor floor, (int X, int Y) at) => floor.Storey.TilesOf(at.X, at.Y).Any(t => floor.Storey.Kind[t] == 3) && !_touched.Contains(at) && !floor.Platform.Missing.Contains(at);
+
+    // the stones (16 x 16) that lie in it with more than half of them
+    private static IEnumerable<(int X, int Y)> Under(int x, int y, int side)
+    {
+        for (int j = (y + 7) / 16 * 16; j < y + side - 7; j += 16)
+        {
+            for (int i = (x + 7) / 16 * 16; i < x + side - 7; i += 16)
+            {
+                yield return (i, j);
+            }
+        }
+    }
+
     private void Fall(Floor floor, Platform platform)
     {
         for (int k = _under.Count - 1; k >= 0; k--)

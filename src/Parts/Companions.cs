@@ -79,6 +79,11 @@ internal sealed class Companions : Part
         fall.Health = Math.Max(Math.Min(fall.Health, Heart), fall.Health - Heart);   // (never the last one)
         int edge = Game.Memory.Word(0x51);   // (the height the game found the hole at: he has sunk a little since)
         int x = fall.Player.X - floor.ToWorldX(0), y = (Math.Abs(edge - fall.Player.Y) < 40 ? edge : fall.Player.Y + 12) - floor.ToWorldY(0);
+        Tower.Part<Hand>().Fell(floor, x + 8, y + 18);
+        if (Tower.Part<Hand>().Catches(floor, fall))
+        {
+            return;   // (a rope lies there: no line, and no heart)
+        }
         var (edgeX, edgeY) = floor.NearestStand(x, y + 8);
         _fish[fall.Player.Number - 1] = new Fish { Left = Gone, X = x, Y = y, EdgeX = edgeX, EdgeY = edgeY - 8, Line = _fish.Any(f => f.Left > 0) ? s_catches.Length - 1 : (Extras.Count("crew.fished") - 1) % (s_catches.Length - 1) };
         Tower.Say($"floor {floor.Number}: {fall.Player} hangs in a hole at {x}, {y}");
@@ -159,7 +164,7 @@ internal sealed class Companions : Part
         for (int k = 0; Crew.IsMany && k < Crew.Count; k++)
         {
             var one = Crew.All[k];
-            if (one.IsDown || one.IsSpectator)
+            if ((one.IsDown || one.IsSpectator) && !Tower.Now.Part<Hand>().Has(k))
             {
                 one.GetUp(Math.Max((int)Game.Memory.link_health_capacity, Back));
             }
