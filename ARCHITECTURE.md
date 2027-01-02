@@ -212,6 +212,16 @@ Look at every plan from above (`HB_SHEET`, `tools/sheet.py`) before it counts as
 
 All hundred floors can be climbed: rooms, foes, goals, loot, captains on every 5th, bosses on every 10th floor, gardens after them and on 95, the first ending on 50, the last fight on 100 and the way home. Tricks: 11-49 one for each block, from 51 on a mix of the four.
 
+## The tower's hand (`Parts/TowerHand.cs`, `Parts/Hand*.cs`)
+
+`TowerHand` is the hand itself, whoever moves it: `new TowerHand(acts, color)`, each frame `Frame(floor, held, pressed)` or `FrameAt(floor, x, y, pressed)`, then `Draw(floor)`. It pays from its purse (100, fills with time and with each blow on a Link), or asks `Pays(price)` when that is set (rupees; set it every frame, a snapshot does not keep it). `No` says why the chosen act cannot be done here, `Done` how many it has done. `Part<Hand>()` carries out the acts, for every hand there is: each is announced where it comes down.
+
+- A loosened square is a hole for a while. `Storey.Spares(tiles)` proves first that wherever one could walk before, one still can (with the star's squares or the blocks this way and that way, and with the holes that are there already). The goal's lamps, plates and keys stay. No hole on puzzle floors.
+- Blows of the hand are weak (`_mild`: a third, at most half a heart).
+- The chair (`Hand.Chair.cs`): two persons or more, `Climb.Rules` 5 on. Who sits is in `Climb.Notes["hand.who"]` (his number), with `hand.hearts` and the section's count (`hand.from`, `hand.falls`, `hand.mine`). He watches (`LinkPlayer.Watch`), `SpectatorControls` is off, his buttons come from `Tower.HeldBy(k)`. `Hand.Has(k)`: this one is the tower, nobody helps him up.
+- `End` raises nobody and leaves the notes alone: it also runs when a state or a replay is loaded, and there the players are as that state has them.
+- The mouse moves the first player's hand from the moment it is moved, until he uses the directions. The reach (`Around`) never asks what this screen shows: a replay on another one has to come out the same.
+
 ## A tower somebody built (`src/Blue`, `Parts/GuestTower*`, `Parts/BuildPage*`)
 
 `Climb.Blue` is the code of a whole tower. `Tower.Blue` is the tower read from it, or null: then it is the hundred floors, and nothing here runs. A part that belongs to the hundred floors alone says so (`Part.OnlyInHundred`).

@@ -116,6 +116,12 @@ internal sealed class Foes : Part
         _living.Add(living);
     }
 
+    /// One more may come here (the tower's hand sends them; nobody has to beat them).
+    internal bool HasRoom => _living.Count < MostAtOnce - 3 && _coming.Count == 0;
+
+    /// One of this kind stands here from now on: no goal waits for it, and it does not come back at the next visit.
+    internal void Send(Floor floor, int kind, int x, int y) => Put(floor, new Coming { Kind = kind, X = x, Y = y });
+
     /// The odd one of this floor, for the tests.
     public Sprite OddOne => _living.Find(l => l.Odd > 0)?.Body;
 

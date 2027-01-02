@@ -392,6 +392,7 @@ internal sealed class Tower
         Parts.Each("Resume", part => part.Resume(floor));
         Snapshot.Restore(this, snapshot);
         floor.Platform?.Repaint();
+        Part<Hand>().Restored(floor);
         return true;
     }
 

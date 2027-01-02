@@ -242,6 +242,46 @@ internal sealed class Goals : Part
 
     // ---- for Knock: he is stuck, or something is broken
 
+    /// For the tower's hand: the gate shakes (pixels), and how long it is shut again although it was open.
+    internal int Shakes { get; set; }
+    private bool _slammed;
+
+    /// The stairs up are open, and may be shut for a while.
+    internal bool MaySlam(Floor floor) => Tower.Shown == floor && floor.Storey.HasUp && floor.Storey.Up != floor.Storey.Down && !_slammed && (_open && _gateUp > 60 || floor.Plan.Goal == Goal.Open);
+
+    /// The gate falls. False: somebody is in the doorway.
+    internal bool Slam(Floor floor)
+    {
+        var (x, y) = (floor.ToWorldX(floor.Storey.Up.X * 8), floor.ToWorldY(floor.Storey.Up.Y * 8));
+        if (!MaySlam(floor) || Crew.Standing.Any(p => p.X > x - 14 && p.X < x + 30 && p.Y < y + 30))
+        {
+            return false;
+        }
+        _slammed = true;
+        _stairs.Clear();
+        for (int k = 0; k < 20; k++)
+        {
+            int tile = (floor.Storey.Up.Y - 1 + k / 4) * 64 + floor.Storey.Up.X + k % 4;
+            _stairs.Add((tile, Game.Memory.Get_dung_bg2_attr_table(tile)));
+        }
+        floor.OpenStairs(true, false);
+        Game.Sound.PlayEffect(SoundEffect.DoorShut);
+        return true;
+    }
+
+    /// It goes up again.
+    internal void Unslam(Floor floor)
+    {
+        if (!_slammed)
+        {
+            return;
+        }
+        _slammed = false;
+        _gateUp = 0;
+        Unshut(floor);
+        Game.Sound.PlayEffect(SoundEffect.DoorOpen);
+    }
+
     public bool IsShut(Floor floor) => !_open && floor.Plan.Goal != Goal.Open && floor.Storey.HasUp;
 
     public void OpenFor(Floor floor)
@@ -845,7 +885,7 @@ internal sealed class Goals : Part
         }
         if (s.HasUp && s.Up != s.Down)
         {
-            int step = here ? _open ? Math.Clamp(_gateUp / 3, 0, 9) : 0 : open ? 9 : 0;
+            int step = here ? _open && !_slammed ? Math.Clamp(_gateUp / 3, 0, 9 - Shakes) : 0 : open ? 9 : 0;
             if (step < 9)
             {
                 Put(GoalsArt.Gate[step], s.Up.X * 8 + 4, s.Up.Y * 8 + 7);
