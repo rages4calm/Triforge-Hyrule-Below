@@ -12,7 +12,7 @@ If something is too hard, too easy or broken, please [open an issue](https://git
 
 **It needs Triforge 1.0.9 or newer.**
 
-In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-1.4.3.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
+In the Triforge launcher, open **Browse** and pick Hyrule Below. (Or download `HyruleBelow-2.0.0.tfmod` from the [releases](https://github.com/rages4calm/Triforge-Hyrule-Below/releases) and add it there.) Then start a **new game file**: it asks whether you want the tower or the normal adventure. Your other files stay as they are.
 
 **Stuck?** The [wiki](https://carl-prewitt.com/mods/) explains every boss, riddle and gift.
 
@@ -35,7 +35,11 @@ You start on the roof, in the last dark minute before sunrise. A figure without 
 - **The tower has staff.** Gerald sweeps up after you and keeps count of the pots. Thirty complaints about you hang on the walls. After every captain and boss he reviews your fight, in writing.
 - **Not every foe is ordinary.** Look out for Big Doug, Tiny Tim and the Manager, who has three interns.
 - **Your name is the tower.** A new file with a name you have used before gets the next tower: LINK, LINK 2, LINK 3... At the question of a new file you see which one it is, and X and Y choose another. Same name and number, same tower: that is how you climb the same one as a friend.
-- **Seven ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift. The Tower of the day is the same tower for everybody who starts it on that day, with your best floor and your days in a row. Boss rush is every big boss, one after the other, against the clock. A small sign beside the floor's number shows which one you are in.
+- **The tower can be yours.** Landlord: build floors square by square, open the doors, and the guests come. They climb, pay, faint and write reviews. In the evening you count the money and read what they think of you.
+- **Two to four climb together,** in split screen or in one picture. Or one of you is the tower: whoever sits down in the chair loosens squares, blows out lamps, slams doors, and may be kind if they like.
+- **Share your tower as a code.** Copy it, or get seven letters for it, and your friends climb what you built.
+- **The tower does not stay in its place.** One floor repeats until you have understood it. Some are made of pieces of Hyrule it has stolen. Furniture has opinions. On some floors the light goes out. And it has found out about your window.
+- **Nine ways to play.** Climb is the real thing. Puzzle climb is half riddles. Hard climb has more foes, harder blows and fewer hearts. Lose once and Walk opens: half the damage, and a loss costs one floor. Reach the first garden and One Breath opens: one life, no lift. The Tower of the day is the same tower for everybody who starts it on that day, with your best floor and your days in a row. Boss rush is every big boss, one after the other, against the clock. Landlord and A friend's tower are about towers people build. A small sign beside the floor's number shows which one you are in.
 - **Somebody else wants to be first.** Hortensia Furst, a climber with a flag for every floor, races you to the next garden four times. Win and she pays. Alone is fine too: Options > Mods > Hyrule Below > Rival, before a new climb.
 - **Bosses with their own songs.** All nine bring one, written for this mod, from hold music and surf rock to a tango and a waltz with a typewriter.
 - **Your own soundtrack.** Options > Mods > Hyrule Below > Tower soundtrack: choose the music for every ten floors, the gardens, the captains, the roof and each boss, and listen before you choose. It can be a tune of the game, one of our songs, a track of your music pack or a file of your own (.pcm, .ogg, .mp3, .wav), so packs made for other games work here too: put the pack's folder into the Music folder whose place the page shows. A jukebox stands in every garden.
@@ -78,7 +82,7 @@ The whole design is in [DESIGN.md](DESIGN.md).
 
 **Off until you turn them on** (Options > Mods > Hyrule Below > Online rankings). They are for the Tower of the day and the Boss rush only; the boards are on [carl-prewitt.com/mods](https://carl-prewitt.com/mods/hyrule-below/rankings.html), Crono's own website.
 
-- **Sent, over HTTPS:** the name of the game file, a random key the mod makes up when you turn it on and begin a climb, which way to play and which day, floor, time, falls, losses, level, beaten foes, gifts, boss times, and the version of the mod. All of it stands in `Start`, `Tell` and `Message` of [`src/Parts/Ranks.cs`](src/Parts/Ranks.cs), the only file that goes on the Internet.
+- **Sent, over HTTPS:** the name of the game file, a random key the mod makes up when you turn it on and begin a climb, which way to play and which day, floor, time, falls, losses, level, beaten foes, gifts, boss times, and the version of the mod. All of it stands in `Start`, `Tell` and `Message` of [`src/Parts/Ranks.cs`](src/Parts/Ranks.cs), one of the two files that go on the Internet (the other one is for the short codes, below).
 - **Other mods:** a climb in which a mod runs, or once ran, that is not on the list in [`src/Parts/Ranks.Mods.cs`](src/Parts/Ranks.Mods.cs) is not ranked, since that mod may make Link stronger. Mods for looks, sound, menus, buttons and maps are on the list. You can climb with any mod; only the boards leave it out. The mod looks at this on your PC, and nothing about it is sent.
 - **Only mods from the mod browser, unchanged:** in a Tower of the day or a Boss rush the mod reads the packages (`.tfmod`) and libraries in your profile's Mods folder and compares their checksums with the mod browser's list, which it gets from the rankings' server ([`src/Parts/Ranks.Files.cs`](src/Parts/Ranks.Files.cs)). That happens on your PC, and what it finds stays in the climb's own file. It asks for the list only with Online rankings on, and sends nothing about you or your mods for it. A climb with a mod that is not in the list, or not the same, is on no board.
 - **Show my mods**, a second switch, also **off until you turn it on**: then the names and versions of the mods you play with are sent as well, everybody sees them beside your result, and climbs with mods that are not on the list stand on a board of their own.
@@ -88,13 +92,23 @@ The whole design is in [DESIGN.md](DESIGN.md).
 - **Delete my results** in the same menu takes everything of you off the server.
 - The server's own code is in [`docs/rankings-server`](docs/rankings-server).
 
+## Short codes for towers, and what they send
+
+A tower you built is a long text you can copy and send to a friend yourself. Nothing goes on the Internet for that. The **seven letters** do, and **only when you press the button for it**, to the same server as the rankings. It all stands in [`src/Blue/TowerPost.cs`](src/Blue/TowerPost.cs):
+
+- **Make the letters:** the tower, its name, the name of your game file as its builder, how many floors it has, the version of the mod, and the random key of the rankings (so that only you can take it back).
+- **Type somebody's letters:** these letters, nothing else. What comes back is read as a tower and nothing else, and checked as strictly as a code from the clipboard.
+- **Send a review** after a friend's tower: how far you got, your falls, your stars, and the random key.
+- **Take it back:** "Delete my results" in the rankings' menu takes your towers and reviews off the server, too.
+- Everybody who has the seven letters can get the tower. Do not put into its signs or its name what strangers should not read.
+
 ## Tested, and not yet
 
 **By players:** one has climbed all 100 floors and won (version 0.9.3), and others have played up to 0.12.
 
 **By a robot, on Windows:** the plans of 1000 floors, a real sword on every floor of one tower and on many of others, every boss from the first to the last blow (our nine with the level of their floor and no gifts), a whole boss rush, and all twelve kinds of riddles in every difficulty.
 
-**Not yet:** the online rankings over the real Internet by players, the easier boss fights and the tips of 1.3.0 by a person, and the roof as a whole since then (the robot falls off it), the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. It is for one player.
+**Not yet:** the online rankings over the real Internet by players, the easier boss fights and the tips of 1.3.0 by a person, and the roof as a whole since then (the robot falls off it), the races and the riddles, the odd foes and Gerald's reviews by a person, a controller in the new menus, slower PCs, and Linux. Of 2.0 by a person: nearly everything. A robot and computer players have climbed, built, hosted and haunted it on Windows; two to four people with real controllers have not. Playing it over a network is not meant yet.
 
 ## Build it yourself
 
