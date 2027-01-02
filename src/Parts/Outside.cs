@@ -79,8 +79,8 @@ internal sealed class Outside : Part
             _lampsFor = Captives.Freed;
             var homes = HouseLamps();
             homes = homes.Concat(homes.Where((_, i) => i % 7 == 0).Take(_lampsFor).Select(h => (h.X + 14, h.Y + 34, 34, LandView.Rgb(255, 226, 150)))).ToArray();
-            _lamps = homes.Where(h => !Stolen.IsGone(h.X, h.Y, false)).ToArray();   // (nobody puts a light into a hole)
-            _pale = homes.Where(h => !Stolen.IsGone(h.X, h.Y, true)).Select((l, i) => (l.X, l.Y, l.Size * 3 / 4, i % 3 == 0 ? LandView.Rgb(150, 220, 190) : LandView.Rgb(196, 150, 240))).ToArray();
+            _lamps = homes.Where(h => !Stolen.IsGone(h.X, h.Y)).ToArray();   // (nobody puts a light into a hole)
+            _pale = _lamps.Select((l, i) => (l.X, l.Y, l.Size * 3 / 4, i % 3 == 0 ? LandView.Rgb(150, 220, 190) : LandView.Rgb(196, 150, 240))).ToArray();
         }
         // (over there nobody keeps a warm light in the window)
         view.Lamps = view.Dark < .5f ? _lamps : _pale;

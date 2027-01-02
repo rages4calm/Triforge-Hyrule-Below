@@ -6,8 +6,6 @@ namespace HyruleBelow;
 /// goods. All drawn here.
 internal static class StolenArt
 {
-    private const int Edge = 64;   // so much of the land round the hole is drawn again
-
     // 5 x 7 letters, only the ones the board needs
     private static readonly Dictionary<char, string> s_letters = new()
     {
@@ -15,23 +13,26 @@ internal static class StolenArt
         ['K'] = "#...##..#.#.#..##...#.#..#..#.#...#", ['S'] = ".#####....#.....###.....#....#####.", ['O'] = ".###.#...##...##...##...##...#.###.", ['N'] = "#...###..##.#.##..###...##...##...#",
     };
 
-    /// Digs the place out of the land as it is seen from above.
+    /// Digs the place out of the land as it is seen from above: out of both worlds, a hole goes right through (and from the floors above 60
+    /// one sees the Light World again).
     public static void Dig(LandView land, StolenPlace place)
     {
+        Dig(land, place, false);
+        Dig(land, place, true);
+    }
+
+    private static void Dig(LandView land, StolenPlace place, bool dark)
+    {
         var (hx, hy, hw, hh) = place.Hole;
-        int left = (hx - Edge) / 64 * 64, top = (hy - Edge) / 64 * 64, w = (hx + hw + Edge + 63) / 64 * 64 - left, h = (hy + hh + Edge + 63) / 64 * 64 - top;
-        left = Math.Max(0, left);
-        top = Math.Max(0, top);
-        w = Math.Min(w, LandView.Side - left);
-        h = Math.Min(h, LandView.Side - top);
-        var from = (place.Dark ? land.DarkMips : land.LightMips)[0];
+        var (left, top, w, h) = place.Ground;
+        var from = (dark ? land.DarkMips : land.LightMips)[0];
         var px = new uint[w * h];
         for (int y = 0; y < h; y++)
         {
             Array.Copy(from, (top + y) * LandView.Side + left, px, y * w, w);
         }
-        Hole(px, w, h, hx - left, hy - top, hw, hh, place.Dark);
-        land.Change(place.Dark, left, top, w, h, px);
+        Hole(px, w, h, hx - left, hy - top, hw, hh, dark);
+        land.Change(dark, left, top, w, h, px);
     }
 
     private static void Hole(uint[] px, int w, int h, int x0, int y0, int hw, int hh, bool dark)

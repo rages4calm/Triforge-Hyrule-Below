@@ -38,6 +38,28 @@ internal sealed class StolenPlace
     /// Where it is missing in the land, in pixels.
     public (int X, int Y, int W, int H) Hole => (_map.Value.X * 16, _map.Value.Y * 16, _map.Value.W * 16, _map.Value.H * 16);
 
+    /// The hole with what stands round it, on the land's grid of 64 (LandView.Change wants it so): all of this is drawn again.
+    public (int X, int Y, int W, int H) Ground
+    {
+        get
+        {
+            const int Edge = 28;
+            var (x, y, w, h) = Hole;
+            int left = Math.Max(0, (x - Edge) / 64 * 64), top = Math.Max(0, (y - Edge) / 64 * 64);
+            return (left, top, Math.Min(LandView.Side, (x + w + Edge + 63) / 64 * 64) - left, Math.Min(LandView.Side, (y + h + Edge + 63) / 64 * 64) - top);
+        }
+    }
+
+    private bool Touches(StolenPlace other)
+    {
+        var (x, y, w, h) = Ground;
+        var (ox, oy, ow, oh) = other.Ground;
+        return x < ox + ow && ox < x + w && y < oy + oh && oy < y + h;
+    }
+
+    /// Not in one tower with that one: the same spot on the other side, or its neighbour (two holes in one another are no neat holes).
+    public bool Forbids(StolenPlace other) => other == this || Touches(other);
+
     /// Its size in tiles of 8 pixels.
     public int Width => _map.Value.W * 2;
     public int Height => _map.Value.H * 2;
@@ -160,7 +182,7 @@ internal static partial class StolenPlaces
     internal static string Only;   // HB_PLACE=name: this one on every such floor
 #endif
 
-    /// The piece of a floor (12, 32: of the Light World; 52, 72, 92: of the Dark World), never the same twice in a tower. Null: this game has
+    /// The piece of a floor (12, 32: of the Light World; 52, 72, 92: of the Dark World), never the same spot twice in a tower. Null: this game has
     /// other maps. Whether the floor is one of those is not asked here (Specials.Of).
     public static StolenPlace For(ulong seed, int floor)
     {
@@ -170,10 +192,14 @@ internal static partial class StolenPlaces
             return Named(Only);
         }
 #endif
-        bool dark = floor > 50;
-        var left = All.Where(p => p.Dark == dark && p.IsThere).ToList();
-        for (int f = dark ? 52 : 12; left.Count > 0; f += 20)
+        var all = All.Where(p => p.IsThere).ToList();
+        for (int f = 12; ; f += 20)
         {
+            var left = all.Where(p => p.Dark == f > 50).ToList();
+            if (left.Count == 0)
+            {
+                return null;
+            }
             int at = new Rng(seed, f, Rng.Purpose("stolen")).Below(left.Sum(p => Weight(p, f))), k = 0;
             while (at >= Weight(left[k], f))
             {
@@ -183,8 +209,8 @@ internal static partial class StolenPlaces
             {
                 return left[k];
             }
-            left.RemoveAt(k);
+            var taken = left[k];
+            all.RemoveAll(taken.Forbids);
         }
-        return null;
     }
 }

@@ -13,23 +13,24 @@ internal sealed class Stolen : Part
     [
         "Somebody has carried a piece of Hyrule up here. Its people are being very polite about it.",
         "Another piece. There is no more room on the ground, they say. There is now.",
-        "This one is from the other side. He takes from both. That is fair.",
-        "They carried this up seventy-two floors. You can't even manage the shopping.",
+        "This one is from the other side. The hole goes right through, they say.",
+        "They carried this up seventy-two floors. You have only carried yourself.",
         "The last piece. He says he only borrows. He has said that five times.",
     ];
 
-    // the holes of this climb (both worlds): in the land's pixels
-    private static readonly List<(int X, int Y, int W, int H, bool Dark)> s_holes = new();
+    // the holes of this climb, in the land's pixels (the same in both worlds)
+    private static readonly List<(int X, int Y, int W, int H)> s_holes = new();
 
     private readonly List<int> _rooms = new();   // that have a piece in them now
     private readonly Dictionary<int, int> _said = new();   // floor * 2 + who: how often he has talked
     private bool _near;
+    private int _bubble;   // until this frame somebody's words are up: no "A: Talk" behind them
     private IDisposable _reading, _breaking;
 
     private static readonly Dictionary<(SpriteId, int), ModImage> s_looks = new();
 
     /// That spot of the land is up here, in the tower.
-    public static bool IsGone(int x, int y, bool dark) => s_holes.Exists(h => h.Dark == dark && x >= h.X && x < h.X + h.W && y >= h.Y && y < h.Y + h.H);
+    public static bool IsGone(int x, int y) => s_holes.Exists(h => x >= h.X && x < h.X + h.W && y >= h.Y && y < h.Y + h.H);
 
     public override void Begin(bool resumed)
     {
@@ -39,8 +40,7 @@ internal sealed class Stolen : Part
             if (Specials.Of(Tower.Climb.Seed, floor) == Special.Stolen && StolenPlaces.For(Tower.Climb.Seed, floor) is { } place)
             {
                 StolenArt.Dig(Tower.Scene.Land, place);
-                var (x, y, w, h) = place.Hole;
-                s_holes.Add((x, y, w, h, place.Dark));
+                s_holes.Add(place.Hole);
             }
         }
         _reading = Game.Events.Input.Read.Subscribe(input =>
@@ -71,6 +71,7 @@ internal sealed class Stolen : Part
         _rooms.Clear();
         _said.Clear();
         _near = false;
+        _bubble = 0;
     }
 
     /// The scenery: what he can cut stays loose, what is high up lies over him, water moves. Its picture is for the view.
@@ -133,13 +134,17 @@ internal sealed class Stolen : Part
             return false;
         }
         _near = true;
-        var sign = GardenArt.Sign("A: " + hint, Numbers.White);
-        Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(at.X * 8 + 8 - sign.Width / 2), sign.Width), floor.ToWorldY(at.Y * 8 + 20), 3);
+        if (Tower.Frame >= _bubble)
+        {
+            var sign = GardenArt.Sign("A: " + hint, Numbers.White);
+            Game.Graphics.DrawWorldInFront(sign, 0, Machine.KeepIn(floor.ToWorldX(at.X * 8 + 8 - sign.Width / 2), sign.Width), floor.ToWorldY(at.Y * 8 + 20), 3);
+        }
         return (Tower.Pressed & Buttons.A) != 0;
     }
 
-    private static void Say(Floor floor, string text, (int X, int Y) at)
+    private void Say(Floor floor, string text, (int X, int Y) at)
     {
+        _bubble = Tower.Frame + 100 + text.Length * 2;
         Tower.Part<OddOnes>().SayAt(text, floor.ToWorldX(at.X * 8), floor.ToWorldY(at.Y * 8) - 6, 100 + text.Length * 2);
         Game.Sound.PlayEffect(SoundEffect.TextLetter);
     }
@@ -174,8 +179,8 @@ internal sealed class Stolen : Part
         }
         if (!piece.Under && piece.Purse.X > 0 && !IsFound(floor))
         {
-            var (lx, ly) = floor.LinkAt;
-            if (Math.Abs(lx - piece.Purse.X * 8) < 12 && Math.Abs(ly + 8 - piece.Purse.Y * 8) < 12)
+            int px = floor.ToWorldX(piece.Purse.X * 8), py = floor.ToWorldY(piece.Purse.Y * 8);
+            if (Crew.Any(p => Math.Abs(p.X - px) < 12 && Math.Abs(p.Y + 8 - py) < 12) != null)
             {
                 Found(floor, piece);
             }
