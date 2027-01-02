@@ -24,7 +24,7 @@ internal sealed class ReplayTest
     {
         var list = Lab.List("REPLAY")[0];
         (s_from, s_frames) = (list[0], list[1]);
-        Game.Events.Frame.Ended.Subscribe(_ => Ended());
+        Game.Events.Frame.Ended.Subscribe(_ => Ended(), HandlerOrder.Late);   // (after the tower's own turn)
     }
 
     // the lab's climb has no game file: here it gets one, as a player's has (replays only know those)
@@ -51,35 +51,35 @@ internal sealed class ReplayTest
     }
 
     // every byte of the game's memory at some frames, as Triforge's own check sums it up
-    private static readonly List<byte[]> s_bytes = new();
-    private static readonly List<Dictionary<string, string>> s_mine = new();
+    private static readonly Dictionary<int, byte[]> s_bytes = new();
+    private static readonly Dictionary<int, Dictionary<string, string>> s_mine = new();
 
     private static void Bytes(int frame, bool again)
     {
-        if (frame % 60 is not (1 or 57) || frame > 60 * 20)
+        if (frame > 24 && frame % 60 is not (1 or 57) || frame > 60 * 20)
         {
             return;
         }
         var mine = Snapshot.Take(Tower.Now) == null ? null : Snapshot.Fields(Tower.Now);
         if (!again)
         {
-            s_mine.Add(mine);
+            s_mine[frame] = mine;
         }
-        else if (s_mine.ElementAtOrDefault(frame / 60 * 2 + frame % 60 / 57) is { } then && mine != null && then.Keys.Where(k => then[k] != mine.GetValueOrDefault(k)).ToList() is { Count: > 0 } differ)
+        else if (s_mine.GetValueOrDefault(frame) is { } then && mine != null && then.Keys.Where(k => then[k] != mine.GetValueOrDefault(k)).ToList() is { Count: > 0 } differ)
         {
             Tower.Say($"MINE frame {frame}: " + string.Join(" ", differ.Select(k => then[k].Length < 40 ? $"{k}:{then[k]}>{mine[k]}" : k)));
         }
         byte[] now = [.. Game.Memory.g_ram, .. Game.Memory.sram];   // (from 20000 on: the save memory)
         if (!again)
         {
-            s_bytes.Add(now);
+            s_bytes[frame] = now;
             return;
         }
-        var was = s_bytes.ElementAtOrDefault(frame / 60 * 2 + frame % 60 / 57);
+        var was = s_bytes.GetValueOrDefault(frame);
         var other = Enumerable.Range(0, was?.Length ?? 0).Where(k => was[k] != now[k]).ToList();
         if (other.Count > 0)
         {
-            Tower.Say($"BYTES frame {frame}: {other.Count} other: " + string.Join(" ", other.Take(24).Select(k => $"{k:X}:{was[k]:X2}>{now[k]:X2}")));
+            Tower.Say($"BYTES (the list of pictures last) frame {frame}: {other.Count} other: " + string.Join(" ", other.OrderBy(k => k is >= 0x800 and < 0xA20).Take(40).Select(k => $"{k:X}:{was[k]:X2}>{now[k]:X2}")));
         }
     }
 
@@ -119,7 +119,7 @@ internal sealed class ReplayTest
                 s_first.Add(Now());
             }
             int way = (int)((uint)(s_t / 37 * 2654435761L) >> 13) & 3;
-            if (Lab.Text("ROBOT") != "1" && !Lab.Has("HOLD"))
+            if (Lab.Text("ROBOT") != "1" && !Lab.Has("HOLD") && !Lab.Has("DUEL"))
             {
                 Robot.Keys = (16 << way) | (s_t % 23 < 3 ? (int)Buttons.B : 0);
             }
@@ -161,6 +161,10 @@ internal sealed class ReplayTest
             }
         }
         Tower.Say($"REPLAY RESULT: {s_first.Count} frames; the same from the start for {best} frames, {same} frames the same in all (shift {shift})");
+        if (Enumerable.Range(2, Math.Max(0, Math.Min(s_first.Count, s_again.Count) - 2)).Where(i => s_first[i] != s_again[i]).ToList() is { Count: > 0 } others)
+        {
+            Tower.Say($"   without a shift {others.Count} are other, the first is {others[0]}: {s_first[others[0]]}, again {s_again[others[0]]}");
+        }
         for (int i = best + 2; i < s_first.Count && i < best + 5; i++)
         {
             Tower.Say($"   frame {i}: first {s_first[i]}, again {(i + shift < s_again.Count ? s_again[i + shift] : null)}");

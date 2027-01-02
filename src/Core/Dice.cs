@@ -7,6 +7,11 @@ internal sealed class Dice
     /// For the tests: every one of them begins with this number. 0: with chance.
     public static uint First;
 
+#if LAB
+    // (here, before the first of them is made: the parts are made earlier than anything in the lab runs)
+    static Dice() => First = (uint)Lab.Lab.Number("DICE", 0);
+#endif
+
     private uint _state = First != 0 ? First : (uint)Random.Shared.NextInt64(1, uint.MaxValue);
 
     private uint Roll()
