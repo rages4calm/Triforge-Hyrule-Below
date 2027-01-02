@@ -8,7 +8,7 @@ internal sealed partial class GuestTower
     /// Somebody used this thing and paid so many rupees for it.
     public static event Action<Floor, BlueThing, int> Used;
 
-    private (string Text, int X, int Y)? _sign;
+    private readonly List<(string Text, int X, int Y)> _signs = new();   // before each of them
     private string _says;        // what came of it
     private int _saysAge, _saysX, _saysY;
 
@@ -45,22 +45,30 @@ internal sealed partial class GuestTower
             int under = bottom + 44;
             if (thing.What == Thing.Sign)
             {
-                _sign = (BuildItems.Signs[thing.Kind % BuildItems.Signs.Length], middle, under);
+                _signs.Add((BuildItems.Signs[thing.Kind % BuildItems.Signs.Length], middle, under));
                 return;
             }
             string ask = thing.What switch
             {
                 Thing.Vending => $"A: A drink, {Drink} rupees", Thing.Bed => $"A: A night, {Night} rupees", Thing.Gerald => "A: Talk", Thing.Bench => "A: Sit down", _ => $"A: A song, {Song} rupees",
             };
-            _near = true;
-            if (_says == null)
+            if (!Crew.IsGuest)
             {
-                _sign = (ask, middle, under);
+                return;
+            }
+            _near[Crew.Now] = true;
+            bool asks = _says == null || Crew.IsMany && (_saysX, _saysY) != (middle, under);   // (what was said stands in its place)
+            if (asks)
+            {
+                _signs.Add((ask, middle, under));
             }
             if ((Tower.Pressed & Buttons.A) != 0)
             {
                 (_says, _saysAge, _saysX, _saysY) = (Use(floor, thing, k), 0, middle, under);
-                _sign = null;
+                if (asks)
+                {
+                    _signs.RemoveAt(_signs.Count - 1);
+                }
             }
             return;
         }
@@ -149,7 +157,7 @@ internal sealed partial class GuestTower
             {
                 // behind his table: what is under its edge is not to be seen
                 var (tx, ty) = Blueprint.TileOf(thing);
-                bool looksRight = floor.LinkAt.X + 8 > tx * 8 + 16;
+                bool looksRight = Crew.NearestAt(floor.ToWorldX(tx * 8 + 16), floor.ToWorldY(ty * 8 + 16)).X - floor.ToWorldX(0) + 8 > tx * 8 + 16;
                 int nods = Tower.Frame / 40 % 5 == 0 ? 1 : 0, x = floor.ToWorldX(tx * 8 + 8), y = floor.ToWorldY(ty * 8 - 8), foot = floor.ToWorldY(ty * 8 + 8);
                 Game.Graphics.DrawWorldStanding(Upper(him.Body), 0, x, y + him.Head.Height, foot);
                 Game.Graphics.DrawWorldStanding(him.Head, 0, x, y + nods, foot + 1, 2, !looksRight);

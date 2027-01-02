@@ -10,7 +10,7 @@ internal sealed partial class GuestTower : Part
     /// On the roof: the pole's middle and its foot, in room pixels.
     public const int PoleX = 256, PoleY = 336;
 
-    private bool _near;           // A is for what he stands before
+    private readonly bool[] _near = new bool[Crew.Most];   // A is for what he stands before (each of them)
     private int _hoist;           // frames since the flag began to rise; 0: it has not
     private IDisposable _listening;
 
@@ -48,15 +48,16 @@ internal sealed partial class GuestTower : Part
 
     public override void Begin(bool resumed)
     {
-        (_near, _hoist, s_sent) = (false, 0, false);
+        (_hoist, s_sent) = (0, false);
+        Array.Clear(_near);
         ClosePage();
         if (!Is)
         {
             return;
         }
-        _listening = Game.Events.Input.Read.Subscribe(input =>
+        _listening = Crew.Listen((input, _, who) =>
         {
-            if (_near && Tower.Playing)
+            if (_near[who] && Tower.Playing)
             {
                 input.Held &= ~Buttons.A;
             }
@@ -65,7 +66,7 @@ internal sealed partial class GuestTower : Part
 
     public override void End()
     {
-        _near = false;
+        Array.Clear(_near);
         ClosePage();
         _listening?.Dispose();
         _listening = null;
@@ -75,7 +76,9 @@ internal sealed partial class GuestTower : Part
 
     public override void Leave(Floor floor, Way way)
     {
-        (_near, _hoist, _says, _sign) = (false, 0, null, null);
+        (_hoist, _says) = (0, null);
+        Array.Clear(_near);
+        _signs.Clear();
         ClosePage();
     }
 
@@ -89,19 +92,19 @@ internal sealed partial class GuestTower : Part
 
     public override void Frame(Floor floor)
     {
-        _near = false;
-        _sign = null;
+        Array.Clear(_near);
+        _signs.Clear();
         if (!Is || IsShowing)
         {
             return;
         }
         if (floor.IsCalmRoof)
         {
-            OnRoof(floor);
+            Crew.Each(OnRoof, floor);
         }
         else if (floor.Blue != null && !Quiet.IsBusy())
         {
-            InHouse(floor);
+            Crew.Each(InHouse, floor);
         }
     }
 
@@ -113,7 +116,7 @@ internal sealed partial class GuestTower : Part
     {
         var (lx, ly) = floor.LinkAt;
         bool isNear = Math.Abs(lx + 8 - PoleX) < 30 && ly + 24 > PoleY - 26 && ly + 8 < PoleY + 22;
-        if (_hoist > 0 || Quiet.IsBusy())
+        if (_hoist > 0 || IsShowing || Quiet.IsBusy())
         {
             return;
         }
@@ -131,11 +134,11 @@ internal sealed partial class GuestTower : Part
         }
         else if (done && isNear && ly + 8 >= PoleY - 4 && Game.Link.Facing == Facing.Up)
         {
-            _near = true;
-            _sign = ("A: The page", PoleX, PoleY - 72);
+            _near[Crew.Now] = true;
+            _signs.Add(("A: The page", PoleX, PoleY - 72));
             if ((Tower.Pressed & Buttons.A) != 0)
             {
-                _near = false;
+                _near[Crew.Now] = false;
                 ShowPage();
             }
         }
@@ -157,9 +160,12 @@ internal sealed partial class GuestTower : Part
             {
                 House(floor);
             }
-            if (_sign is var (text, x, y) && Tower.Playing)
+            for (int k = 0; k < _signs.Count && Tower.Playing; k++)
             {
-                Say(floor, text, x, y);
+                if (_signs.IndexOf(_signs[k]) == k)   // (two before the same thing read the same words)
+                {
+                    Say(floor, _signs[k].Text, _signs[k].X, _signs[k].Y);
+                }
             }
         }
         if (_hoist > 0 && ++_hoist > Rises + 50)
@@ -182,7 +188,7 @@ internal sealed partial class GuestTower : Part
         Game.Graphics.DrawWorldStanding(HouseArt.Pole, 0, x, foot - HouseArt.Pole.Height, foot - 1);
         var cloth = HouseArt.Flag(s_cloths[Tower.Blue.Floors.Count > 0 ? Tower.Blue.Floors[^1].Look % 10 : 0]);
         Game.Graphics.DrawWorldStanding(cloth[Tower.Frame / 5 % cloth.Length], 0, x + 11, foot - 32 - (int)(part * 30), foot);
-        if (!up && Tower.Playing && floor.LinkAt.Y > PoleY - 110)
+        if (!up && Tower.Playing && (Crew.IsMany ? Crew.Standing.Any(p => p.Y - floor.ToWorldY(0) > PoleY - 110) : floor.LinkAt.Y > PoleY - 110))
         {
             Say(floor, $"{Tower.Blue.Name}|by {BuiltBy}", PoleX, PoleY - 88);
         }

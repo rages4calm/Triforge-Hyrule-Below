@@ -148,6 +148,12 @@ internal sealed class Crooked : Part
     {
         var link = Game.Link;
         int sides = Game.Graphics.View.Current.Sides;
+        if (Crew.IsMany)
+        {
+            // (one picture for all or a view for each: the edge of what they see together)
+            var seen = Game.World.View;
+            return Crew.Is(() => Game.Link.IsWalking && (Game.Link.Facing == Facing.Left && Game.Link.X < seen.X + 4 || Game.Link.Facing == Facing.Right && Game.Link.X > seen.X + seen.Width - 20));
+        }
         return link.IsWalking && (link.Facing == Facing.Left && link.ScreenX < 4 - sides || link.Facing == Facing.Right && link.ScreenX > 236 + sides);
     }
 

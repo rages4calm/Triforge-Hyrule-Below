@@ -23,7 +23,7 @@ internal sealed class Stolen : Part
 
     private readonly List<int> _rooms = new();   // that have a piece in them now
     private readonly Dictionary<int, int> _said = new();   // floor * 2 + who: how often he has talked
-    private bool _near;
+    private readonly bool[] _near = new bool[Crew.Most];   // (each of them)
     private int _bubble;   // until this frame somebody's words are up: no "A: Talk" behind them
     private IDisposable _reading, _breaking;
 
@@ -43,9 +43,9 @@ internal sealed class Stolen : Part
                 s_holes.Add(place.Hole);
             }
         }
-        _reading = Game.Events.Input.Read.Subscribe(input =>
+        _reading = Crew.Listen((input, _, who) =>
         {
-            if (_near && Tower.Playing)
+            if (_near[who] && Tower.Playing)
             {
                 input.Held &= ~Buttons.A;
             }
@@ -70,7 +70,7 @@ internal sealed class Stolen : Part
         s_holes.Clear();   // (the land's picture is made anew for every climb)
         _rooms.Clear();
         _said.Clear();
-        _near = false;
+        Array.Clear(_near);
         _bubble = 0;
     }
 
@@ -129,11 +129,11 @@ internal sealed class Stolen : Part
     private bool Asks(Floor floor, string hint, (int X, int Y) at)
     {
         var (lx, ly) = floor.LinkAt;
-        if (Math.Abs(lx - at.X * 8) >= 24 || Math.Abs(ly + 8 - at.Y * 8) >= 24 || _near || Tower.Part<Complaints>().IsOpen || Tower.Part<FirstEnding>().IsShown || Tower.Part<Gifts>().IsOffering)
+        if (Math.Abs(lx - at.X * 8) >= 24 || Math.Abs(ly + 8 - at.Y * 8) >= 24 || _near[Crew.Now] || !Crew.IsGuest || Tower.Part<Complaints>().IsOpen || Tower.Part<FirstEnding>().IsShown || Tower.Part<Gifts>().IsOffering)
         {
             return false;
         }
-        _near = true;
+        _near[Crew.Now] = true;
         if (Tower.Frame >= _bubble)
         {
             var sign = GardenArt.Sign("A: " + hint, Numbers.White);
@@ -151,11 +151,24 @@ internal sealed class Stolen : Part
 
     public override void Frame(Floor floor)
     {
-        _near = false;
+        Array.Clear(_near);
         if (floor.Storey.Stolen is not { } piece)
         {
             return;
         }
+        Crew.Each(Talk, floor, piece);
+        if (!piece.Under && piece.Purse.X > 0 && !IsFound(floor))
+        {
+            int px = floor.ToWorldX(piece.Purse.X * 8), py = floor.ToWorldY(piece.Purse.Y * 8);
+            if (Crew.Standing.Any(p => Math.Abs(p.X - px) < 12 && Math.Abs(p.Y + 8 - py) < 12))
+            {
+                Found(floor, piece);
+            }
+        }
+    }
+
+    private void Talk(Floor floor, StolenPiece piece)
+    {
         for (int k = 0; k < piece.Residents.Count; k++)
         {
             if (Asks(floor, "Talk", piece.Residents[k]))
@@ -176,14 +189,6 @@ internal sealed class Stolen : Part
         if (piece.Label.X > 0 && Asks(floor, "Read", piece.Label))
         {
             Say(floor, piece.Place.Label, piece.Label);
-        }
-        if (!piece.Under && piece.Purse.X > 0 && !IsFound(floor))
-        {
-            int px = floor.ToWorldX(piece.Purse.X * 8), py = floor.ToWorldY(piece.Purse.Y * 8);
-            if (Crew.Standing.Any(p => Math.Abs(p.X - px) < 12 && Math.Abs(p.Y + 8 - py) < 12))
-            {
-                Found(floor, piece);
-            }
         }
     }
 

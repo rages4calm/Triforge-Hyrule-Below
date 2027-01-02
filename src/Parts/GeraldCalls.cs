@@ -18,6 +18,7 @@ internal sealed class GeraldCalls : Part
     private const int Knocks = 70, Opens = 250, Waits = 1500;
 
     private int _peek, _calm, _nods, _shakes, _since, _gone;
+    private int _nodder;   // with several: the one who answers
     private Buttons _last;
     private string _reply;
 
@@ -55,6 +56,8 @@ internal sealed class GeraldCalls : Part
         }
     }
 
+    private static readonly Func<bool> IsInFight = () => Quiet.IsFight(150), IsBusy = () => Game.Link.State != LinkState.Ground, IsHit = () => Game.Link.Blinking > 0;
+
     private static bool IsOrdinary(Floor floor) => floor.Kind is FloorKind.Rooms or FloorKind.Treasure or FloorKind.Garden;
 
     public override void Frame(Floor floor)
@@ -62,7 +65,7 @@ internal sealed class GeraldCalls : Part
         Ask(floor);
         if (_rings && _call == null && !FightTools.StandsStill)
         {
-            _quiet = Quiet.IsFight(150) || Quiet.IsBusy() || Game.Link.State != LinkState.Ground || Game.Link.Blinking > 0 || _peek > 0 ? 0 : _quiet + 1;
+            _quiet = Crew.Is(IsInFight) || Quiet.IsBusy() || Crew.Is(IsBusy) || Crew.Is(IsHit) || _peek > 0 ? 0 : _quiet + 1;
             if (_quiet > 260)
             {
                 _rings = false;
@@ -85,7 +88,7 @@ internal sealed class GeraldCalls : Part
         if (_peek == 0)
         {
             // (first what the garden has for him: the gifts)
-            _calm = Quiet.IsBusy() || Game.Link.State != LinkState.Ground || !floor.Record.Notes.ContainsKey(Gifts.Chosen) ? 0 : _calm + 1;
+            _calm = Quiet.IsBusy() || Crew.Is(IsBusy) || !floor.Record.Notes.ContainsKey(Gifts.Chosen) ? 0 : _calm + 1;
             _peek = _calm > 240 ? 1 : 0;
             return;
         }
@@ -102,7 +105,16 @@ internal sealed class GeraldCalls : Part
         {
             return;
         }
-        var way = Tower.Pressed & (Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right);
+        const Buttons ways = Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right;
+        var way = Tower.Pressed & ways;
+        if (Crew.IsMany)
+        {
+            // (one head at a time: another one's counts when this one has stopped moving)
+            int who = (Tower.PressedBy(_nodder) & ways) != 0 || _since < 50 && _last != 0 ? _nodder : Enumerable.Range(0, Crew.Count).FirstOrDefault(k => (Tower.PressedBy(k) & ways) != 0, _nodder);
+            (_nods, _shakes, _last) = who == _nodder ? (_nods, _shakes, _last) : (0, 0, 0);
+            _nodder = who;
+            way = Tower.PressedBy(who) & ways;
+        }
         _since++;
         if (way is Buttons.Up or Buttons.Down)
         {
@@ -153,12 +165,12 @@ internal sealed class GeraldCalls : Part
         {
             return;
         }
-        int edge = 256 + Game.Graphics.View.Current.Sides + Machine.CameraShift(), y = 92;
+        int edge = 256 + Game.Graphics.View.Current.Sides, y = 92;
         float into = Math.Min(1, (_peek - 30) / 16f), away = _gone > 220 ? Math.Min(1, (_gone - 220) / 20f) : 0;
         int x = edge - (int)((head.Width - 8) * (1 - (1 - into) * (1 - into)) * (1 - away));
         int nod = _nods > 0 && _since < 8 ? 2 : 0, shake = _shakes > 0 && _since < 8 ? 2 : 0;   // (he does it with him)
-        Game.Graphics.DrawScreenInFront(head, x + nod, y + shake);
-        Game.Graphics.DrawScreenInFront(GeraldCallsArt.Fingers, edge - (int)(8 * into * (1 - away)), y + 42);
+        Machine.InFront(head, x + nod, y + shake);
+        Machine.InFront(GeraldCallsArt.Fingers, edge - (int)(8 * into * (1 - away)), y + 42);
         if (_peek > Knocks && _peek < Opens && _gone == 0)
         {
             Say("Psst. I found the edge of the picture. It is loose.");
@@ -172,13 +184,13 @@ internal sealed class GeraldCalls : Part
             var paper = GeraldArt.Wish("May I play out here? I would ring from a window of my own, and hang this picture crooked.",
                 "Yes: up, down, up, down", "No: left, right, left, right", _nods, _shakes);
             int t = Math.Min(10, _peek - Opens);
-            Game.Graphics.DrawScreenInFront(paper, 128 - paper.Width / 2 + Machine.CameraShift(), 228 - paper.Height + (10 - t) * (10 - t));
+            Machine.InFront(paper, 128 - paper.Width / 2, 228 - paper.Height + (10 - t) * (10 - t));
         }
 
         void Say(string text)
         {
             var bubble = GeraldArt.Bubble(text, false, GeraldArt.Bubble(text, false).Width / 2 - 14);
-            Game.Graphics.DrawScreenInFront(bubble, x - bubble.Width + 6, y - bubble.Height + 2);
+            Machine.InFront(bubble, x - bubble.Width + 6, y - bubble.Height + 2);
         }
     }
 

@@ -61,11 +61,11 @@ internal sealed partial class GuestTower
             return;
         }
         float t = 1 - Math.Min(1, _age / 12f);
-        int x = 128 - Width / 2 + Machine.CameraShift(), y = 54 + (int)(190 * t * t * t);
-        Game.Graphics.DrawScreenInFront(_page, x, y);
+        int x = 128 - Width / 2, y = 54 + (int)(190 * t * t * t);
+        Machine.InFront(_page, x, y);
         for (int k = 0; k < 5; k++)
         {
-            Game.Graphics.DrawScreenInFront(k < _stars ? HouseArt.StarOn : HouseArt.StarOff, x + 22 + k * 20, y + 67);
+            Machine.InFront(k < _stars ? HouseArt.StarOn : HouseArt.StarOff, x + 22 + k * 20, y + 67);
         }
         string word = s_words[_stars - 1];
         Put(word, 22, 84, _at == 0 ? Numbers.Gold : Numbers.White);
@@ -83,12 +83,12 @@ internal sealed partial class GuestTower
         {
             Put(small, 10, Height - 17, Dim);
         }
-        void Put(string text, int dx, int dy, uint color) => Game.Graphics.DrawScreenInFront(Numbers.Words(text, color), x + dx, y + dy);
+        void Put(string text, int dx, int dy, uint color) => Machine.InFront(Numbers.Words(text, color), x + dx, y + dy);
     }
 
     private bool Keys(string[] lines)
     {
-        var pressed = Tower.Pressed;
+        var pressed = Tower.PressedByAny;
         int step = (pressed & Buttons.Down) != 0 ? 1 : (pressed & Buttons.Up) != 0 ? -1 : 0, side = (pressed & Buttons.Right) != 0 ? 1 : (pressed & Buttons.Left) != 0 ? -1 : 0;
         if (step != 0)
         {
