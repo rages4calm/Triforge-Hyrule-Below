@@ -48,7 +48,7 @@ internal static class FoePlan
     public static List<PlannedFoe> Make(Storey storey, int floor, ulong seed, bool brave = false)
     {
         var plan = new List<PlannedFoe>();
-        if (!HasFoes(floor) || storey is { IsRiddle: true, Trick: Trick.Star })   // (on the riddle's isles is no room for a fight)
+        if (!HasFoes(floor) || storey is { IsRiddle: true, Trick: Trick.Star } or { Again.Foes: false })   // (on the riddle's isles is no room for a fight; alone with his earlier selves he has enough to do)
         {
             return plan;
         }
@@ -68,7 +68,10 @@ internal static class FoePlan
                 plan.Add(new PlannedFoe { Kind = (int)kind.Id, X = at.X * 8, Y = at.Y * 8, Elite = elite });
             }
         }
-        OddOnes.Choose(plan, storey, floor, seed);
+        if (storey.Again == null)
+        {
+            OddOnes.Choose(plan, storey, floor, seed);   // (nobody says goodbye three times)
+        }
         return plan;
     }
 

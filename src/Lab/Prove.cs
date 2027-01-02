@@ -40,6 +40,7 @@ internal static class Prove
             TrickPlan.Old = rules < 2;
             typeof(Storey).GetProperty("FirmChests").SetValue(null, rules >= 3);
             typeof(Storey).GetProperty("SureChests")?.SetValue(null, rules >= 4);
+            typeof(Specials).GetProperty("On").SetValue(null, rules >= 5);
             LootPlaces.Forget();
             Array.Clear(floors);
             Set("Climb", climb);

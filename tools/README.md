@@ -152,6 +152,8 @@ bash tools/climb.sh day 2 "--HB_SKY=0:14:0:0:1"
 | `HB_POTS_BROKEN=n`, `HB_NOTESREAD=n` | so many pots are broken, so many complaints read (29: only floor 99 is left) |
 | `HB_GERALDART=1` | all pictures of Gerald and his things. `HB_PROVE` also counts his places and the complaints', and whether he is in the way |
 | `HB_RIVAL=Stairs`, `HB_RIVALSET=wins:2,kind:1`, `HB_RIVALGO=frame:x:y`, `HB_RIVALA=from:every:times` | Hortensia: this meeting on the first floor (Hello, Flag, Stairs, Falls, Owes, Stuck, Podium, Last; 0: nobody races), notes of theirs, Link beside them, A again and again. `HB_RIVALROBOT=1` with `HB_ROBOT=1`: he talks to them in every garden and is helped up where the walker is stuck; more in `RivalTest.cs` |
+| `HB_REPEATS=n` | the floors he plays several times (23, 43, 63, 83) in n towers, as pure logic: can each be done, longest walk, tries, time; with `HB_MAP=23:83` as letters |
+| `HB_LAZY=frame`, `HB_ANEW=1` | with `HB_DUEL=1 HB_PLAY=1` on such a floor (the robot rings and plays the takes): it stands still in the last take until this frame; it rings once more in the middle |
 | `HB_REPLAY=from:frames` | records these frames as the bug report does, plays them and compares every frame |
 | `HB_TALLY=1`, `HB_MOST=frames`, `HB_THROUGH=1` | one fight with a boss, counted: won or lost, how long, what took his hearts |
 | `HB_FAST=1..4` | blows that are too strong, too many or from another mod, at the part changes |

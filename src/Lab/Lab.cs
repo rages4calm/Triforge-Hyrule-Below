@@ -56,6 +56,11 @@ internal static class Lab
             Check.Run();
             return;
         }
+        if (Has("REPEATS"))
+        {
+            Repeats.Run();
+            return;
+        }
         if (Has("PROVE"))
         {
             int wait = 0;

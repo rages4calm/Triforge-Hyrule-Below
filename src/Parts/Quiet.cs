@@ -16,6 +16,10 @@ internal static class Quiet
         var calm = s.Winds.Count == 0 ? null : s.Winds.Select(s.Lee).ToList();
         var others = floor.Plan.Loot.Select(l => (X: l.X / 8, Y: l.Y / 8)).Concat(floor.Plan.Foes.Select(f => (X: f.X / 8, Y: f.Y / 8)))
             .Concat(s.Chests).Concat(s.Finds.Select(f => (f.X, f.Y))).Concat(s.Stars).Concat(s.Ferries.SelectMany(f => new[] { f.From, f.To })).ToList();
+        if (s.Again != null)
+        {
+            others.AddRange(s.Again.Places);
+        }
         if (Tower.Now.Part<Goals>().SetupOf(floor) is { } set)
         {
             others.AddRange(set.Lamps.Concat(set.Plates).Append(set.Key).Append(set.Target).Append(set.Block ?? (0, 0)));

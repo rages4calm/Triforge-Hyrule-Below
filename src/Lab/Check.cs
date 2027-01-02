@@ -10,6 +10,7 @@ internal static class Check
         TrickPlan.Old = Lab.Number("RULES", Climb.NewestRules) < 2;
         Storey.FirmChests = Lab.Number("RULES", Climb.NewestRules) >= 3;
         Storey.SureChests = Lab.Number("RULES", Climb.NewestRules) >= 4;
+        Specials.On = Lab.Number("RULES", Climb.NewestRules) >= 5;
         TrickPlan.Debug = Lab.Has("WHY") ? Tower.Say : null;
         ulong first = ulong.Parse(Lab.Text("SEED", "1"));
         int towers = Lab.Number("CHECK", 10), bad = 0, floors = 0, most = 0;
@@ -76,7 +77,7 @@ internal static class Check
                         Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): a {what} at {x},{y} is cut");
                     }
                 }
-                if (f % 10 is not (0 or 4 or 5) && (below?.Name == storey.Name || storey.Foes.Count < 3))
+                if (f % 10 is not (0 or 4 or 5) && (below?.Name == storey.Name || storey.Foes.Count < 3 && !(storey.Again is { Foes: false })))
                 {
                     bad++;
                     Tower.Say($"BAD tower {first + (ulong)t} floor {f} ({storey.Name}): twice in a row, or {storey.Foes.Count} foes");
