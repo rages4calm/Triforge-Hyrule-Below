@@ -166,7 +166,7 @@ internal sealed partial class Tunes : Part
         {
             return MusicTrack.None;   // (it is quiet up there at first)
         }
-        if (floor.IsGarden)
+        if (floor.IsGarden || floor.IsCalmRoof)
         {
             return MusicTrack.FairyFountain;
         }

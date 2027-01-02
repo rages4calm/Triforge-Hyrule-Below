@@ -38,6 +38,7 @@ internal sealed partial class Blueprint
         {
             // (the look of the last floor goes on to the roof)
             var top = Storeys.Arena(s_section with { A = b, B = a, Look = s_looks[Floors.Count > 0 ? Floors[^1].Look % 10 : 0] }, true);
+            top.Put(GuestTower.PoleX / 8 - 1, GuestTower.PoleY / 8 - 2, 2, 2);   // the flag's stone
             top.AsAtFirst();
             return top;
         }
@@ -92,6 +93,7 @@ internal sealed partial class Blueprint
                 s.AddOrb(x, y);
             }
         }
+        Furnish(s, floor);
         if (s.Fields.Count > 0 || s.Orbs.Count > 0)
         {
             s.SetBlocks(0);
@@ -149,6 +151,26 @@ internal sealed partial class Blueprint
                     s.Put(x, y, size.W, size.H);
                 }
                 break;
+        }
+    }
+
+    // the tiles that the view draws because something of the house reaches over them
+    private static void Furnish(Storey s, BlueFloor floor)
+    {
+        foreach (var thing in floor.Things)
+        {
+            if (HouseArt.Of(thing.What) is var (pad, dx, dy))
+            {
+                s.Built = floor;
+                var (x, y) = TileOf(thing);
+                for (int j = (y * 8 + dy) / 8; j <= (y * 8 + dy + pad.H - 1) / 8; j++)
+                {
+                    for (int i = (x * 8 + dx) / 8; i <= (x * 8 + dx + pad.W - 1) / 8; i++)
+                    {
+                        s.Furnished.Add(j * N + i);
+                    }
+                }
+            }
         }
     }
 

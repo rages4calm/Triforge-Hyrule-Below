@@ -26,9 +26,13 @@ internal sealed partial class Tunes
         {
             return "";
         }
-        if (floor.IsGarden)
+        if (floor.IsGarden || floor.IsCalmRoof)
         {
             return Record ?? Soundtrack.For("garden");
+        }
+        if (Record != null)
+        {
+            return Record;   // (a jukebox in a built tower)
         }
         return _playing switch
         {

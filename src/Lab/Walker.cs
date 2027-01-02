@@ -42,7 +42,7 @@ internal sealed class Walker : Part
     public override void Arrive(Floor floor, Way way)
     {
         _aim = null;
-        if (floor.Number >= Lab.Number("TOP", 1000))
+        if (floor.Number >= Lab.Number("TOP", Lab.Has("ROBOT") && Tower.Blue != null ? Tower.Blue.Roof : 1000))
         {
             Robot.Finished = true;
         }

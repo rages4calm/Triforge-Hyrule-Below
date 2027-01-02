@@ -42,7 +42,10 @@ internal sealed partial class Blueprint
 
     // ---- to text
 
-    public string ToCode()
+    public string ToCode() => Pack(Bytes());
+
+    /// Plain bytes, before they are packed.
+    internal byte[] Bytes()
     {
         var bytes = new MemoryStream();
         void Put(int value) => bytes.WriteByte((byte)value);
@@ -82,7 +85,11 @@ internal sealed partial class Blueprint
                 Put(t.Kind << 1 | (t.Y * 2 * Wide + t.X) >> 8);
             }
         }
-        var plain = bytes.ToArray();
+        return bytes.ToArray();
+    }
+
+    internal static string Pack(byte[] plain)
+    {
         var packed = new MemoryStream();
         using (var deflate = new DeflateStream(packed, CompressionLevel.SmallestSize, true))
         {
@@ -195,7 +202,7 @@ internal sealed partial class Blueprint
         }
         var tower = new Blueprint { Name = Tidy(Name(), "A tower"), Author = Tidy(Name(), "Somebody") };
         int floors = Next();
-        if (floors is 0 or > MostFloors)
+        if (floors > MostFloors)
         {
             return null;
         }

@@ -70,6 +70,9 @@ internal sealed class Floor
     /// A place to rest: a floor that always was one, or a boss's platform since he is beaten.
     public bool IsGarden => Kind == FloorKind.Garden || Kind == FloorKind.Boss && Record.Open;
 
+    /// On top of a tower somebody built: nobody fights there, a flag waits (GuestTower).
+    public bool IsCalmRoof => Kind == FloorKind.Roof && Blue == null && Tower.Now.Blue != null;
+
     /// Its picture for the view (from the floors above, in a fall). Built now when it is missing.
     public TowerView.Level Level
     {

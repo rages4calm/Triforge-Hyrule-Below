@@ -139,6 +139,7 @@ internal static class Lab
         if (BlueTest.Tower_() is { } blue)
         {
             climb.Blue = blue.ToCode();
+            climb.BlueId = Text("BLUEID") is { Length: > 0 } letters ? letters : null;
             if (Has("BLUECHECK"))
             {
                 BlueTest.Told(blue);

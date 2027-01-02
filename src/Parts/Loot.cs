@@ -375,7 +375,7 @@ internal sealed class Loot : Part
     {
         if (Tower.Blue != null)
         {
-            return 0;
+            return -1;
         }
         int low = Tower.DropOf(0).Low;
         return low == 7 ? 6 : 7;
