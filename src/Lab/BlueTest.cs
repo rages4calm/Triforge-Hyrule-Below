@@ -45,7 +45,11 @@ internal sealed class BlueTest : Part
                 Tower.Climb.BlueId = id;
                 if (id != null)
                 {
-                    TowerPost.Fetch(id, (found, no) => Tower.Say($"POST: back {found?.Name} by {found?.Author}, {found?.Floors} floors, {no ?? "fine"}, tower {(Blueprint.FromCode(found?.Code, out string bad) is { } again && again.ToCode() == tower.ToCode() ? "the same" : "NOT THE SAME " + bad)}"));
+                    TowerPost.Fetch(id, (found, no) =>
+                    {
+                        Tower.Say($"POST: back {found?.Name} by {found?.Author}, {found?.Floors} floors, {no ?? "fine"}, tower {(Blueprint.FromCode(found?.Code, out string bad) is { } again && again.ToCode() == tower.ToCode() ? "the same" : "NOT THE SAME " + bad)}");
+                        TowerPost.Tell(id, 3, 2, 4, true, (word, not) => Tower.Say($"POST: told, {word}, {not ?? "fine"}"));
+                    });
                 }
             });
         }

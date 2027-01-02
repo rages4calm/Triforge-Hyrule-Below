@@ -8,6 +8,20 @@ namespace HyruleBelow.Lab;
 /// 2 right, 4 the wheel away from him, 8 toward him), frames as in HB_KEYS. HB_TYPE=frame:text: somebody types it. HB_CLIP=file: what he copied elsewhere.
 internal sealed class BuildTest : Part
 {
+    /// The lab has a clipboard of its own: what the player of this PC copied is none of its business, and stays as it is.
+    public static void OwnClipboard()
+    {
+        string text = Lab.Text("CLIP") is { Length: > 0 } clip ? File.ReadAllText(clip) : "";
+        var real = typeof(ModScreen).Assembly.GetReferencedAssemblies().Select(a => System.Reflection.Assembly.Load(a).GetType("Triforge.Presentation.Input.Clipboard")).First(t => t != null);
+        real.GetField("Phone").SetValue(null, (Func<string>)(() => text));
+        real.GetField("PhoneSet").SetValue(null, (Action<string>)(value =>
+        {
+            text = value;
+            Tower.Say($"CLIPBOARD: {value.Length} letters");
+            File.WriteAllText(Path.Combine(Game.Launch.Get("OUT"), "clipboard.txt"), value);
+        }));
+    }
+
     /// What the lab holds in its hand; null: nothing.
     public static Pointer? Mouse;
 
@@ -15,10 +29,6 @@ internal sealed class BuildTest : Part
 
     public static void Early()
     {
-        if (Lab.Text("CLIP") is { Length: > 0 } clip)
-        {
-            Game.Ui.ClipboardText = File.ReadAllText(clip);
-        }
         if (Lab.Text("MOUSE") == "" && Lab.Text("TYPE") == "")
         {
             return;
