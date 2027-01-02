@@ -60,7 +60,7 @@ internal sealed class SoundTest : Part
         {
             Tower.Say("JUKEBOX has room on " + string.Join(" ", Enumerable.Range(1, 19).Select(k => k * 5).Where(f => Tower[f] != null && (f % 10 == 0 || f == 95) && Jukebox.Fits(Tower[f].Storey))));
         }
-        if (Tower.Frame == 30 && Lab.Has("PAGES"))
+        if (Tower.Frame == 30 && Lab.Has("PAGES") && !char.IsDigit(Lab.Text("PAGES")[0]))
         {
             Pages(Lab.Text("PAGES"));
         }

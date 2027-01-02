@@ -71,6 +71,8 @@ internal sealed partial class GuestTower : Part
         _listening = null;
     }
 
+    private static string BuiltBy => Tower.Blue.Author is { Length: > 0 } author ? author : "somebody";
+
     public override void Leave(Floor floor, Way way)
     {
         (_near, _hoist, _says, _sign) = (false, 0, null, null);
@@ -81,7 +83,7 @@ internal sealed partial class GuestTower : Part
     {
         if (Is && floor.Number == 1 && floor.Record.Notes.TryAdd("blue.hello", 1))
         {
-            Tower.Announce($"{Tower.Blue.Name}. Built by {Tower.Blue.Author}. {Tower.Blue.Floors.Count} floors, one flag.");
+            Tower.Announce($"{Tower.Blue.Name}. Built by {BuiltBy}. {(Tower.Blue.Floors.Count == 1 ? "One floor" : Tower.Blue.Floors.Count + " floors")}, one flag.");
         }
     }
 
@@ -182,7 +184,7 @@ internal sealed partial class GuestTower : Part
         Game.Graphics.DrawWorldStanding(cloth[Tower.Frame / 5 % cloth.Length], 0, x + 11, foot - 32 - (int)(part * 30), foot);
         if (!up && Tower.Playing && floor.LinkAt.Y > PoleY - 110)
         {
-            Say(floor, $"{Tower.Blue.Name}|by {Tower.Blue.Author}", PoleX, PoleY - 88);
+            Say(floor, $"{Tower.Blue.Name}|by {BuiltBy}", PoleX, PoleY - 88);
         }
     }
 

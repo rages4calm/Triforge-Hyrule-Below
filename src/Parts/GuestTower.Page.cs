@@ -179,7 +179,7 @@ internal sealed partial class GuestTower
         Right(time, 8, Numbers.White);
         Rule(20);
         Text(Short(Tower.Blue.Name), 10, 25, Numbers.White);
-        Text("by " + Short(Tower.Blue.Author), 10, 37, Pale);
+        Text("by " + Short(BuiltBy), 10, 37, Pale);
         string lost = climb.Losses == 0 ? "never lost" : $"lost {climb.Losses}";
         Text($"{climb.Falls} falls, {lost}", 10, 49, Pale);
         Rule(61);
