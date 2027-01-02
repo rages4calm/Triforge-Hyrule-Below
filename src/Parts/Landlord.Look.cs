@@ -48,12 +48,14 @@ internal sealed partial class Landlord
         _slips.Clear();
         Tower.Part<Hud>().IsShown = false;
         Game.Camera.FollowWith(Where, 12);
+        BeginHand();
     }
 
     private void EndLook()
     {
         _slips.Clear();
         _book = null;
+        _hand = null;
         Tower.Part<Hud>().IsShown = true;
         Game.Camera.FollowWith(null);
         Game.Camera.ZoomTo(1, 1);
@@ -184,7 +186,7 @@ internal sealed partial class Landlord
             Point(floor);
         }
         List();
-        Slips();
+        Slips(HandPlateHigh());
         DrawPages();
     }
 
@@ -195,6 +197,14 @@ internal sealed partial class Landlord
         var shape = Game.Graphics.View.Current;
         float wide = 256 + 2 * shape.Sides, high = shape.Taller ? 240 : 224;
         return ((int)((worldX - seen.X) * wide / seen.Width) - shape.Sides, (int)((worldY - seen.Y) * high / seen.Height));
+    }
+
+    /// The other way round: what lies there in the world.
+    private static (float X, float Y) InWorld(float screenX, float screenY)
+    {
+        var seen = Game.World.View;
+        var shape = Game.Graphics.View.Current;
+        return (seen.X + (screenX + shape.Sides) * seen.Width / (256 + 2 * shape.Sides), seen.Y + screenY * seen.Height / (shape.Taller ? 240 : 224));
     }
 
     private static int High => Game.Graphics.View.Current.Taller ? 240 : 224;
@@ -254,7 +264,7 @@ internal sealed partial class Landlord
         PlayerColor.Pink => 0xffc8a0ff, PlayerColor.Teal => 0xffd8e060, PlayerColor.White => 0xfff8f8f8, _ => 0xff70e878,
     };
 
-    // a small arrow where he points: only while he moves it, or the hand is out
+    // the hand is seen only while he moves it, and a while after
     private int _pointed;
     private (float, float) _pointWas;
 
@@ -262,24 +272,7 @@ internal sealed partial class Landlord
     {
         _pointed = (_pointX, _pointY) != _pointWas || Free != 0 ? 180 : Math.Max(0, _pointed - 1);
         _pointWas = (_pointX, _pointY);
-        if (_pointed > 0)
-        {
-            var (x, y) = OnScreen(floor.ToWorldX((int)_pointX), floor.ToWorldY((int)_pointY));
-            Draw(s_arrow, x, y);
-        }
-    }
-
-    private static readonly ModImage s_arrow = MakeArrow();
-
-    private static ModImage MakeArrow()
-    {
-        string[] rows = ["x.........", "xx........", "xox.......", "xoox......", "xooox.....", "xoooox....", "xooooox...", "xoooooox..", "xoooxxxx..", "xoxoox....", "xx.xoox...", "x..xoox...", "....xx...."];
-        var px = new uint[10 * rows.Length];
-        for (int i = 0; i < px.Length; i++)
-        {
-            px[i] = rows[i / 10][i % 10] switch { 'x' => 0xff181010, 'o' => 0xfff8f8f8, _ => 0 };
-        }
-        return new ModImage(10, rows.Length, px);
+        DrawHand(floor);
     }
 
     // at the bottom left: the day, and who is in with the hearts he has left
@@ -370,9 +363,9 @@ internal sealed partial class Landlord
         Game.Sound.PlayEffect(SoundEffect.MapOpen);
     }
 
-    private void Slips()
+    private void Slips(int above)
     {
-        int right = 250 + Game.Graphics.View.Current.Sides, y = High - 8;
+        int right = 250 + Game.Graphics.View.Current.Sides, y = High - 8 - above;
         for (int k = _slips.Count - 1; k >= 0 && y > 90; k--)
         {
             var (words, age) = _slips[k];

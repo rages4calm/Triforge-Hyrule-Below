@@ -144,6 +144,7 @@ internal sealed partial class Landlord
         {
             Speaks(floor, who);
         }
+        HandOn(floor);
         if (Visitors.Here.Count == 0)
         {
             if (++_empty > 50)

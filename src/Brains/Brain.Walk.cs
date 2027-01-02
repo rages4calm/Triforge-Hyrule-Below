@@ -406,6 +406,10 @@ internal sealed partial class Brain
                 for (int n = 0; n < 60 && _view < 0; n++)
                 {
                     int x = 2 + _dice.Next(58), y = 2 + _dice.Next(58);
+                    if (floor.Number == 0)
+                    {
+                        (x, y) = (22 + x / 4, 22 + y / 2);   // (the lawn: from the way he takes anyhow)
+                    }
                     bool air = floor.Storey.At(x + 5, y) == Storey.Air || floor.Storey.At(x - 4, y) == Storey.Air || floor.Storey.At(x, y + 5) is Storey.Air or Storey.Pit || floor.Storey.At(x, y - 4) is Storey.Air or Storey.Pit;
                     if (air && Ways.Cost(floor, Ways.State(floor), x, y) == 1)
                     {

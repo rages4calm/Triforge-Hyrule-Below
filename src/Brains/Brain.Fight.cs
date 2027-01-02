@@ -153,62 +153,106 @@ internal sealed partial class Brain
             _goals.Add(31 * 64 + (Math.Clamp(lx, 190, 320) >> 3));
             return Go(floor);
         }
-        var target = fight.Target(floor);
         // every now and then it dawns on him what the trick is: the clever see it at once
         if (_age % 240 == 1)
         {
             _understands |= _dice.Next(100) < Temper.Wits;
         }
-        var wish = _understands ? WishOf(fight, floor) : null;
-        foreach (var (hx, hy, near) in fight.Dangers(floor))
+        // (a boss knows only the Link the game has in its hand: for the asking, that is he)
+        if (Crew.IsMany)
         {
-            int ax = lx - hx, ay = ly - hy;
-            bool strikes = target is { } t && Math.Max(Math.Abs(t.X - lx), Math.Abs(t.Y - ly)) < 31 && Math.Min(Math.Abs(t.X - lx), Math.Abs(t.Y - ly)) < 13;
-            if (ax * ax + ay * ay < near * near && !strikes)
-            {
-                Now = Doing.Dodges;
-                return AwayFrom(floor, hx, hy);
-            }
+            _me.Do(_asks ??= _ => Asks());
         }
-        if (wish is { } place)
+        else
         {
-            if (place.Strikes is { } open)
-            {
-                return StrikeFrom((int)open.X - lx, (int)open.Y - ly + 4);   // (he stands where he should)
-            }
+            Asks();
+        }
+        _asked++;
+        if (_wish is { Strikes: { } open })
+        {
+            return StrikeFrom((int)open.X - lx, (int)open.Y - ly + 4);   // (he stands where he should)
+        }
+        if (_wish is { } place && (_aim == null || Far2(place.X - lx, place.Y - ly) > 30 * 30))
+        {
             // (several who know it do not all stand on one spot; but now and then each of them does)
-            float x = place.X + (_age % 500 < 250 ? (Seat & 1) * 22 * ((Seat & 2) - 1) : 0), dx = x - lx, dy = place.Y - ly;
-            if (target == null || dx * dx + dy * dy > 30 * 30)
-            {
-                if (Math.Abs(dx) < 4 && Math.Abs(dy) < 4)
-                {
-                    return 0;
-                }
-                if (dx * dx + dy * dy < 20 * 20)
-                {
-                    return Firmly(floor, KeysOf(Math.Abs(dx) < 2 ? 0 : (int)dx, Math.Abs(dy) < 2 ? 0 : (int)dy));
-                }
-                _goals.Clear();
-                _goals.Add(NearestSafe(floor, (int)x, (int)place.Y - 4));
-                int keys = Go(floor);
-                _noWay = false;
-                return keys;
-            }
+            return Steer(floor, place.X + (_age % 500 < 250 && Seat > 0 ? (Seat & 1) * 22 * ((Seat & 2) - 1) : 0), place.Y);
         }
-        if (target is { } at)
+        if (_aim is { } at)
         {
-            return StrikeAt(floor, at.X, at.Y, false);
+            bool there = Math.Max(Math.Abs(at.X - lx), Math.Abs(at.Y - ly)) < 31 && Math.Min(Math.Abs(at.X - lx), Math.Abs(at.Y - ly)) < 13;
+            return there ? StrikeAt(floor, at.X, at.Y, false) : Steer(floor, at.X + (Math.Abs(lx - at.X) > Math.Abs(ly - at.Y) ? lx < at.X ? -24 : 24 : 0), at.Y + (Math.Abs(lx - at.X) > Math.Abs(ly - at.Y) ? 0 : ly < at.Y ? -24 : 24));
         }
         // nothing to strike at: he keeps to the middle, and never stands quite still
-        if (Math.Abs(lx - 256) > 90 || ly < 290 || ly > 410)
+        return Steer(floor, 226 + Seat * 20 + (_age / 90 % 3 - 1) * 14, 350 + (_age / 130 % 3 - 1) * 12);
+    }
+
+    private LinkPlayer _me;
+    private Action<PlayerCharacter> _asks;
+    private (float X, float Y, (float X, float Y)? Strikes)? _wish;
+    private (int X, int Y)? _aim;
+    private readonly List<(int X, int Y, int Near)> _dangers = new();
+    private int _asked;
+
+    private void Asks()
+    {
+        if (Tower.Here is not { } floor || Tower.Part<Boss>().Fight is not { } fight)
         {
-            _goals.Clear();
-            _goals.Add(NearestSafe(floor, 226 + Seat * 20, 350));
-            int keys = Go(floor);
-            _noWay = false;
-            return keys;
+            return;
         }
-        return Step(floor, _age % 90 < 14 ? Firm(floor, _age / 90 + Seat * 3) : 0, true);
+        _aim = fight.Target(floor);
+        _wish = _understands ? WishOf(fight, floor) : fight is DiscoFight disco && disco.Stands(floor, true) is var (wrongX, wrongY) ? (wrongX, wrongY, null) : null;
+        if (_wish == null && _understands && fight is IWished)
+        {
+            _wish = (_x + 8, _y + 16, null);   // (he knows that he should stand still now)
+        }
+        if (_asked % 3 == 0)
+        {
+            _dangers.Clear();
+            _dangers.AddRange(fight.Dangers(floor));
+        }
+    }
+
+    private static float Far2(float x, float y) => x * x + y * y;
+
+    // on a boss's platform: the best of the eight ways to a place, only over floor, and round what hurts. How well he sees
+    // that is his skill
+    private int Steer(Floor floor, float toX, float toY)
+    {
+        int lx = _x + 8, ly = _y + 16;
+        float care = 1 + 2.4f * Temper.Skill, best = float.MaxValue;
+        bool near = false;
+        foreach (var (x, y, r) in _dangers)
+        {
+            near |= Far2(lx - x, ly - y) < r * r;
+        }
+        if (near)
+        {
+            Now = Doing.Dodges;
+        }
+        else if (Far2(toX - lx, toY - ly) < 20)
+        {
+            return 0;
+        }
+        int keys = 0;
+        for (int k = near ? 0 : 1; k < 9; k++)
+        {
+            var (dx, dy) = k == 0 ? (0, 0) : s_eight[k - 1];
+            if (k > 0 && (!FightTools.IsFloor(floor, lx + dx * 12 - 7, ly + dy * 12 - 6) || !FightTools.IsFloor(floor, lx + dx * 12 + 7, ly + dy * 12 - 6) || !FightTools.IsFloor(floor, lx + dx * 12 - 7, ly + dy * 12 + 5)
+                || !FightTools.IsFloor(floor, lx + dx * 12 + 7, ly + dy * 12 + 5) || !floor.Stand(_x + dx * 5, _y + 8 + dy * 5)))
+            {
+                continue;
+            }
+            float x = lx + dx * 12, y = ly + dy * 12, cost = MathF.Sqrt(Far2(x - toX, y - toY));
+            foreach (var (hx, hy, r) in _dangers)
+            {
+                cost += Math.Max(0, r - MathF.Sqrt(Far2(x - hx, y - hy))) * care;
+            }
+            if (cost < best)
+            {
+                (best, keys) = (cost, KeysOf(dx, dy));
+            }
+        }
+        return keys;
     }
 
     private bool _understands;
@@ -235,10 +279,9 @@ internal sealed partial class Brain
         ITaught taught => taught.Wish(floor),
         IWished wished => wished.Wish(floor) is { } wish ? (wish.X, wish.Y, wish.Strikes) : null,
         VacuumFight vacuum => vacuum.Wish(floor),
+        DiscoFight disco => disco.Stands(floor) is var (x, y) ? (x, y, null) : null,
         _ => null,
     };
-
-    private int Firmly(Floor floor, int keys) => floor.Stand(_x + WayX(keys) * 4, _y + 8 + WayY(keys) * 4) ? keys : 0;
 
     /// Goes to where his sword gets to this place, turns to it and strikes. still: it does not strike back (a lamp).
     private int StrikeAt(Floor floor, float fx, float fy, bool still)

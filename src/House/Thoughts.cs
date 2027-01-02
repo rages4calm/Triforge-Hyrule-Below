@@ -54,6 +54,24 @@ internal static class Thoughts
 
     public static string Hurts(Visit v, string who, Dice dice) => v.Kind == TemperKind.Hero ? One(dice, "Ha! Again!", "That tickled.") : One(dice, "Ow.", $"{who} bit me. I think.", "I am a GUEST.", "Is that in the price?");
 
+    // a big glove has just done something beside him
+    public static string Hand(Visit v, HandAct act, Dice dice) => act switch
+    {
+        HandAct.Fairy => One(dice, "Was that on the ticket?", "Oh. Thank you, ceiling."),
+        HandAct.Rope => One(dice, "A rope. So they know.", "A rope? What for? WHAT FOR?"),
+        HandAct.Sign => One(dice, "A sign. It was not there before.", "I can read. Look: reading."),
+        HandAct.Light => One(dice, "Ah. So THAT is what it looks like.", "A lamp. From above. Normal."),
+        HandAct.Gerald => One(dice, "Excuse me. You are in the way. Sir?", "He sweeps where I stand."),
+        HandAct.Hen => v.Kind == TemperKind.Hero ? One(dice, "No. Not that. Anything but that.") : v.Kind == TemperKind.Pupil ? One(dice, "A HEN! Can I keep it?") : One(dice, "That hen looks at me.", "Is the hen from here?"),
+        HandAct.Pot => v.Kind == TemperKind.Pupil ? One(dice, "AGAIN! Throw it again!") : v.Kind == TemperKind.Hero ? One(dice, "Missed.", "Is that all?") : One(dice, "That was a POT.", "It rains flowers. With the pot.", "Who throws here?"),
+        HandAct.Loosen => One(dice, "The floor coughed.", "That square was a floor a moment ago."),
+        HandAct.Machine => One(dice, "Who touched that?", "It went by itself. I saw it."),
+        HandAct.Lamps => One(dice, "Hello? HELLO?", "Somebody has saved on oil."),
+        HandAct.Door => One(dice, "It was open. I saw it. It was OPEN.", "The door does not like me."),
+        HandAct.Foe => v.Kind == TemperKind.Hero ? One(dice, "For me? You should not have.") : One(dice, "Was he here before?", "There were fewer of them."),
+        _ => null,
+    };
+
     public static string Chest(Dice dice) => One(dice, "For me? Thank you.", "Finders, keepers.", "It was open. Now it is.");
 
     public static string Lost(Visit v, Dice dice) => One(dice, "I was here before.", "Left. No. Left.", "Is there somebody I can ask?", "The stairs are hiding.", "I am not lost. I am thorough.");

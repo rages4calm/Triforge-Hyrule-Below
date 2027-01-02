@@ -90,7 +90,7 @@ internal sealed class HouseTest : Part
         if (Lab.Number("HOUSETELL", 0) is > 0 and var every && Tower.Frame % every == 0 && lord.IsDay)
         {
             var guests = Tower.Part<Visitors>();
-            Tower.Say($"  {Tower.Frame}: floor {Tower.Here?.Number}, " + string.Join("; ", guests.Here.Select(v => $"{v.Name} {guests.LinkOf(v)?.X - Tower.Here?.ToWorldX(0)},{guests.LinkOf(v)?.Y - Tower.Here?.ToWorldY(0)} {v.Brain.Now} hearts {guests.LinkOf(v)?.Health} purse {v.Purse} says {v.Says}")) + $", view {Game.World.View.X},{Game.World.View.Y} {Game.World.View.Width}x{Game.World.View.Height}, zoom {Game.Camera.Zoom:F2}, shown {Game.Camera.ShownZoom:F2} (far {Game.Camera.FarthestZoom:F2}), riding {Tower.Riding}, playing {Tower.Playing}, one {Company.IsOnePicture}, camera {Game.Camera.X},{Game.Camera.Y}, scene {Scene.Width}x{Scene.Height} from {Tower.Scene.View.From} to {Tower.Scene.View.To}");
+            Tower.Say($"  {Tower.Frame}: floor {Tower.Here?.Number}, " + string.Join("; ", guests.Here.Select(v => $"{v.Name} {guests.LinkOf(v)?.X - Tower.Here?.ToWorldX(0)},{guests.LinkOf(v)?.Y - Tower.Here?.ToWorldY(0)} {v.Brain.Now} hearts {guests.LinkOf(v)?.Health} purse {v.Purse} says {v.Says} [{v.Brain.Tell}]")) + $", points {lord.Pointer}, mouse {Game.Mouse.IsOver} {Game.Mouse.PictureX},{Game.Mouse.PictureY}, view {Game.World.View.X},{Game.World.View.Y} {Game.World.View.Width}x{Game.World.View.Height}, zoom {Game.Camera.Zoom:F2}, shown {Game.Camera.ShownZoom:F2} (far {Game.Camera.FarthestZoom:F2}), riding {Tower.Riding}, playing {Tower.Playing}, one {Company.IsOnePicture}, camera {Game.Camera.X},{Game.Camera.Y}, scene {Scene.Width}x{Scene.Height} from {Tower.Scene.View.From} to {Tower.Scene.View.To}");
         }
     }
 }

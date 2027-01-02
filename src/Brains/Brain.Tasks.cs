@@ -169,6 +169,7 @@ internal sealed partial class Brain
     // a machine, a bench, the desk: he stands before it and looks at it; what comes of it is not his matter
     private int? Wished(Floor floor)
     {
+        bool there = IsAtWish;
         IsAtWish = false;
         if (Wish < 0)
         {
@@ -181,7 +182,13 @@ internal sealed partial class Brain
         }
         var (x, y) = Blueprint.TileOf(built.Things[Wish]);
         _goals.Clear();
-        _goals.Add((y + size.H) * 64 + x + size.W / 2 - 1);
+        int tx = x + size.W / 2 - 1, ty = y + size.H;
+        if ((there || _facing == Facing.Up) && Math.Abs(_x - tx * 8) < 7 && Math.Abs(_y + 8 - ty * 8) < 9)
+        {
+            IsAtWish = true;   // (near enough: a step to and fro would never end)
+            return _facing == Facing.Up ? 0 : Up;
+        }
+        _goals.Add(ty * 64 + tx);
         int keys = Go(floor, true);
         if (_noWay)
         {

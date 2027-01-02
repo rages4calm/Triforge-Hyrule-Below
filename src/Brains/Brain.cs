@@ -78,6 +78,7 @@ internal sealed partial class Brain
         {
             Arrive(floor);
         }
+        _me = me;
         _age++;
         _x = me.X - floor.ToWorldX(0);
         _y = me.Y - floor.ToWorldY(0);
@@ -104,7 +105,7 @@ internal sealed partial class Brain
         _rest = _swing = _back = 0;
         _target = -1;
         _plate = _plateFor = 0;
-        _understands = false;
+        (_understands, _wish, _aim, _asked) = (false, null, null, 0);
         _left = 0;
         _leastFar = int.MaxValue;
         _pause = 14 + _dice.Next(Temper.Looks);

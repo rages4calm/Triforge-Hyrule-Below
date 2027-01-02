@@ -216,7 +216,14 @@ internal static class Opinion
         }
         if (v.Teased > 0)
         {
-            yield return new(-.5f, 7, "hand", "Something pushed me. It giggled.", "The house moved. I saw it. It knows that I saw it.");
+            if (v.Kind is TemperKind.Hero or TemperKind.Pupil)
+            {
+                yield return v.Kind == TemperKind.Hero ? new(.4f, 6, "tease", "The ceiling fights, too. Respect.", "A glove came for me. We parted as equals.") : new(.5f, 6, "tease", "A big glove threw things at us. Best day ever.");
+            }
+            else
+            {
+                yield return new(-.4f - .15f * Math.Min(v.Teased - 1, 4), 7, "tease", "Something pushed me. It giggled.", "The house moved. I saw it. It knows that I saw it.", "A glove. Out of the ceiling. I want to speak to it.");
+            }
         }
         if (v.Waited > 900 && v.How != Leaves.Enough)
         {
