@@ -304,6 +304,10 @@ internal sealed class Scene
             if (lawn || _many)
             {
                 Game.Graphics.DrawBackdropWorld(whole, 0, left + x, high + top);
+                if (!lawn && _seen.Width > 576 && Tower.Now?.Shown is { } floor)
+                {
+                    Beside(k, left + Left, high + top, floor.ToWorldX(0));
+                }
                 continue;
             }
             Game.Graphics.DrawBackdropStill(whole, 0, x + _shift, top);
@@ -319,6 +323,31 @@ internal sealed class Scene
             Game.Graphics.DrawBackdropWorld(own, 0, left + x, high + top);
         }
         Cost[1] = Stopwatch.GetTimestamp() - start;
+    }
+
+    // One picture of several who stand far apart is wider than the game's map of a room: there it would show the room once
+    // more. left: where a row of the picture begins, room: the room, both world pixels.
+    private void Beside(int strip, int left, int y, int room)
+    {
+        const int air = 32, more = 16;
+        Piece(_seen.X - more, room - air);
+        Piece(room + 512 + air, _seen.X + _seen.Width + more);
+
+        void Piece(int from, int to)
+        {
+            from = Math.Max(from, left);
+            int wide = Math.Min(to, left + Width) - from;
+            if (wide <= 0)
+            {
+                return;
+            }
+            var part = new uint[wide * Strip];
+            for (int j = 0; j < Strip; j++)
+            {
+                _pixels.AsSpan((strip * Strip + j) * Width + from - left, wide).CopyTo(part.AsSpan(j * wide));
+            }
+            Game.Graphics.DrawWorldInFront(new ModImage(wide, Strip, part), 0, from, y, 3);
+        }
     }
 
     /// On the stairs the game lets Link climb higher than the wall is; there the original shows only black. Here the land

@@ -135,7 +135,9 @@ internal static class Machine
     /// The camera may look past the room's edges: there is only air, and that is what he should see.
     public static void OpenSides(Floor floor)
     {
-        const int left = 32, right = 480, top = 16, bottom = 472;
+        const int top = 16, bottom = 472;
+        // (one picture of several who stand far apart is wider than that: as far as it reaches)
+        int left = Crew.IsMany ? Math.Clamp((Game.World.View.Width - 512) / 2 + 8, 32, 160) : 32, right = 512 - left;
         var m = Game.Memory;
         int bx = floor.ToWorldX(0);
         int by = floor.ToWorldY(0);

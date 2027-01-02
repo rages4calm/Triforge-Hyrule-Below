@@ -16,7 +16,13 @@ internal static class Company
     public static bool IsOnePicture { get; private set; }
 
     /// This is the one place for it. (The game cannot do it yet: until then the scenes are drawn where all of them look.)
-    public static void OnePicture(bool on) => IsOnePicture = false;
+    public static void OnePicture(bool on)
+    {
+        if (on != IsOnePicture)
+        {
+            Game.Players.ShareOnePicture = IsOnePicture = on;
+        }
+    }
 
     /// They set off: where each of them stands now, from the one the game follows.
     /// pit: he has sunk into it already, and the game keeps his height in word 0x51.
